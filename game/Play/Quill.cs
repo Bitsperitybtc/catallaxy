@@ -114,6 +114,8 @@ internal partial class Playfield
     }
     public override void _Process(double delta)
     {
+        DisplayMotion();
+        meter?.OnProcess();
         if(stopping>0 || !nativePointer)return;
         quill.Set(PointerShape(),CursorSize);
     }

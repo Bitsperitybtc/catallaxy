@@ -62,6 +62,7 @@ internal sealed partial class Cistern
         WriteSigns();yield return "see-ringe";
         MakeCrest();yield return "see-flut";
         foreach(string part in PrepareQueen())yield return part;
+        while(cliffs.Count>0)yield return "see-fels-ende";
         scratch=null!;
     }
 

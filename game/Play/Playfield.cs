@@ -171,6 +171,7 @@ internal partial class Playfield : Node3D
     }
     public override void _ExitTree()
     {
+        EndGlide();
         meter?.Finish();meter=null;
         if(watchPresent)RenderingServer.FramePostDraw-=TimedPicture;
         if(still && decision==0)RenderingServer.FramePostDraw-=StartReadingClock;
@@ -247,7 +248,7 @@ internal partial class Playfield : Node3D
             if(u==Hero || u.Hidden || u.Kind==Kind.Iria && u.Invulnerable || !Sim.Sight(Hero,u))continue;
             float height=u.Boss?1.69f:u.Elite?1.43f:u.Player || u.Kind==Kind.Trainer?1.04f:.77f;
             float radius=Max(u.Radius*1.14f,u.Player?.8f:.74f);
-            var gap=(where-Screen(u.At,height))/(new Vector2(radius,Max(radius,height+.26f))*Zoom);
+            var gap=(where-Screen(Shown(u),height))/(new Vector2(radius,Max(radius,height+.26f))*Zoom);
             float d=gap.LengthSquared();
             if(d>1 || d>=best)continue;
             Focus=u.Id;best=d;
@@ -571,7 +572,7 @@ internal partial class Playfield : Node3D
             meter?.Section("klang");
         }
         float focus=Room!=null?.63f:1;
-        var center=Clearing.Ground(Hero.At*focus,1.09f);
+        var center=Clearing.Ground(CenterOfHero*focus,1.09f);
         if(Example!=null)center=Clearing.Ground((Example.Hero.At+Example.Archer.At)*.5f,1.1f);
         if(Replay!=null)center=Clearing.Ground((Replay.West.At+Replay.East.At)*.5f,1.1f);
         if(Demo && Room!=null)center=Clearing.Ground((Hero.At+Room.Rival.At)*.5f,1.1f);
@@ -595,7 +596,7 @@ internal partial class Playfield : Node3D
         }
         RoomCamera(ref center,reset);
         var pos=center+Lens.Basis.Z*48;
-        Lens.Position=reset || Lens.Position.DistanceSquaredTo(pos)>100?pos:Lens.Position.Lerp(pos,.21f);
+        AimCamera(pos,reset);
         SoundReply();
         PocketSound(reset);
         if(Hero.Kind==Kind.Liora && Hero.Peak>0 && Hero.DrawFrom>0 && Hero.Peak!=lastAnchor)
@@ -818,9 +819,12 @@ internal partial class Playfield : Node3D
                 puppet?.Parent.QueueFree();
                 Figures[u.Id]=puppet=new Puppet(this,bank,u.Kind);
             }
+            if(smoothFrames)puppet.ResumePose();
             if((u.Player || u.Kind==Kind.Lynx) && Land!=null)Land.Seat(puppet,u,View?.People.Whale);
             puppet.Parent.Visible=!u.Hidden && (u==Hero || Sim.Sight(Hero,u) || (u.Hp==0 && Time-u.LostAt<105));
             if(!puppet.Parent.Visible)continue;
+            if(smoothFrames && Linked && View?.People.Whale?.Riding(u.Id)!=true)
+                puppet.HoldPose(u,Clock,reset,u==Hero?localWalk:null);
             puppet.Body?.Emblem(!InMatch || View?.People.Arena?.Fort==null?0:u==Hero?1:u.Side==Hero.Side?2:3);
             var info=View?.People.Players.FirstOrDefault(x=>x.Id==u.Id);
             if(u.Player)puppet.FollowWith(info,u,Time,InMatch || Riding || V.DistanceSquared(u.At,Hero.At)>22*22);

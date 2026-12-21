@@ -22,13 +22,13 @@ internal partial class Overlay
         var best=start;
         // A bar belonging to someone standing in front of the player
         // mustn't move across the player's hands or cover the timing cue.
-        var hero=Point(Me.At);
+        var hero=Point(Game.Shown(Me));
         float h=Game.Zoom*(Me.Action.Slot==Slot.R?3.91f:2.83f);
         var body=new Rect2(hero.X-Game.Zoom*.76f,hero.Y-h,Game.Zoom*1.52f,h+Game.Zoom*.56f);
         if(u==Me)silhouettes.Add(body);
         else if((u.Player || u.Id==Game.Focus) && silhouettes.Count<8)
         {
-            var foot=Point(u.At);
+            var foot=Point(Game.Shown(u));
             float peak=Game.Zoom*(u.Action.Slot==Slot.R?3.53f:2.44f);
             silhouettes.Add(new(foot.X-Game.Zoom*.62f,foot.Y-peak,Game.Zoom*1.24f,peak));
         }

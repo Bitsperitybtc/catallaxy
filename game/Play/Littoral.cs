@@ -25,7 +25,7 @@ internal sealed partial class Landscape
         hazeInk.SetShaderParameter("grain",grainTexture);
     }
 
-    sealed class Littoral(QuadMesh plane)
+    sealed class Littoral
     {
         readonly List<(Transform3D Transform,Color Code)> layers=[];
         public void Add(Vector3 p,float w,float h,float family)
@@ -36,7 +36,8 @@ internal sealed partial class Landscape
             basis.X*=w;basis.Y*=h;
             layers.Add((new(basis,p),new(family,t,(t*7.266f)%1,p.Z*.737f)));
         }
-        public void Present(Node3D owner,ShaderMaterial effect)
+        public void Clear()=>layers.Clear();
+        public void Present(Node3D owner,ShaderMaterial effect,QuadMesh plane)
         {
             if(layers.Count==0)return;
             var batch=new MultiMesh{
@@ -64,7 +65,7 @@ internal sealed partial class Landscape
     }
     void HarbourLights()
     {
-        var air=new Littoral(lakePlane);
+        var air=new Littoral();
         foreach(var pier in Bellvale.Piers)
         {
             if(pier.End.Y<30 || pier.Length<2.6f || pier.Start.Y>=77)continue;
@@ -96,6 +97,6 @@ internal sealed partial class Landscape
         air.Add(P(52.612f,2.632f,62.844f),3.61f,3.416f,.068f);
         air.Add(P(-42.29f,.42f,64.78f),6.328f,2.826f,.638f);
         air.Add(P(-44.611f,.53f,66.417f),7.327f,2.777f,.653f);
-        air.Present(world,hazeInk);
+        air.Present(world,hazeInk,lakePlane);
     }
 }

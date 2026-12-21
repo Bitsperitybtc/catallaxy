@@ -65,6 +65,7 @@ internal sealed partial class Body
     string clip="";
     V oldPosition;
     Transform3D Tool=>rig.GlobalTransform*rig.GetBoneGlobalPose(weapon);
+    internal Vector3 RootPosition=>model.GlobalPosition;
     public Vector3 Grip=>Tool.Origin;
     internal Vector3 Chime(int index)=>rig.ToGlobal(rig.GetBoneGlobalPose(carillon[index]).Origin);
     internal Transform3D Baton(int side)=>rig.GlobalTransform*rig.GetBoneGlobalPose(carillon[side+4]);

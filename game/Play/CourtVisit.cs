@@ -73,7 +73,8 @@ internal sealed partial class Song
         }
     }
 
-    static AudioStreamWav BelfryVoice(int index)
+    static AudioStreamWav BelfryVoice(int index)=>Library.Bells[index].Stream();
+    static Recording RingBelfry(int index)
     {
         float[] data=new float[Rate*10];
         for(int note=0;note<5;note++)
@@ -96,7 +97,7 @@ internal sealed partial class Song
                 data[(start+i)%data.Length]+=.146f*r*Exp(-1.59f*t)*Mathf.SmoothStep(0,.01f,t);
             }
         }
-        return Clip(data);
+        return Record(data);
     }
 }
 

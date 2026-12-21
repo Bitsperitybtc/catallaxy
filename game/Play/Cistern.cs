@@ -83,10 +83,13 @@ internal sealed partial class Cistern
     public void Assemble(bool immediate)
     {
         if(construction==null)return;
+        visibleBuild=immediate;
         do
         {
+            if(RaiseCliff())continue;
             if(!construction.MoveNext())
             {
+                stones.Clear();
                 construction.Dispose();
                 construction=null;
                 world.meter?.Section("see-fertig");

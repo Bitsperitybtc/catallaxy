@@ -10,7 +10,6 @@ internal sealed partial class Landscape
 {
     readonly ShaderMaterial underLeaves=new();
     readonly Vector4[] underFeet=new Vector4[16];
-    readonly Geometry wand=new();
     void PaintBracken()
     {
         underLeaves.Shader=ResourceLoader.Load<Shader>("res://Play/frond.gdshader");
@@ -36,7 +35,7 @@ internal sealed partial class Landscape
         underLeaves.SetShaderParameter("calm",combat?.581f:1f);
     }
 
-    void Bracken(Cell cell,int tx,int ty)
+    static void Bracken(Planting plan,int tx,int ty)
     {
         if(tx is <1 or >7 || ty is <-3 or >2)return;
         float x0=tx*Width,z0=ty*Width;
@@ -44,7 +43,7 @@ internal sealed partial class Landscape
         float R(float a,float b)=>a+(b-a)*random.NextSingle();
         Color[] blade=[new("7b9747"),new("76a94a"),new("64a587"),new("e19137"),new("c46b24"),new("e2be47")];
         Color chartreuse=new("d0dd55"),gold=new("ffe388"),olive=new("364c34");
-        var g=wand;g.Clear();
+        var g=plan.Undergrowth;
 
         void Fan(Vector3 basis,float height,float angle,int index)
         {
@@ -121,12 +120,6 @@ internal sealed partial class Landscape
                 var place=basis+P(.087f,1.427f,.428f);
                 PatchBlossom(g,place,.066f,new Color(gold,R(.133f,.65f)));
             }
-        }
-        if(g.Filled)
-        {
-            var clumps=g.Build(cell.Site,false);
-            clumps.MaterialOverride=underLeaves;
-            clumps.ExtraCullMargin=2.791f;
         }
     }
 }

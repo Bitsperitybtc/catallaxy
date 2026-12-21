@@ -28,7 +28,7 @@
 | M9 | Lokaler Test-Build | pausiert | Neuer Vorrang für die erste Region |
 | R1 | Brückenhain und die Glockenauen | aktiv | Entwurf und Gelände, Stadt, Häuser, Umland, Tiere, Beute, Dungeon, Reiseprobe |
 
-**Nächste Aufgabe.** R1.8c · Das Paket vom Südsteg bis zum Quelltor begleiten. Danach die vollständige Reise im normalen Spiel prüfen.
+**Nächste Aufgabe.** R1 · Zuerst Bildzeiten und Nachladeruckler beim Laufen in 2560 × 1600 weiter prüfen. R1.8c und die Reiseprobe bleiben bis dahin zurückgestellt.
 
 ## Verlauf
 
@@ -659,6 +659,16 @@ Auf dem [Waldrand](../../captures/mvp/M09/region/reise/Liora-Waldrand.png) geht 
 - Die [Anreisekarte](../../captures/mvp/M09/region/reise/Anreise.png) zeigt den Fortschritt beim Bau der Welt. Die lokale Welt startet parallel. Die Innenräume werden vor dem ersten Schritt eingerichtet. Die Vorbereitung der Musik und der Baumkronen läuft im Hintergrund. Alle 152 ausgegebenen Klangdateien sind mit denen vor der Umstellung bytegleich.
 - [Abbruch im ersten Schritt per Esc und im sechsten Schritt per Klick](../../captures/mvp/M09/region/reise/Anreise.log). Sera reist anschließend zweimal auf demselben Platz an. Vier sauber beendete Weltprozesse. Auch Wiederverbindung nach Verbindungsverlust, doppelter Beitritt, belegter Spielstand, beschädigte Testwelt und beschädigtes Profil geprüft. Befehle in [anreise.py](../../tests/anreise.py) und [fenster.py](../../tests/fenster.py).
 - `./catallaxy test` mit acht Bewegungssätzen und `--network` mit Protokoll 16 erfolgreich. Die gemessenen Startzeiten schwanken mit der Systemlast. Für die Schlussmessung sind Anreise und laufendes Spiel getrennt zu betrachten.
+
+### R1 · Zwischenstand zur Bildruhe · 21. Dezember
+
+Der erste Vergleich mit Nyra führt mit 19 normalen Rechtsklicks über die Marktbrücke und durch die Nord-Süd-Gasse. Im gepushten Regionsstand blieb die Kamera bei 1.136 von 2.434 Bildwechseln auf den geraden Abschnitten stehen. Nach der Trennung von Bewegung und Bildausgabe waren es in einem vergleichbaren Lauf 0 von 2.441. Beide liefen auf der RTX 4070 Laptop bei 2560 × 1600 und maximal 165 Bildern/s auf einer privaten virtuellen Anzeige. Die Messung belegt die Bewegung im Spiel, nicht die tatsächliche Ausgabe auf dem Laptop-Panel. Unter Last sind längere Pausen weiterhin messbar.
+
+Die Welt entscheidet unverändert mit 60 Schritten pro Sekunde. Die Anzeige interpoliert dazwischen, fängt kurze Korrekturen beim Gehen ab und setzt bei Ortswechseln neu an. Im Weltmodus wird bei mehr als 75 Hz und aktiver Standardsynchronisation die Bildrate an die gemeldete Frequenz bis maximal 240 Hz angepasst und VSync abgeschaltet. Beim Verlassen wird die alte Einstellung wiederhergestellt. Glockenklänge und Shader werden vorbereitet. Boden und Felswände entstehen in begrenzten Arbeitsaufträgen, die Szenenknoten bleiben im Hauptthread.
+
+Für einen neuen Vergleich mit einem eigenen leeren Testprofil das gebaute Spiel mit den Spielargumenten `--solo --port 0 --hero Nyra --alone --promenade --frame-log /tmp/catallaxy-lauf.csv` starten. Die Spalten `leg`, `cx/cy`, `hx/hy`, `hx_sim/hy_sim` und `fraction` erfassen Wegabschnitt, Kamera, sichtbare und simulierte Position und den Bruchteil des Simulationsschritts. Der Test `--footfall` deckt acht Bildraten, Korrekturen und Sprünge ab. Für den normalen Start bleibt es bei `./catallaxy`.
+
+Bei der Fortsetzung zuerst die wiederholte Erzeugung gleicher Tiermodelle und die ungleichmäßigen Wartezeiten bei der Bildausgabe untersuchen. Anschließend den normalen Start, die Anreise, die Kamerafahrt und die Reise vom Markt zum See und zurück erneut testen. Die Optimierung ist noch offen.
 
 ## Protokollvorlage
 

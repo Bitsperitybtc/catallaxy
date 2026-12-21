@@ -157,14 +157,14 @@ internal sealed partial class Landscape
         }
         return false;
     }
-    void GroveRow(Cell cell,int tx,int ty,Geometry g)
+    static void GroveRow(Planting plan,int tx,int ty,Geometry g)
     {
         if(tx< -6 || tx>=-1 || Math.Abs(ty)>3)return;
         // Jitter along one set of furrows, allocated to a single ground
         // cell each. Crossing the corner cannot duplicate an apple tree.
         Random dice=new(unchecked(tx*34721+ty*9119+918293));
         float F()=>dice.NextSingle();
-        var drift=new Geometry();
+        var drift=plan.Petals;
         for(int i=0;i<4;i++)
         for(int j=0;j<3;j++)
         {
@@ -177,13 +177,8 @@ internal sealed partial class Landscape
             float s=.781f+.344f*F();
             int choice=dice.Next(12);
             if((i+j+ty*17)%3==0)choice=choice/4*4;
-            var b=apples[choice]??=CanopiesByBank.Orchard[choice].Value.Texture();
             var basePos=P(x,.013f,z);
-            Pixels.Shadow(cell.Site,treeShadow,basePos,2.964f*s);
-            Pixels.Shadow(cell.Site,treeShadow,basePos+P(.87f,.013f,.984f)*s,3.789f*s);
-            var trunk=Pixels.Place(cell.Site,b,.0231f*s,basePos);
-            trunk.FlipH=F()<.5f;
-            cell.Crowns.Add((trunk,q,1.353f*s));
+            plan.Apples.Add((q,s,choice,F()<.5f));
             if(choice%4!=0)
             {
                 var r=new Random((int)(x*9186+z*10262));
@@ -212,11 +207,6 @@ internal sealed partial class Landscape
                     g.Quad(m-r2,m+r1,m+r2,m-r1,tint,Vector3.Up);
                 }
             }
-        }
-        if(drift.Filled)
-        {
-            var petals=drift.Build(cell.Site,false);
-            petals.MaterialOverride=blossom;petals.ExtraCullMargin=10;
         }
         static bool InFurrow(float x,float z)=>ValeInk.Road(x,z)<2.477f || Bellvale.Built(new(x,z),1.473f);
     }

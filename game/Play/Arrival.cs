@@ -14,16 +14,36 @@ internal partial class Playfield
     IEnumerator<string>? boarding;
     ulong previousArrivalFrame=ulong.MaxValue;
     internal int Packed {get;private set;}
-    internal int Stages=>Bellhouse.All.Length*2+9;
+    internal int Stages=>Bellhouse.All.Length*2+9+paints.Length;
 
     // World, sound and the numeric terrain work begin in parallel. Attach
     // scene resources on the main thread. All locations use the same path,
     // including profiles saved under the mountain.
+    static readonly string[][] paints=[
+        ["cowl","marshlight","whitewater","sounding"],
+        ["reservoir","porcelain","floating","course"],
+        ["glassfish","hanging","waterveil","iridescent"],
+        ["showers","tidal"]
+    ];
+    // Keep references through the trip. The first mesh using a material
+    // should not also pay for creating its shader on the render thread.
+    readonly List<Shader> travelShaders=[];
     IEnumerable<string> Arrival()
     {
         yield return "Die Glockenauen";
         uint layers=Lens.CullMask;
         Lens.CullMask=0;
+        foreach(var group in paints)
+        {
+            yield return "Licht und Wasser";
+            foreach(string name in group)
+            {
+                var shader=ResourceLoader.Load<Shader>("res://Play/"+name+".gdshader");
+                _=shader.GetRid();
+                travelShaders.Add(shader);
+            }
+        }
+        meter?.Load("farben");
         Land=new Landscape(this,true);
         foreach(var part in Land.Assemble())yield return part;
         foreach(var part in Land.PrepareRooms())yield return part;

@@ -20,6 +20,7 @@ public sealed class Playback
     int tick,step,spacing=Wire.Interval;
     public int LastServerTick=>tick;
     public V Authoritative {get;private set;}
+    public V LocalStride {get;private set;}
     public float Correction {get;private set;}
     public int Acknowledged=>Frame?.You.Ack??0;
 
@@ -90,6 +91,7 @@ public sealed class Playback
         if(u.Kind==Kind.Liora && cmd.Drawing && u.DrawFrom>0)
             u.Face=Battle.Normal(cmd.Aim-moved,u.Face);
         else if(moved!=u.At && u.DrawFrom<=0)u.Face=Battle.Normal(moved-u.At,u.Face);
+        LocalStride=moved-u.At;
         u.At=moved;
         step++;
         for(int i=0;i<targets.Length;i++)

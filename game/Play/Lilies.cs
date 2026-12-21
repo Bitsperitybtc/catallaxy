@@ -10,7 +10,6 @@ internal sealed partial class Landscape
 {
     readonly ShaderMaterial marshPlants=new();
     readonly Vector4[] poolsOfAir=new Vector4[16];
-    readonly Geometry reedMesh=new();
     void ReedDyes()
     {
         WaterAirDyes();
@@ -39,7 +38,7 @@ internal sealed partial class Landscape
         marshPlants.SetShaderParameter("conceal",combat?.53f:1f);
     }
 
-    void Waterline(Cell cell,int tx,int ty)
+    static void Waterline(Planting plan,int tx,int ty)
     {
         if(tx is < -4 or >4 || ty is <1 or >4)return;
         float x0=tx*Width,z0=ty*Width;
@@ -52,8 +51,8 @@ internal sealed partial class Landscape
             cool=Reed("5faa65",.49f),coral=Reed("ff7166",.674f),rose=Reed("ed6698",.674f),
             white=Reed("ffedcc",.673f),mist=Reed("bab9fd",.681f),stem=Reed("83c18c",.638f),
             pollen=Reed("ffbc50",.771f);
-        var g=reedMesh;g.Clear();
-        var air=new Littoral(lakePlane);
+        var g=plan.Reeds;
+        var air=plan.Air;
 
         void Sedge(Vector3 root,float size,float height)
         {
@@ -179,12 +178,6 @@ internal sealed partial class Landscape
                 Sedge(basis+P(.422f,0,.417f),size*.784f,1.062f);
                 Sedge(basis+P(-.266f,0,-.389f),size*.713f,.802f);
             }
-        }
-        air.Present(cell.Site,hazeInk);
-        if(g.Filled)
-        {
-            var clumps=g.Build(cell.Site,false);
-            clumps.MaterialOverride=marshPlants;
         }
     }
 }

@@ -79,10 +79,10 @@ internal sealed partial class Landscape
     ulong landscapeFrame=ulong.MaxValue;
     bool firstVisit;
     readonly Queue<(int X,int Y)> pending=new();
-    readonly Geometry meadow=new(),shingle=new();
     internal Landscape(Playfield field,bool staged=false)
     {
         world=field;
+        if(staged)PrepareSquare();
         sky=new Godot.Environment{
             BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new("385e58"),
             AmbientLightSource=Godot.Environment.AmbientSource.Color,
@@ -151,7 +151,7 @@ internal sealed partial class Landscape
             hereX=x;hereY=y;
             Stream(x,y,player,jump);
         }
-        else if(firstVisit && pending.TryDequeue(out var tile))LoadCell(tile);
+        else if(firstVisit)AddBorder();
         world.meter?.Section("boden");
         foreach(var cell in cells.Values)
         foreach(var (tree,at,size) in cell.Crowns)
@@ -198,7 +198,9 @@ internal sealed partial class Landscape
     {
         var cell=new Cell();
         cells.Add(at,cell);
-        Paint(cell,at.X,at.Y);
+        var plan=TakePlanting(at);
+        Plant(cell,plan);
+        Recycle(plan);
         world.AddChild(cell.Site);
         world.meter?.Section($"zelle_{at.X}_{at.Y}");
     }
@@ -231,6 +233,7 @@ internal sealed partial class Landscape
             if(near)LoadCell((x,y));
             else pending.Enqueue((x,y));
         }
+        PrepareBorder();
     }
     static bool InLane(float x,float z,float width)
     {
@@ -260,19 +263,16 @@ internal sealed partial class Landscape
             || Abs(z+7)<width || Abs(z+20)<width))return true;
         return false;
     }
-    void Paint(Cell cell,int tx,int ty)
+    static void Sow(Planting plan,int tx,int ty)
     {
         float x0=tx*Width,y0=ty*Width;
         Random r=new(unchecked(421+tx*513271+ty*2187));
         float R(float a,float b)=>a+(b-a)*r.NextSingle();
-        var g=meadow;var gravel=shingle;
-        g.Clear();gravel.Clear();
-        var root=cell.Site;
-        GroveRow(cell,tx,ty,g);
-        LongField(cell,tx,ty);
-        Waterline(cell,tx,ty);
-        Bracken(cell,tx,ty);
-        world.meter?.Section("bepflanzen");
+        var g=plan.Meadow;var gravel=plan.Gravel;
+        GroveRow(plan,tx,ty,g);
+        LongField(plan,tx,ty);
+        Waterline(plan,tx,ty);
+        Bracken(plan,tx,ty);
         void Scatter(float x,float z,bool bush,bool deep)
         {
             float s=bush?R(.34f,.93f):R(.78f,1.3f);
@@ -290,25 +290,18 @@ internal sealed partial class Landscape
             if(!bush && x is >39 and <187 && z is > -42 and <58 && (x>115 || z<24) && r.Next(100)<79)
             {
                 float spring=s*(x>112?1.043f:.893f);
-                var birch=Osier(root,P(x,.022f,z),spring,r.Next(71));
-                cell.Crowns.Add((birch,new(x,z),spring*1.229f));return;
+                plan.Grove.Add(new(Tree.Osier,new(x,z),spring,r.Next(71)));return;
             }
             if(!bush && z< -31 && x is >-62 and <97 && r.Next(100)<83)
             {
                 float height=s*.893f;
-                var pine=Treeline(root,P(x,.017f,z),height,r.Next(139)*4,false);
-                pine.Modulate=new(.819f,.963f,.989f);
-                cell.Crowns.Add((pine,new(x,z),height*1.41f));return;
+                plan.Grove.Add(new(Tree.Pine,new(x,z),height,r.Next(139)*4));return;
             }
             if(!bush && x>174 && (high || r.Next(100)<88))
             {
-                var fir=Treeline(root,P(x,.017f,z),s,r.Next(137),high);
-                cell.Crowns.Add((fir,new(x,z),s*(high?1.12f:1.41f)));return;
+                plan.Grove.Add(new(high?Tree.Peak:Tree.Fir,new(x,z),s,r.Next(137)));return;
             }
-            var grass=forest.Foliage(root,P(x,.022f,z),s,r.Next(100),bush);
-            if(x>540)grass.Modulate=new(.77f,.83f,.976f);
-            else if(deep || x>178)grass.Modulate=new(.63f,.83f,.89f);
-            if(!bush)cell.Crowns.Add((grass,new(x,z),s));
+            plan.Grove.Add(new(bush?Tree.Bush:Tree.Regular,new(x,z),s,r.Next(100),deep));
         }
         for(int j=0;j<7;j++)
         for(int i=0;i<7;i++)
@@ -358,12 +351,11 @@ internal sealed partial class Landscape
                 Color shade=x>550?new("657083"):new("777566");
                 gravel.Ball(a,P(1,.67f,1.11f)*s,Tint(shade,R(.75f,1.25f)),7,5);
                 gravel.Ball(a+P(.754f,.096f,.417f)*s,P(.57f,.476f,.495f)*s,Tint(shade,1.106f),6,4);
-                if(s>.233f)Pixels.Shadow(root,treeShadow,a,2.2f*s);
+                if(s>.233f)plan.Shade.Add((a,2.2f*s));
                 if(x>550 && j%2==1)
                     gravel.Ball(a+P(.05f,.499f,-.076f)*s,P(.77f,.193f,.835f)*s,new("ccdfed"),7,4);
             }
         }
-        world.meter?.Section("baeume");
         for(int j=0;j<2860;j++)
         {
             float x=x0+R(0,Width),z=y0+R(0,Width);
@@ -384,7 +376,6 @@ internal sealed partial class Landscape
                 }
             }
         }
-        if(gravel.Filled)gravel.Build(root).MaterialOverride=engraved;
-        if(g.Filled)g.Build(root,false);
+        plan.InBounds=true;
     }
 }

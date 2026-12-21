@@ -10,14 +10,36 @@ using V=System.Numerics.Vector2;
 namespace Catallaxy.Play;
 internal sealed partial class Cistern
 {
+    // The walls do not move, own no interaction and share a single glaze.
+    // Keep at most two unfinished batches. A real entrance drains them,
+    // a distant view up the aqueduct never waits on CPU work.
+    readonly Queue<(V At,Geometry Shape,System.Threading.Tasks.Task Job)> cliffs=[];
+    readonly Stack<Geometry> stones=[];
+    bool visibleBuild;
     void RockWall(int seed,params (float X,float Z,float Width,float Depth,float Height)[] cuts)
     {
         V p=Lake.At(cuts[0].X,cuts[0].Z);
-        Carve(p,j=>{
+        void Cut(Joinery j)
+        {
             j.RockTrain(seed);
             foreach(var (x,z,r,d,h) in cuts)
                 j.Flute(P(x-p.X,-2.716f,z-cuts[0].Z),r,d,h+2.716f);
-        });
+        }
+        if(visibleBuild){Carve(p,Cut);return;}
+        var shape=stones.TryPop(out var free)?free:new Geometry();
+        cliffs.Enqueue((p,shape,System.Threading.Tasks.Task.Run(()=>Cut(new Joinery(House.Gauges,shape)))));
+    }
+    bool RaiseCliff()
+    {
+        if(!cliffs.TryPeek(out var wall))return false;
+        if(!visibleBuild && !wall.Job.IsCompleted)return cliffs.Count>=2;
+        wall.Job.GetAwaiter().GetResult();
+        var mesh=wall.Shape.Build(Root,true,stone);
+        mesh.Position=Plumb(wall.At);
+        stones.Push(wall.Shape);
+        cliffs.Dequeue();
+        world.meter?.Section("see-fels-bild");
+        return true;
     }
     IEnumerable<string> GardenCliffs()
     {

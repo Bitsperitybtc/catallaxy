@@ -43,6 +43,7 @@ if(args is ["--fieldwalk"]){Checks.BellwalkChecks();return;}
 if(args is ["--vale"]){Checks.RegionPaths();return;}
 if(args is ["--vale-data",var outputMap]){Checks.RegionData(outputMap);return;}
 if(args is ["--anchors"]){Checks.Anchors();return;}
+if(args is ["--footfall"]){Checks.FootfallChecks();return;}
 if(args is ["--travel-saves"]){Checks.TravelSaves();return;}
 if(args is ["--checkpoints"]){Checks.LiveCheckpoints();return;}
 if(args is ["--competition"]){Checks.Competition();return;}
@@ -145,6 +146,7 @@ Checks.LakeFloor();
 Checks.LakeSignal();
 Checks.Houses();
 Checks.LiveCheckpoints();
+Checks.FootfallChecks();
 Checks.TravelSaves();
 Checks.NatureChecks();
 Checks.Hike();

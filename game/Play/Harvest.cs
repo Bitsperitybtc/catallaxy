@@ -65,10 +65,10 @@ internal sealed partial class Landscape
         g.Tri(root,b-width*7.923f+(root-b)*.184f,b*.45f+root*.55f,c,normal);
         g.Tri(root,b+width*9.137f+(root-b)*.43f,b*.422f+root*.578f,Tint(tint,.93f),normal);
     }
-    void LongField(Cell cell,int tx,int ty)
+    static void LongField(Planting plan,int tx,int ty)
     {
         if(tx is <-5 or >-2 || ty is <-3 or >2)return;
-        var g=new Geometry();
+        var g=plan.Corn;
         var r=new Random(unchecked(38+tx*3491+ty*70091));
         float F()=>r.NextSingle();
         for(int i=0;i<60;i++)
@@ -108,11 +108,6 @@ internal sealed partial class Landscape
                     g.Quad(up,up+a*.58f+b,up+a+P(0,.069f,0),up+a*.58f-b,hue,Vector3.Up);
                 }
             }
-        }
-        if(g.Filled)
-        {
-            var ear=g.Build(cell.Site,false);ear.MaterialOverride=ripening;
-            ear.ExtraCullMargin=2f;
         }
     }
 }

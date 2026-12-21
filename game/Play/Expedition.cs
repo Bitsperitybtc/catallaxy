@@ -108,6 +108,7 @@ internal partial class Playfield
     void Explore()
     {
         OnlineMode=true;
+        BeginGlide();
         _=System.Threading.Tasks.Task.Run(Footpath.WarmUp);
         var kind=Options.Hero;
         meter?.Load("beginn");
@@ -317,6 +318,7 @@ internal partial class Playfield
             ui.QueueRedraw();return;
         }
         if(Options.Has("--latency-check"))TimedInput();
+        if(Options.Has("--promenade"))Promenade();
         var cmd=ReadOrder();
         if(Options.Has("--key-check") && cmd.Cast!=Slot.None)
             GD.Print($"KEY_WORLD {Hero.Kind} {cmd.Cast} target={Sim.At(cmd.Selected)?.Kind} id={cmd.Number}");
@@ -357,6 +359,7 @@ internal partial class Playfield
         network.Push(new(cmd,Outgoing));
         Outgoing=default;
         playback.Step(cmd,fresh);
+        FollowSteps(first);
         Land!.SetupArena(View.People.Arena?.Mode??WarMode.Peace);
         meter?.Section("eingabe");
         Land.Visit(Hero.At,Time);

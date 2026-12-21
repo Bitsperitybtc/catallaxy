@@ -290,7 +290,7 @@ internal partial class Overlay : Control
                 tagHeight+=1.46f*Mathf.SmoothStep(0,7,Math.Min(Now-u.Action.Start,u.Action.End-Now));
             if(u.Kind==Kind.Matriarch && !u.Action.Ready)
                 tagHeight+=2.1f*Sin(PI*Mathf.SmoothStep(.508f,.997f,Math.Clamp((Now-u.Action.Start)/(float)(u.Action.Impact-u.Action.Start),0,1)));
-            var p=Game.Screen(u.At,tagHeight);
+            var p=Game.Screen(Game.Shown(u),tagHeight);
             if(p.X<0 || p.X>1440 || p.Y<0 || p.Y>850)continue;
             bool self=u==Me, enemy=Sim.Enemies(Me,u);
             bool onDeck=u.Rooted>Now && Game.View?.People.Players.FirstOrDefault(x=>x.Id==u.Id)?.Bridge>0;
