@@ -81,6 +81,55 @@ internal sealed partial class Landscape
         undercurrent.SetShaderParameter("spring",new Vector2(x,z+1.79f));
     }
 
+    static void WillowSpurs(Geometry g,float x,float width)
+    {
+        var r=new Random(749936);
+        float R(float a,float b)=>a+(b-a)*r.NextSingle();
+        Color trunk=new("765037"),rim=new("b58c51"),bramble=new("435838"),patina=new("849a42");
+        for(int s=-1;s<2;s+=2)
+        for(float z=-68+R(0,4);z<69;z+=R(1.1f,3.44f))
+        {
+            if(Abs(z+7)<2.441f || Abs(z+20)<2.48f || Abs(z-31.4f)<2.4f || Abs(z-Province.Trail(x))<3.41f)continue;
+            var at=P(x+s*width,0,z);
+            float reach=R(.33f,1.02f);
+            var toward=P(-s,0,0);
+            for(int j=0;j<4;j++)
+            {
+                float f=R(.18f,.61f);
+                var p=at+toward*(reach+R(-.26f,.13f))+P(0,-f*.21f-.077f-j*.385f,R(-.421f,.417f));
+                g.Ball(p,P(f,.746f*f,f*1.41f),Tint(new("554947"),R(.759f,1.247f)),6,4);
+                if(j==0 || R(0,1)<.20f)
+                    g.Ball(p+Vector3.Up*f*.49f,P(f,.329f*f,f*1.41f),Tint(patina,R(.427f,.863f)),7,3);
+            }
+            float w=R(.043f,.173f),drop=R(1.87f,4.54f),swing=R(-1.368f,1.071f);
+            var joint=at-toward*.473f-P(0,.041f,0);
+            for(int j=1;j<=9;j++)
+            {
+                float f=j/9f;
+                float arch=Sin(f*PI);
+                float y=.146f+.111f*Sin(12*f)-drop*f*f;
+                var p=at+toward*(reach*1.2f*Sin(f*2.7f)+1.147f*f)+P(0,y,swing*arch+f*.23f);
+                g.Pole(joint,p,w*(1.12f-f),w*(1-f)+.011f,Tint(trunk,1.2f-.6f*f),7);
+                g.Pole(joint+toward*.691f*w*(1-f),p+toward*.816f*w*(1-f),.021f,.017f,Tint(rim,.931f-.57f*f),5);
+                if(j<7)
+                {
+                    var fork=p+toward*R(.12f,.419f)+P(0,-R(.103f,.78f),R(-.279f,.611f));
+                    g.Pole(p,fork,w*.384f,.008f,bramble,5);
+                    for(int i=0;i<5;i++)
+                    {
+                        float a=i*2.7f;
+                        var petiole=p.Lerp(fork,i*.191f);
+                        var b=petiole+P(Cos(a),R(-1.23f,.27f),Sin(a))*R(.236f,.343f);
+                        var d=P(-Sin(a),.24f,Cos(a))*.107f;
+                        var k=petiole.Lerp(b,.415f);
+                        g.Quad(petiole,k-d,b,k+d,Tint(patina,R(.49f,1.23f)),Vector3.Up);
+                    }
+                }
+                joint=p;
+            }
+        }
+    }
+
     void Canyon(float x,float width,float start,float end)
     {
         // Shelf faces are real geometry. The play surface stops at the
@@ -97,6 +146,7 @@ internal sealed partial class Landscape
         Color haze=new("39516a"),slate=ice?new("625d72"):new("655353");
         Color top=ice?new("a4becb"):new("6a7b49");
         if(ice)Spring(g,x,start,bed);
+        else WillowSpurs(g,x,width);
         int count=(int)Ceiling((end-start)/.64f);
         foreach(int side in new[]{-1,1})
         {
@@ -110,6 +160,12 @@ internal sealed partial class Landscape
                 float ripple=R(-.48f,.42f);
                 float slope=width*(.42f+.044f*Sin(1.47f*z)+.045f*Sin(z*.47f));
                 float shoulder=R(.28f,.61f);
+                if(!ice)
+                {
+                    float breakaway=Sin(.47f*z+side*.96f)*.281f+.219f*Cos(.73f*z+.721f*side);
+                    shoulder=Max(.12f,shoulder+.143f+breakaway);
+                    slope+=breakaway*.65f;
+                }
                 for(int j=0;j<12;j++)
                 {
                     float depth=j switch {0=>-.003f,1=>0,2=>-.143f,11=>bed-.17f,_=>bed*(j-2.42f)/8.67f};

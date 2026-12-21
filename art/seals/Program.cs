@@ -13,6 +13,14 @@ internal static class Program
     {
         if(args.Length==0)throw new ArgumentException("destination.png [row]");
         if(args.Length>1 && args[1]=="--paths"){PathArt(args[0]);return;}
+        if(args is [var dest,"--sheet",var file,var width,var height])
+        {
+            int x=int.Parse(width),y=int.Parse(height);
+            var raw=Rasterize(File.ReadAllText(file),x,y);
+            Write(raw,x,y,dest);
+            Console.WriteLine($"SHEET_OK {dest} {x}x{y}");
+            return;
+        }
         int only=args.Length>1?int.Parse(args[1]):-1;
         int w=Across*Cell,h=Cell*(only>=0?1:Rows);
         var data=new byte[w*h*4];

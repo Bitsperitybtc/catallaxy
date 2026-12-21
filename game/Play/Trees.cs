@@ -1,5 +1,7 @@
 using Godot;
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using static System.Math;
 using static Catallaxy.Geometry;
 
@@ -7,6 +9,21 @@ namespace Catallaxy.Play;
 
 internal sealed partial class Landscape
 {
+    // Draw the pixels of a species once. Only the scene thread uploads
+    // textures. Closing a window midway through drawing leaves no nodes.
+    static class CanopiesByBank
+    {
+        static Lazy<Pixels>[] Series(int count,Func<int,Pixels> brush)
+            =>Enumerable.Range(0,count).Select(i=>new Lazy<Pixels>(()=>brush(i))).ToArray();
+        internal static readonly Lazy<Pixels>[] Needles=Series(10,Fir),Willow=Series(6,Canopy),
+            Twigs=Series(9,Coppice),Orchard=Series(12,TrainedApple);
+        internal static void Prime()
+        {
+            foreach(var series in new[]{Needles,Twigs,Orchard,Willow})
+                Parallel.For(0,series.Length,new ParallelOptions{MaxDegreeOfParallelism=3},i=>{_ = series[i].Value;});
+        }
+    }
+
     readonly ImageTexture?[] conifers=new ImageTexture[10];
     readonly ImageTexture?[] willows=new ImageTexture[6];
     readonly ImageTexture treeShadow=Pixels.Shade();
@@ -15,7 +32,7 @@ internal sealed partial class Landscape
         bool trunk=!high && index%4!=0;
         var list=trunk?willows:conifers;
         int n=trunk?index%list.Length:index%5+(high?5:0);
-        var texture=list[n]??=trunk?Canopy(n):Fir(n);
+        var texture=list[n]??=(trunk?CanopiesByBank.Willow:CanopiesByBank.Needles)[n].Value.Texture();
         Pixels.Shadow(owner,treeShadow,foot,scale*(trunk?3.5f:2.6f));
         var s=Pixels.Place(owner,texture,(trunk?.023f:.022f)*scale,foot);
         s.FlipH=index%9<4;
@@ -24,7 +41,7 @@ internal sealed partial class Landscape
 
     // One bark stroke and many branchlets, shaded independently. The top
     // face catches sky light, the bands below each limb stay blue.
-    static ImageTexture Fir(int kind)
+    static Pixels Fir(int kind)
     {
         var p=new Pixels(222,351);
         var dice=new Random(399123+kind);
@@ -87,10 +104,10 @@ internal sealed partial class Landscape
             int x=111+offset+R(-3,3);
             p.Line(x,y,x+R(-10,10),y+11,Tint(snow?frost:high,R(79,107)*.01f),1);
         }
-        return p.Texture();
+        return p;
     }
 
-    static ImageTexture Canopy(int kind)
+    static Pixels Canopy(int kind)
     {
         var p=new Pixels(313,369);
         var dice=new Random(62711+kind*181);
@@ -175,6 +192,6 @@ internal sealed partial class Landscape
             for(int i=-w;i<=w;i+=R(19,31))
                 Leaves(156+lean/2+i,158-30*layer+R(0,14),R(28,42),R(22,35),.24f+.091f*layer);
         }
-        return p.Texture();
+        return p;
     }
 }

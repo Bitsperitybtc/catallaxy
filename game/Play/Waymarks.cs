@@ -104,20 +104,16 @@ internal partial class Overlay
             label=Province.Talus(Me.At)?"Geröll   ·   Langsamer Tritt":"Abzweig zum Höhenweg";
             how="Die roten Wimpel führen um das Geröll.";
         }
-        else if(d.Level==1 && Me.At.X<175)
+        else if(Game.Land?.Occupied is {} room)
         {
-            if(Me.At.X<13)
-            {
-                label="Pfoten auf dem Pflaster";
-                how=(Keys.Profile==Profile.Mouse?"Rechtsklick":"WASD")+"   zum Laufen     "+Keys.Label(Button.Profile)+"   wechselt";
-            }
-            else if(Me.At.X<48)
-            {
-                label="Eine Otter am Bach";
-                how=Keys.Label(Button.Move)+" auf Gegner    ·    "+Keys.Label(Button.Q)+" zum Cursor";
-            }
-            else{label="Farnlichtung";how="Beobachte den Hut. Ziele auf die Landung.";}
+            label=room.Name;
+            how=Keys.Label(Button.Use)+"   Mit "+room.Room.Host+" sprechen";
         }
+        else if(Game.Threshold() is {} home)
+        {label=home.Name;how=Keys.Label(Button.Use)+"   Eintreten";}
+        else if(!Game.InMatch && Me.At.X<Bellvale.Join && Lake.Surface(Me.At) &&
+                AuenTip(d) is {} tip)
+        {label=tip.Title;how=tip.Line;}
         else if(d.Learned==0 || d.Build.Points<d.Budget || Mastery.Open(d)>0)
         {
             label=d.Learned==0?"Das erste Technikpaar":"Mehr Meisterschaft";

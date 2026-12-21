@@ -12,7 +12,7 @@ public enum Button : byte
 {
     None, Q, W, E, R, D, F, Dodge, Basic,
     Move, Stop, Up, Down, Left, Right, Travel, Service1, Service2, Service3,
-    Use, Book, Profile, Ping, Map, Social, Beckon, Sit, Point, Pose, Guide, Match, AttackMove
+    Use, Book, Profile, Ping, Map, Social, Beckon, Sit, Point, Pose, Guide, Match, AttackMove, Pouch
 }
 
 public readonly record struct Binding(string Code,bool Shift=false)
@@ -58,7 +58,7 @@ public sealed class Keymap
         }
         Keys[Button.Travel]=new("C"); Keys[Button.Use]=new("V"); Keys[Button.Profile]=new("Tab");
         Keys[Button.Book]=new("B"); Keys[Button.Ping]=new("G"); Keys[Button.Map]=new("M");
-        Keys[Button.Social]=new("H");
+        Keys[Button.Social]=new("H"); Keys[Button.Pouch]=new("I");
         Keys[Button.AttackMove]=new(keyboard?"Key3":"A");
         Keys[Button.Beckon]=new("J"); Keys[Button.Sit]=new("K");
         Keys[Button.Point]=new("L"); Keys[Button.Pose]=new("P");Keys[Button.Guide]=new("N");Keys[Button.Match]=new("T");
@@ -91,7 +91,7 @@ public sealed class Keymap
     // validated one key at a time against the old defaults.
     public bool Restore(IReadOnlyDictionary<Button,Binding>? bindings,Func<string,bool>? available=null)
     {
-        if(bindings==null || bindings.Count>32)return false;
+        if(bindings==null || bindings.Count>=Enum.GetValues<Button>().Length)return false;
         var normal=new Keymap(Profile,Variant);
         foreach(var (button,key) in bindings)
         {
@@ -99,16 +99,16 @@ public sealed class Keymap
                 available!=null && !available(key.Code))return false;
             normal.Keys[button]=key;
         }
-        // A pre-attack-move map may already use A or 3. Preserve that
-        // binding and find an unused chord for the one new command.
-        if(!bindings.ContainsKey(Button.AttackMove) && normal.Keys.Any(pair=>
-            pair.Key!=Button.AttackMove && pair.Value==normal.Keys[Button.AttackMove]))
+        // Earlier maps can already use A, 3 or I. Only move a new key.
+        foreach(var added in new[]{Button.AttackMove,Button.Pouch})
+        if(!bindings.ContainsKey(added) && normal.Keys.Any(pair=>
+            pair.Key!=added && pair.Value==normal.Keys[added]))
         {
-            foreach(string fallback in new[]{"MouseRight","MouseLeft","Key3","Key4","Key5","Key6"})
+            foreach(string fallback in new[]{"MouseRight","MouseLeft","Key3","Key4","Key5","Key6","Key7","Key8","Key9","I","U","O","Y","Z"})
             {
                 var key=new Binding(fallback,true);
                 if(available!=null && !available(fallback) || normal.Keys.ContainsValue(key))continue;
-                normal.Keys[Button.AttackMove]=key;break;
+                normal.Keys[added]=key;break;
             }
         }
         var unique=new HashSet<Binding>();

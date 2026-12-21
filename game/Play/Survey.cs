@@ -55,21 +55,68 @@ internal partial class Playfield
         ("Nord",Citadel.Local(1,-19)),("Gasse",Citadel.Local(21,0)),("Turm",Citadel.Local(36,1)),
         ("Sued",Citadel.Local(1,19)),("Wehr",Citadel.Local(-28.5f,28.67f)),("Steg",Citadel.Local(-37,23.5f)),
         ("Mauer",Citadel.Local(36,-10.16f)),("Vorhang",Citadel.Local(-23.44f,-4.86f)),("Ost",Citadel.Local(68,-1))];
-    static (string Label,V At)[] GalleryStops=>Options.Has("--flock") || Options.Has("--bank-view")?flocks:Options.Has("--quays")?quays:Options.Has("--stoops")?stoops:Options.Has("--hamlet")?hamlet:Options.Has("--pass-views")?passViews:Options.Has("--gorges")?banks:Options.Has("--fort")?fortSites:Options.Has("--hall")?foundrySites:sights;
+    static readonly (string Label,V At)[] valeScenes=[
+        ("Markt",new(-3,1.3f)),("West",new(-30,0)),("Nord",new(0,-29)),("Ost",new(29,1.3f)),("Sued",new(0,27)),
+        ("Pegel",new(-14.63f,-16.11f)),("Ofen",new(20,-8)),("Kahn",new(8.7f,21.88f)),
+        ("Wende",new(25.71f,16.3f)),("Fallobst",new(-57,0)),("Kelter",Bellvale.Press),
+        ("Quelle",new(8,-88)),("Zulauf",new(45,-61)),("Becken",new(-34,-78)),
+        ("Insel",new(-42,65)),("Schilf",new(16,54)),("Ufer",new(14,86)),("Wrack",new(54,58))];
+    static readonly (string Label,V At)[] woodlots=[
+        ("Osttor",Province.OnRoad(30)),("Otter",Province.OnRoad(37.88f)),("Pfote",new(46,4)),
+        ("Pilze",new(55,7)),("Haus",Province.OnRoad(76)),("Wiese",new(91,11)),
+        ("Waldrand",new(105,-1.7f)),("Stamm",new(74,42)),("Innen",Bellvale.Hollow),
+        ("Lichtung",new(91,36)),("Ruine",Bellvale.Sill(-1)),("Furt",Bellvale.Sill(1)),
+        ("Weide",Province.OnRoad(129)),("Pfeiler",Province.Crossings[0].Left),
+        ("Wurzeln",new(149,-4)),("Schrein",Province.Place(Stone.Shrine).At),
+        ("Tiefwald",Bellvale.MouthOfWood),("Ausgang",Province.OnRoad(174)),("Aue",new(121,31))];
+    static readonly (string Label,V At)[] marshes=[
+        ("Kranich",new(0,29)),("Schilf",new(3,40)),("Fischer",new(10,47)),("Ufer",new(16,54)),
+        ("Reusen",new(28,53)),("Rad",new(54,58)),("Havarie",new(57,61)),("Bucht",new(11,70)),
+        ("Kai",new(13,79)),("Kran",Bellvale.Jetty),("Anleger",Bellvale.Pontoon),
+        ("Boote",new(9,91)),("Vogelsang",new(-19,60)),("Westarm",new(-25,72)),
+        ("Insel",Bellvale.Lily),("Bluete",new(-41,68)),("Lotus",new(-44,57)),
+        ("Pfad",new(-45,51)),("Lichtung",new(-36,37))];
+    static readonly (string Label,V At)[] sources=[
+        ("Tor",new(0,-29)),("ErsterBogen",new(1,-34)),("Schatten",new(2,-40)),
+        ("Zweiter",new(5,-57)),("Bruch",new(3,-69)),("Fisch",new(6,-79)),
+        ("See",Bellvale.Mouth),("Grotte",new(8,-93)),("Fels",new(-34,-78)),
+        ("Kaskade",new(-35,-79)),("Hof",new(51,-59)),("Keramik",new(53,-54)),
+        ("Bruecke",new(36,-61)),("Weiher",new(26,-44)),("Rueckweg",new(0,-23)),
+        ("Bach",new(-21,-60)),("Westen",new(-35,-63)),("Furt",new(24,-74))];
+    static readonly (string Label,V At)[] farms=[
+        ("Stieg",new(-33,0)),("Wagen",new(-43,2)),("Talmund",new(-52,2)),
+        ("Obst",new(-64,-4)),("Bogen",new(-81,1)),("Vorplatz",new(-99,-3)),
+        ("Kelter",new(-110,-6)),("Hain",new(-61,-21)),("Kuppeln",new(-77,-41)),
+        ("Imker",new(-81,-44)),("Stroh",new(-83,30)),("Bruch",new(-72,34)),
+        ("Wall",new(-123,-29)),("Kuppe",new(-83,-69)),("Heimweg",new(-43,13))];
+    static readonly (string Label,V At)[] shopfronts=Array.ConvertAll(Bellhouse.All,h=>(h.Id.ToString(),h.Apron));
+    static readonly (string Label,V At)[] rooms=Array.ConvertAll(Bellhouse.All,h=>(h.Id.ToString(),h.Hall));
+    static (string Label,V At)[] GalleryStops=>Options.Has("--lake-scenes")?lakeStops:Options.Has("--ferns")?woodlots:Options.Has("--marsh")?marshes:Options.Has("--source")?sources:Options.Has("--farms")?farms:Options.Has("--shopfronts")?shopfronts:Options.Has("--rooms")?rooms:Options.Has("--vale-scenes")?valeScenes:Options.Has("--flock") || Options.Has("--bank-view")?flocks:Options.Has("--quays")?quays:Options.Has("--stoops")?stoops:Options.Has("--hamlet")?hamlet:Options.Has("--pass-views")?passViews:Options.Has("--gorges")?banks:Options.Has("--fort")?fortSites:Options.Has("--hall")?foundrySites:sights;
     int sightIndex=-1;
     void BeginSurvey()
     {
         theatre=new(":memory:");var state=theatre.Read();
-        state.Tick=Options.Number("--season",Options.Has("--treeline")?Windshift.Span*5:1100);theatre.Save(state,[]);
+        state.Tick=Options.Number("--season",Options.Has("--treeline")?Windshift.Span*5:1100);
+        if(Options.Has("--vault-test"))state.Water=new(state.Id(),108,260,440);
+        else if(Options.Has("--bowl-test"))state.Water=new(state.Id(),108);
+        else if(Options.Has("--lake-scenes") || Options.Has("--lake-paper"))state.Water=Options.Has("--drained")?new(state.Id()):new(state.Id(),108,260,440,Options.Has("--unstruck")?0:547);
+        theatre.Save(state,[]);
         show=new Realm(theatre);
-        if(Options.Has("--pass-walk") || Options.Has("--treeline"))show.SeedProvince();
+        if(Options.Has("--pass-walk") || Options.Has("--treeline") || Options.Has("--wax-walk") || Options.Has("--waterwalk"))show.SeedProvince();
         subject=show.Enter(Guid.NewGuid().ToString("N"),Options.Hero.ToString(),Options.Hero);
-        Sim=show.Sim;Hero=subject.Body;Demo=true;subject.Data.Experience=720;subject.Data.Learned=63;subject.Data.WorldSkills=7;
-        subject.Data.Build=Hero.Build=Loadout.Template(0);
+        Sim=show.Sim;Hero=subject.Body;Demo=true;
+        if(!Options.Has("--wax-walk") && !Options.Has("--waterwalk"))
+        {
+            subject.Data.Experience=720;subject.Data.Learned=63;subject.Data.WorldSkills=7;
+            subject.Data.Build=Hero.Build=Loadout.Template(0);
+        }
         Lens.Size=Math.Clamp(Options.Number("--survey-zoom",Options.Has("--horizon")?31:23),7,31);
         Land=new Landscape(this);reelFrame=Wire.Inspect(show,subject);
         int spot=Options.Number("--place",-1);
-        if(Options.Has("--stroll"))OpenWalk();
+        if(Options.Has("--postcard"))Postcard=true;
+        if(Options.Has("--vault-test") || Options.Has("--waterwalk"))StartDive();
+        else if(Options.Has("--bowl-test"))OpenScore();
+        else if(Options.Has("--stroll"))OpenWalk();
         else if(Options.Has("--treeline"))
         {
             sightIndex=0;
@@ -203,6 +250,15 @@ internal partial class Playfield
 
     void ScoutView()
     {
+        if(pilgrimage!=null){DiveView();return;}
+        if(Options.Has("--lake-paper")){LakePaper();return;}
+        if(Options.Has("--bowl-test")){ReadScore();return;}
+        if(Options.Has("--wax-walk")){OrchardVisit();return;}
+        if(Options.Has("--wisp-test")){TestWisps();return;}
+        if(Options.Has("--bag-paper")){BagCheck();return;}
+        if(Options.Has("--field-paper")){FieldPaper();return;}
+        if(Options.Has("--vale-paper")){PaperTest();return;}
+        if(Options.Has("--host-test")){VisitCheck();return;}
         if(Options.Has("--stroll")){Stroll();return;}
         if(Options.Has("--stone-check")){VisitStones();return;}
         if(Options.Has("--flock")){FlightTest();return;}

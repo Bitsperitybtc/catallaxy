@@ -48,8 +48,8 @@ internal static partial class Checks
             Console.WriteLine($"PLACES {Province.Name(zone)} · {site.Name} · secret solo / shared / restart");
         }
         Test(places.Count==6,"six distinct regions");
-        Test(Species.All.Count==12 && Species.All.Keys.Count(k=>k>=Kind.Moss && k<=Kind.Newt)==8 &&
-            new[]{Kind.Matriarch,Kind.Willow,Kind.Whale,Kind.Founder}.All(Species.All.ContainsKey),"8+2+2 species");
+        Test(Species.All.Count==17 && Species.All.Keys.Count(ValeHunts.Local)==4 && Species.All.Keys.Count(k=>k>=Kind.Moss && k<=Kind.Newt)==8 &&
+            new[]{Kind.Matriarch,Kind.Willow,Kind.Whale,Kind.Founder,Kind.Iria}.All(Species.All.ContainsKey),"8+4+2+3 species");
         Console.WriteLine($"OK  {checks-initial} region checks");
     }
 }

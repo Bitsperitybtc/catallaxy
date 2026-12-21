@@ -22,17 +22,21 @@ internal sealed partial class Song
     public Song(Playfield game)
     {
         world=game;
+        var music=Library;
         for(int i=0;i<6;i++)
         {
-            beds[i]=Voice(Breeze(i));tunes[i]=Voice(Hymn(i));
+            beds[i]=Voice(music.Winds[i].Stream());tunes[i]=Voice(music.Themes[i].Stream());
         }
-        stream=Voice(River());mill=Voice(Wheel());
-        shower=Voice(Rainfall());gust=Voice(Gusts());flame=Voice(Kindling());chimes=Voice(Answer());
-        whale=Voice(CloudCall());flute=Voice(StoneMusic());
-        for(int i=0;i<3;i++)choir[i]=Voice(Air(i));
+        world.meter?.Load("musik");
+        stream=Voice(ReadVoice(River));mill=Voice(ReadVoice(Wheel));
+        shower=Voice(ReadVoice(Rainfall));gust=Voice(ReadVoice(Gusts));flame=Voice(ReadVoice(Kindling));chimes=Voice(ReadVoice(Answer));
+        whale=Voice(ReadVoice(CloudCall));flute=Voice(ReadVoice(StoneMusic));
+        for(int i=0;i<3;i++)choir[i]=Voice(music.Airs[i].Stream());
         step=new AudioStreamPlayer();world.AddChild(step);
         boots=Heel(true);soil=Heel(false);
         old=world.Hero.At;
+        StillLife();
+        world.meter?.Load("atmosphaere");
     }
     AudioStreamPlayer Voice(AudioStreamWav wav)
     {
@@ -47,6 +51,8 @@ internal sealed partial class Song
     }
     public void Stop()
     {
+        CloseWater(true);
+        foreach(var source in sources)source.Stop(true);
         rustle?.Stop();fold?.Stop();
         foreach(var chime in copper)if(chime!=null){chime.Stop();chime.Stream=null;}
         foreach(var voice in choir){voice.Stop();voice.Stream=null;}
@@ -59,6 +65,8 @@ internal sealed partial class Song
     {
         if(world.Muted)
         {
+            CloseWater(false);
+            foreach(var source in sources)source.Stop(false);
             rustle?.Stop();fold?.Stop();
             foreach(var chime in copper)chime?.Stop();
             foreach(var voice in choir)if(voice.Playing)voice.Stop();
@@ -67,6 +75,8 @@ internal sealed partial class Song
             stream.Stop();mill.Stop();shower.Stop();gust.Stop();flame.Stop();chimes.Stop();step.Stop();whale.Stop();flute.Stop();return;
         }
         var c=world.Config;
+        Nearby(hero,now,c.Ambience);
+        HearWater(hero,now);
         int area=(int)Province.Zone(hero.At);
         float alert=(hero.InCombat(now)?.56f:1)*Voices(hero,now);
         float avoid=hero.Action.Slot==Slot.R?.59f:1;
@@ -76,10 +86,10 @@ internal sealed partial class Song
             Gain(tunes[i],.44f*c.Music*level[i]*alert*avoid,now);
             Gain(beds[i],.54f*c.Ambience*level[i]*avoid,now);
         }
-        float dist=Min(Abs(hero.At.X-Province.River(hero.At.Y)),Abs(hero.At.X-36));
+        float dist=Min(Bellvale.StreamEdge(hero.At),Bellvale.Pond(hero.At))+1.68f;
         if(area==2)dist=Min(dist,Abs(hero.At.X-Province.Ravine(hero.At.Y))*.51f);
         if(area is 1 or 3)dist=Min(dist,3+Min(Abs(hero.At.X-129),Abs(hero.At.X-804))*.613f);
-        float near=hero.At.Y<120?1-Mathf.SmoothStep(1,13,dist):0;
+        float near=Lake.Surface(hero.At)?1-Mathf.SmoothStep(1,13,dist):0;
         if(area==(int)Region.Foundry && hero.At.X< -6)near=1-Mathf.SmoothStep(1,6,Abs(hero.At.Y-Foundry.Canal(hero.At.X)));
         if(hero.At.Y>300)near=1-Mathf.SmoothStep(4,17,Abs(hero.At.X-Citadel.Water));
         Gain(stream,near*c.Ambience*.53f,now);
@@ -93,14 +103,16 @@ internal sealed partial class Song
         if(pace>1.91f)
         {
             pace%=1.91f;
-            step.Stream=dist<2.8f || area is 0 or 4?boots:soil;
+            bool hard=Lake.Below(hero.At) || hero.At.Y< -31 && hero.At.Y> -118 && Bellvale.Part(hero.At)==Ward.Source;
+            step.Stream=hard?(echoes??=StoneHeel()):dist<2.8f || area is 0 or 4?boots:soil;
             step.PitchScale=.94f+.12f*Sin(now*1.77f);
             step.VolumeDb=Mathf.LinearToDb(Max(.0001f,c.Ambience*.169f));
             step.Play();
         }
     }
 
-    static AudioStreamWav Clip(float[] data,bool loop=true)
+    static AudioStreamWav Clip(float[] data,bool loop=true)=>Record(data,loop).Stream();
+    static Recording Record(float[] data,bool loop=true)
     {
         int n=data.Length;
         byte[] raw=new byte[2*n];
@@ -110,8 +122,7 @@ internal sealed partial class Song
             short value=(short)(Math.Clamp(data[i],-.97f,.97f)*volume*32760);
             raw[2*i]=(byte)value;raw[2*i+1]=(byte)(value>>8);
         }
-        return new AudioStreamWav{Data=raw,MixRate=Rate,Format=AudioStreamWav.FormatEnum.Format16Bits,
-            LoopMode=loop?AudioStreamWav.LoopModeEnum.Forward:AudioStreamWav.LoopModeEnum.Disabled,LoopBegin=0,LoopEnd=n};
+        return new(raw,loop);
     }
 
     static void Pluck(float[] data,float when,float hz,float length,float level,int voice)
@@ -133,7 +144,7 @@ internal sealed partial class Song
         }
     }
     static float Pitch(int note)=>440*Pow(2,(note-69)/12f);
-    public static AudioStreamWav Hymn(int zone)
+    static Recording Hymn(int zone)
     {
         const float beat=2f/3;
         float[] data=new float[Rate*32]; // twelve 4/4 bars
@@ -185,9 +196,9 @@ internal sealed partial class Song
                 }
             }
         }
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav Breeze(int index)
+    static Recording Breeze(int index)
     {
         var r=new Random(3812+index);
         float[] bed=new float[Rate*12];
@@ -217,9 +228,9 @@ internal sealed partial class Song
             Pluck(bed,7.44f,293.66f,4,.178f,2);
         }
         if(index==5)Pluck(bed,1,147,4,.217f,2);
-        return Clip(bed);
+        return Record(bed);
     }
-    static AudioStreamWav River()
+    static Recording River()
     {
         var r=new Random(479);float[] data=new float[Rate*6];float low=0,slow=0;
         for(int j=0;j<data.Length;j++)
@@ -230,9 +241,9 @@ internal sealed partial class Song
         }
         for(int i=0;i<177;i++)
             Pluck(data,r.NextSingle()*6,460+r.Next(1633),.119f,.023f,0);
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav Wheel()
+    static Recording Wheel()
     {
         float[] data=new float[Rate*6];
         for(int j=0;j<8;j++)
@@ -240,7 +251,7 @@ internal sealed partial class Song
             Pluck(data,j*.75f,113+(j*13%9),.61f,.191f,0);
             Pluck(data,j*.75f+.083f,222,.291f,.084f,2);
         }
-        return Clip(data);
+        return Record(data);
     }
     static AudioStreamWav Heel(bool boots)
     {

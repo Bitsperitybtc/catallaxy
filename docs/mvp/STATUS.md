@@ -1,6 +1,6 @@
 # Catallaxy · Stand des MVP
 
-**Überarbeiteter Spielplan.** Der lokale Lauf hat begonnen. Maßgeblich sind [AUFTRAG.md](AUFTRAG.md) und [PLAN.md](PLAN.md). Der erste spielbare Zwischenstand ist M3. Das Ziel des Gesamtauftrags ist M9.
+**Neuer Auftrag vom 21. Dezember.** Jetzt entsteht die [erste Region](../region/GLOCKENAUEN.md) mit einer ummauerten, bewohnbaren Stadt, Umland ringsum, Monstern, persönlicher Beute und einem eigenen Dungeon. M9, Balance und Klassenarbeit pausieren. Die folgenden M-Etappen und Protokolle halten den bisherigen Stand fest.
 
 **Gültiger Umfang.** Kael und Iven zuerst. Die gesamte Ökonomie steht ausschließlich im [Archiv](POST-MVP.md) und bleibt vom Lauf ausgeschlossen. M5 behandelt Erkundung und Monster, M8 das Spielgefühl. Maßgeblich sind [Steuerung](STEUERUNG.md), [Klassen](KLASSEN.md) und [Welt](WELT.md). Die Tabelle und die Prüfprotokolle unten unterscheiden spielbare Inhalte von ausstehenden Prüfungen.
 
@@ -25,9 +25,10 @@
 | M6 | Acht Klassen | geprüft | 80 Kampffähigkeiten, 24 Weltfähigkeiten, 96 Talente, 24 Builds |
 | M7 | Grauwacht | geprüft | Beide Siegwege, 32 Testclients und Lastprofil |
 | M8 | Spielgefühl und Lesbarkeit | geprüft | Acht Signaturen, Bedienversuch, Klang und Balance |
-| M9 | Lokaler Test-Build | aktiv | Vollständiger Durchlauf und offene menschliche Prüfungen |
+| M9 | Lokaler Test-Build | pausiert | Neuer Vorrang für die erste Region |
+| R1 | Brückenhain und die Glockenauen | aktiv | Entwurf und Gelände, Stadt, Häuser, Umland, Tiere, Beute, Dungeon, Reiseprobe |
 
-**Nächste Aufgabe.** M9 J5 · Übungsauswahl zugänglich machen. Anschließend Lichtung und Trainingsduell aus der normalen Kampfkamera vor und nach dem Umbau prüfen.
+**Nächste Aufgabe.** R1.8c · Das Paket vom Südsteg bis zum Quelltor begleiten. Danach die vollständige Reise im normalen Spiel prüfen.
 
 ## Verlauf
 
@@ -533,6 +534,131 @@ Nach der Einrichtung führen `./catallaxy`, `./catallaxy play` und der direkte P
 Der [erste Lauf](../../captures/mvp/M09/zeiten/Ankunft/Bericht.md) erfüllte die Leistungsziele, zeigte aber beim ersten Öffnen des Talentbuchs ein Bild mit 185 ms. Die beiden Bildtafeln werden jetzt einmal beim Start vorbereitet. Die längsten Bildabstände von Schritt 1378 bis 1388 betrugen in drei Wiederholungen vor der Änderung 145,0 / 121,6 / 128,0 ms und danach 17,3 / 16,2 / 16,6 ms. Messung bei 1920 × 1080 mit 2× MSAA und maximal 120 FPS im privaten X11-Fenster. Rohdaten unter `captures/mvp/M09/zeiten/{Vorher,Vorladen}`. Der zusätzliche Aufwand beim Start ist in dieser Messung nicht enthalten.
 
 Auf ausdrücklichen Wunsch des Auftraggebers wird dieser Zwischenstand einmalig in das zugehörige Catallaxy-Repository übertragen. Die nicht versionierten Aufnahmen und Testprofile bleiben lokal.
+
+### 21.12.2026 · M9 J5a · Alle Übungen im Spiel
+
+Der auf Wunsch übertragene erste Stand `2d091b2` wurde aus dem Git-Archiv frisch gebaut und getestet. Zusätzlich prüft `tests/start.py` drei echte Fensterstarts ohne gesonderten Szenenbefehl. Weitere Änderungen bleiben lokal. [Szenen, Bilder und Protokolle](../../captures/mvp/M09/einstieg/Auswahl.md).
+
+`game/Play/LessonBoard.cs` verbindet die zwölf Übungen und Vorführungen mit dem Menü. Von der Auswahl über U und über Üben, im Training per Schaltfläche. Enter startet weiterhin den freien Hof. `tests/schule.py` hat mit Iven, Liora und Sera in Gastprofil 1 bei 100, 115 und 85 Prozent alle zwölf Einträge sowie Rückkehr geprüft. Bei 85 Prozent zusätzlich den vollständigen Rundgang und den Wechsel vom Hof in Kaels Konter mit anschließender Wiederherstellung von Sera. `tests/allein.py` belegt die Entscheidung für oder gegen Begleitung bei fünf Einstiegen mit zwei Profilen und einem Neustart. `./catallaxy test` erfolgreich. B im Solo-Eintrag hat eine andere Bedeutung als B im Spiel. Fenna, Orren, Tamo und Nyra haben bisher keine eigenen vierteiligen Meisterproben.
+
+## M9 J5b · Kontakt an Ankern
+
+Kael und Fenna benutzen jetzt die vollständige Flugstrecke zur Prüfung von Ankern. Beim Wegschießen berührt der eigene Startpunkt den Anker kein zweites Mal. Vorschau und Aufschlag folgen derselben Regel. Der Gegenversuch mit dem alten Stand verfehlte den ersten knapp innen gezielten Wurf. Im neuen Stand bestehen alle 468 Prüfungen in `tests/AnchorTests.cs`, darunter 96 Treffer und 96 Fehlschüsse je drei Millimeter neben der Grenze. `./catallaxy test` und der Spielbuild waren erfolgreich. Die optische Überarbeitung des separaten Übungshofs ist zugunsten der Region zurückgestellt.
+
+## R1 · Auftragswechsel
+
+Die erste Region kommt vor dem Rest von M9. Bestehende Spielstände, das gemeinsame Spiel und die bisher erreichbaren Fernziele bleiben erhalten. Die Beute wird persönlich und bleibt vom Handel getrennt. Das Ende der alten Zeitplanung ist damit offen.
+
+## R1.1 · Karte und Laufwege
+
+[Die Glockenauen](../../captures/mvp/M09/region/Glockenauen.png) entstehen aus `sim/Play/Bellvale.cs`, `Bellroads.cs`, `Bellhouse.cs` und `Bellwater.cs`. Das Gelände reicht um Brückenhain herum bis zur Naht im Osten. Der Weg zum Forst geht bei 170 Metern ohne Versatz in die alte Straße über. Vier offene Tore, neun Brücken, zwei Stege zur Blüteninsel und acht Hauseingänge. `bash art/atlas/print.sh` zeichnet die Karte aus denselben Koordinaten.
+
+`dotnet run -c Release --project tests -- --vale` prüft 20.623 Punkte auf 32 Wegen sowie 72 Hin- und Rückwege mit echten Kollisionsschritten. Die erste Gegenprobe fand vier geschnittene Hausecken. Nach dem Biegen der Flussarme fehlte ein Steg. Eine Ecke im Wasser zwischen zwei trockenen Gitterpunkten wird jetzt durch Prüfen der ganzen Schräge erkannt. 132 Klickwege und 151 weitere Wegbeschreibungen liefen durch. `./catallaxy test` erfolgreich. Die 18 Standorte in `--country --sights --vale-scenes` liefen viermal bildgleich nach der Korrektur des Wasserprofils. Ein voriger Absturz beim Freigeben der Objekte beim Schließen ließ sich nach dem Vorziehen der Speicherbereinigung in diesen Läufen nicht wiederholen. Auf diesem Stand sind die Türen noch verschlossen. Die Karte enthält die geplanten Fernzeichen schon vor ihrem Bau.
+
+## R1.2 · Brückenhain und der Ortsplan
+
+Vom Markt aus führen vier verschieden geformte Mosaike über zwölf Stellen im Pflaster zu den Toren. Die Farbtöne und Siegel stimmen mit den Wappen überein. Unter den Mauern fließt der Mühlbach. Die südlichen Türme der Seitentore sind niedrige Wehrdecks, damit die Öffnung auch beim Herankommen zu sehen ist. [Markt](../../captures/mvp/M09/region/stadt/Liora-Markt.png) · [Apfeltor](../../captures/mvp/M09/region/stadt/Liora-West.png) · [Quelltor](../../captures/mvp/M09/region/stadt/Liora-Nord.png) · [Kranichtor](../../captures/mvp/M09/region/stadt/Liora-Sued.png) · [Farntor](../../captures/mvp/M09/region/stadt/Liora-Ost.png)
+
+[Der Rundgang im Film](../../captures/mvp/M09/region/stadt/VierTore.mp4) zeigt die zweite von zwei Runden. Mit der Spielsimulation, 32 Laufzielen und dem normalen Klickweg einmal 338,30 und einmal 338,04 Meter von der Marktbrücke aus. Für diese Aufnahme stehen die Felder leer, die Kamera zoomt behutsam und die Bedienoberfläche ist ausgeblendet. In Solo sitzt die normale Spielkamera auf derselben Karte. Der Rundgang versetzt Liora nur vor dem ersten Schritt. [Hinweg](../../captures/mvp/M09/region/stadt/Hinweg.log) · [Rückweg](../../captures/mvp/M09/region/stadt/Rueckweg.log)
+
+M öffnet die regionale Karte mit Hausplan, Toren und Umland. Unter Fernwege bleibt die alte Strecke erreichbar. Ein Ort lässt sich auf der Karte anklicken, mit einer Nadel versehen und erneut auswählen, um sie zu lösen. Die Nadel markiert den Ort. Ivens Fähigkeit zum Zeichnen eines Wegs bleibt eine eigene Hilfe. Die Übersicht enthält bereits den Entwurf der Landschaft und Türen, an denen noch gearbeitet wird.
+
+`./catallaxy test`, der Netzwerktest auf der lokalen Schnittstelle und der Kartenwechsel zur Gießerei liefen durch. Drei Prüfläufe von `--country --sights --vale-scenes --vale-paper` mit jeweils 64 Prüfungen bei 85, 100 und 115 Prozent UI-Größe. `tests/auen.py` spielte Sera im regulären Menü mit einem frischen lokalen Profil. [Die Markierung am Haus der Pegel](../../captures/mvp/M09/region/stadt/Weiter.png) blieb nach Verlassen und Rückkehr exakt am Eingang, nach dem Entfernen war sie aus dem Speicherstand verschwunden.
+
+## R1.3 · Alle acht Häuser
+
+[Der Rundgang und das Fotoalbum](../../captures/mvp/M09/region/haeuser/Rundgang.md) · [Liora und Iven in der Mühle](../../captures/mvp/M09/region/haeuser/ZuZweit.png)
+
+Rechtsklick auf die Haustür oder V davor führt über die Schwelle. Fenster, Wand, Türen und Möbel haben dieselben Maße in der Spielwelt und im Bild. Besucher heben das Dach jeweils für sich. Beim Verlassen kehrt die vorige Kameragröße zurück. Die Einwohner begrüßen Gäste, wenden sich ihnen zu und reden auf Wunsch. Je zwei Themen mit Bezug zu einem Ort, pro Figur gespeicherte Bekanntschaften und Hilfe bei Yuna. Tessa hat eine Spur im Mehl entdeckt. Draußen tragen die Häuser die Werkzeichen ihrer Bewohner.
+
+Die Wegprobe lief vom Markt über 308,08 Meter zu Fuß in alle acht Häuser. Die zweite Spielfigur steht bei besetztem Ankunftspunkt seitlich im Zimmer. Die Prüfung kontrolliert 482 Laufwege, 3.622 weitere Versuche von wechselnden Standpunkten, Wände, Boden, Türrahmen und 16 gemeinsame Durchgänge mit Fenna, Luchs und Iven. Beim ersten Speichern einer Bekanntschaft kollidierte die Hausnummer mit dem eindeutigen Journaleintrag. Der Eintrag bekommt jetzt immer seine eigene Nummer. Der Küchendienst prüft Raum, Gesundheit und Gefahr auf der Weltseite. Weitere Angebote in der Nähe bleiben über die untere Zeile erreichbar. Netzwerkformat 13.
+
+Die beiden regulären Fenster in `tests/haeuser.py` haben die Mühle gemeinsam betreten, Tessa besucht, eine Nadel gesetzt und die Rückkehr nach erneutem Beitritt und nach dem Neustart der Welt geprüft. Im ersten Durchlauf standen die Figuren übereinander. Die Wiederholung prüft ihren Abstand. Alle 16 Hinweise öffnen bei drei Menügrößen eine Karte mit begehbarem Ziel. `./catallaxy test` und der lokale Netzwerktest liefen durch. Die Hinweise beschreiben auch Tiere und Ziele, die erst in R1.4 bis R1.7 kommen.
+
+## R1.4a · Apfelstieg und Felskante
+
+[Vor dem Apfeltor](../../captures/mvp/M09/region/apfelstieg/Sera-Stieg.png) · [Alte Kelter](../../captures/mvp/M09/region/apfelstieg/Sera-Kelter.png) · [Honigterrassen](../../captures/mvp/M09/region/apfelstieg/Sera-Kuppeln.png) · [Langes Feld](../../captures/mvp/M09/region/apfelstieg/Sera-Bruch.png) · [Westlicher Rand](../../captures/mvp/M09/region/apfelstieg/Sera-Wall.png).
+
+An der Poststraße stehen gestaffelte Trockenmauern, Apfelwagen und zwölf Varianten knorriger Obstbäume. Eine eigene Spindel dreht den Arm der Kelter und senkt den Stempel in den Korb. Die drei Anschläge zitieren die Gläser der Wegwarte. Blüten fliegen von den Kronen, Halme weichen zurück, Richtung und Lautstärke der Bienenstöcke ändern sich beim Vorbeigehen. Der obere Rand folgt der Landvermessung. Die hohen Körper bieten Deckung, hinter den niedrigen wird das Zielen nicht blockiert.
+
+Die Daten der Fundamente gelten für Zeichnung, Sicht, Laufprüfung und das Freihalten des Weges. Die erste Probe entdeckte sechs Überschneidungen. Nach dem Verschieben der Fundamente sind die Straßen zusätzlich mit ihren halben Breiten und 41 cm Randzugabe gegen die neuen Hindernisse geprüft. `--vale` über 20.623 Punkte und 72 Laufwege, 151 weitere Wegbeschreibungen, `./catallaxy test` und 15 Aufnahmen mit `--country --sights --hero Sera --farms --postcard --fixed-eye` erfolgreich. [358,25 m am Stück](../../captures/mvp/M09/region/apfelstieg/Ernteweg.log) vom Apfeltor über beide Imkereien, Kelter und Stege durchs Kranichtor. Die westlichen Tiere und Funde kommen in R1.5 und R1.6.
+
+## R1.4b · Die Wasserleitung am Quellbruch
+
+[Quelltor](../../captures/mvp/M09/region/quellbruch/Sera-Tor.png) · [Kreuzung unter drei Bögen](../../captures/mvp/M09/region/quellbruch/Sera-Zweiter.png) · [Weiße Kaskaden](../../captures/mvp/M09/region/quellbruch/Sera-Fels.png) · [Gebrochener Zulauf](../../captures/mvp/M09/region/quellbruch/Sera-See.png) · [Scherbenhof](../../captures/mvp/M09/region/quellbruch/Sera-Hof.png)
+
+Vom Tor führt eine alte Leitung über die Waldstraße unter drei Gewölben hindurch. Vier der 15 Spannweiten sind gebrochen. Helle Kalkwände, dunkle Tannen, doppelte Fischspeier, der Wasserfall mit Pegelstein und die goldenen Ringe des Scherbenhofes. Die unterbrochene Wasserleitung, die Papierfische und der umgedrehte Glockenkelch sind Hinweise auf den See. Am Zulauf steigen die Tropfen zu den Köpfen hinauf. In der Nische antworten die Töne der Pressspindel. Der Abstieg selbst öffnet mit R1.7.
+
+Beim ersten Durchgang verdeckte ein Rest des Aquädukts den rechten Speier. Dessen Auflage steht jetzt weiter östlich. Nach einer Korrektur des Namens einer Shader-Variablen sind die Bildprüfungen ohne Fehler durchgelaufen. `--country --sights --hero Sera --source --postcard --fixed-eye` hat 18 Ansichten geliefert. `./catallaxy test` erfolgreich, 597 Prüfungen der Laufkarte und 151 weitere Wegbeschreibungen. [353,59 m ohne Versetzen der Figur](../../captures/mvp/M09/region/quellbruch/Wasserweg.log) mit `--country --sights --hero Liora --source-walk --stroll --postcard --season 0` über die beiden Flussarme und am Forst entlang durchs Farntor zurück.
+
+## R1.4c · Seidenschilf und Kranichkai
+
+[78 Sekunden am Wasser](../../captures/mvp/M09/region/seidenschilf/Kranichkai.mp4) · [Halbes Rad](../../captures/mvp/M09/region/seidenschilf/Iven-Rad.png) · [Blüteninsel am Tag](../../captures/mvp/M09/region/seidenschilf/Iven-Insel.png) und [bei Nacht](../../captures/mvp/M09/region/seidenschilf/Iven-Bluete.png) · [Kranichkai](../../captures/mvp/M09/region/seidenschilf/Hafen.png) · [Mondspur](../../captures/mvp/M09/region/seidenschilf/Mond.png)
+
+Elf unterschiedlich eingeschnittene Seen und Altarme, vier Boote mit eigenem Tiefgang und elf Stegabschnitte. Der letzte reicht über die Küstenlinie hinaus. Die neue [Karte](../../captures/mvp/M09/region/Glockenauen.png) folgt den Uferlinien und der Landungsbrücke. Wasserverlauf, Tiefen und Spielerposition bestimmen Schilf, Sprühnebel, Seerosen und Leuchtkäfer. Der Korb schwenkt mit dem Kran und das Seil folgt dem Kopf. Im Westen hängt die Weide über dem Wasser, am Ostufer markieren die Speichen des halben Rads die Havarie.
+
+Die erste Prüfung fand Wasser am Ende des Stegs und Reusen auf der Kurve zum Sommerpfad. Beide korrigiert, 643 Prüfungen, 74 Fahrtrichtungen und 20.687 Straßenpunkte, 151 weitere Wegbeschreibungen, `./catallaxy test` erfolgreich. Zwei Serien à 19 Bilder mit `--country --sights --hero Iven --marsh --fixed-eye --postcard` bei Tageslicht und bei Nacht. Auf der [Westrunde](../../captures/mvp/M09/region/seidenschilf/Westrunde.log) blieben drei Möwen in Reichweite. Beim zweiten Durchgang [über beide Enden des Stegs](../../captures/mvp/M09/region/seidenschilf/BeideSeiten.log) sind alle vier [aufgeflogen](../../captures/mvp/M09/region/seidenschilf/Möwen.png) und gelandet. Iven lief mit `--country --sights --hero Iven --stroll --postcard --marsh-walk --season 9850` 389,55 m vom Süden über das Wrack, den Kai und die Blüteninsel in den Westen der Stadt. Die Vögel auf den Pfosten sind friedlich. Die Jagd im Schilf folgt mit R1.5.
+
+## R1.4d · Farnlichtung und Waldrand
+
+Die Landstraße erreicht über eine intakte Brücke den Weidenkönig und den bisherigen Flüsterforst. Südlich davon geht der schmalere Weg quer [durch einen morschen Stamm](../../captures/mvp/M09/region/farnlichtung/Kael-Innen.png) zum [Wurzelbruch](../../captures/mvp/M09/region/farnlichtung/Kael-Ruine.png). Im Norden klingt der [Gezeitenschrein](../../captures/mvp/M09/region/farnlichtung/Kael-Schrein.png) im Wind. Neu sind auch angeschwemmte Stämme, Kupferfarn, Schichtkanten und überhängende Weiden. Im Kampf legt sich der hohe Farn flach. Der Feldweg ist auf beiden Seiten des Abbruchs von der Straße aus erreichbar. Das alte Paar von Ankerpunkten an der Schlucht bleibt frei.
+
+Die ersten Wegeproben fanden Konflikte mit zwei Stümpfen und Engstellen entlang des Uferwegs und der Zufahrten. Nach der Korrektur stehen in der [Prüfung der Wege](../../captures/mvp/M09/region/farnlichtung/Straßen.log) 36 Linien, 21.765 Punkte und 76 Fahrtrichtungen. `./catallaxy test` erfolgreich, 18 Kamerabilder über `--country --sights --hero Kael --ferns --fixed-eye --postcard`. Die Kamera ist auf dem [Hinweg](../../captures/mvp/M09/region/farnlichtung/Hinweg.log) und [Rückweg](../../captures/mvp/M09/region/farnlichtung/Rückweg.log) mit `--country --sights --hero Kael --stroll --postcard --fern-walk` und zusätzlich `--reverse` über je 40 Ziele mitgelaufen. Hin 406,05 m, zurück 406,04 m. Diese beiden Läufe prüfen den Weg, die Bilder den letzten Stand des Bewuchses. In allen vier Richtungen fehlen noch Teile der Tierwelt und die persönlichen Funde.
+
+## R1.5 · Die Tierwelt der Glockenauen
+
+[Film mit allen vier Jagden](../../captures/mvp/M09/region/tiere/VierSpuren.mp4) · [Vergleich Stehen und Ausweichen](../../captures/mvp/M09/region/tiere/Arten.log) · [Die erste Jagd im Spiel](../../captures/mvp/M09/region/tiere/Jagd.png)
+
+58 zusätzliche Reviere für den West-, Nord-, Süd- und Ostweg. Die Provinz startet mit 92 Tieren. Ein Teil der Tiere wehrt sich erst, wenn jemand angreift. Der erste ruhige Blick genügt für den Eintrag im Feldbuch. Mit **N** und „Zum Revier“ geht es zur Region und zur persönlichen Markierung. Die neue Bewegung, die vier Körper und acht Klangereignisse sind auch in der gemeinsamen Welt enthalten. Damit ein alter Client keine unsichtbaren Angreifer bekommt, erwarten die Fenster und der Weltprozess Protokoll 14. Bestehende Arten haben ihre bisherigen Nummern behalten.
+
+| Art | Abwehr | Beobachtung im Feld |
+| --- | --- | --- |
+| [Mosthummel](../../captures/mvp/M09/region/tiere/Kael-Bumble-near-82.png) | Zur Seite und hinter die Flügel | Die Blüte biegt sich, die Pollenbeutel werden schwer |
+| [Korbkeiler](../../captures/mvp/M09/region/tiere/Kael-Boar-near-8.png) | Die Kurve schneiden | Er scharrt, läuft einen Bogen und verliert drei Äpfel |
+| [Porzellankrebs](../../captures/mvp/M09/region/tiere/Kael-Crab-near-8.png) | Zwischen die Scheren, dann die Naht angreifen | Er sortiert Scherben. Die Seite mit der Lücke wechselt |
+| [Laternenschnabel](../../captures/mvp/M09/region/tiere/Kael-Heron-near-8.png) | Erst den einen Stich, dann den zweiten auslaufen | Die Kehlleuchte verrät die Richtung |
+
+`dotnet run -c Release --project tests -- --lowland` prüft die Nester samt Patrouillen über eine volle Periode und die Jagden am Originalort. Drei Reviere sind nach dieser Probe versetzt worden. Eine Lücke neben dem Scherbenhaufen war vom Ziel aus nicht erreichbar. Beim Ansetzen prüft der Krebs nun den Weg. Kael nahm im Stand 76, 117, 114 und 166 Schaden. Mit richtiger Bewegung gelangen alle vier Jagden ohne Lebensverlust. Im Film laufen diese vier Versuche einzeln mit `--study Bumble`, `Boar`, `Crab` und `Heron` sowie `--hunt-film --length 502`. Die Kamerafahrt und die reduzierte Oberfläche sind Teil der Aufnahme.
+
+`./catallaxy test` und [lokaler Netzwerktest](../../captures/mvp/M09/region/tiere/Netz.log) erfolgreich. `--country --sights --vale-scenes --field-paper` mit einem gefüllten Buch prüft 16 Arten, acht Zielpunkte und das Entfernen jeder Nadel in drei Menügrößen. Für den [Fenstertest](../../captures/mvp/M09/region/tiere/Fenstertest.log) hat `tests/jagd.py` ein leeres Profil verwendet. Liora ging vom Markt westwärts, kämpfte mit A, nahm die [Mosthummel](../../captures/mvp/M09/region/tiere/Eintrag.png) ins Feldbuch auf und setzte die [Nadel am zweiten Revier](../../captures/mvp/M09/region/tiere/Ziel.png). In der ersten Kartenansicht konnte eine unter der Maus liegende Zeile das gewählte Ziel überdecken. Nach der Korrektur zeigt die Karte das Ziel der Nadel und die Vorschau getrennt. Beim [Neustart](../../captures/mvp/M09/region/tiere/Wiedersehen.png) waren Jagd, Eintrag, 15 EP und Nadel noch da. Das Aufheben der ersten Beute folgt in R1.6.
+
+## R1.6 · Was eine Jagd hinterlässt
+
+[Andenken und Perlen](../region/FUNDE.md) · [30 Sekunden vom Markt zur Honigperle und heim in die Mühle](../../captures/mvp/M09/region/funde/Sonnenwachs.mp4) · [Wegprotokoll](../../captures/mvp/M09/region/funde/Spaziergang.log)
+
+Die acht Arten der Auen hinterlassen persönliche Beute. Der erste Fund wird getragen. Jeder weitere wird mit seiner Herkunft sichtbar, ein Wiederholungsfund erhöht den Zähler. Die Welt prüft die Beteiligung und speichert Beute und Erfahrung zusammen. Auch mehrere Besiegte im selben Schritt sind möglich. Eine eingesetzte Perle ruft einen kleinen, animierten Tiergeist. Er ist in der gemeinsamen Welt sichtbar und zieht sich im Kampf zurück. Er hat weder Ziele noch Kollision oder einen Eintrag in der Kampfsimulation. Im PvP ruhen beide Plätze. Mit **I** oder dem Bild am linken oberen Rand öffnet sich der Beutel. Alle acht Häuser haben ein neues Gespräch zu einem ihrer Fundstücke.
+
+- [Zwei Fenster und Neustart](../../captures/mvp/M09/region/funde/rloot1.log) mit `python3 tests/funde.py <neuer Ordner>`. Liora jagt am Apfeltor und Sera bleibt in der Stadt. Erst lädt Liora Sera über H ein. Beide finden Sonnenwachs, beide ändern die Ausrüstung. Nach dem Neustart der Welt und beider Beitritte sind die unterschiedlichen Belegungen erhalten.
+- [Prüfungen](../../captures/mvp/M09/region/funde/Prüfung.log) mit `--finds` im Testprojekt. Alter Spielstand, eigener Tastentausch, Weg, Wasser, Heilung, leises Gehen, Perlen, unerlaubte Auswahl, Gruppenreichweite, Zuschauer und Duell. `--bag-paper` mit einem gefüllten Beutel prüft alle Schaltflächen bei drei Menügrößen. `--wisp-test` zeigt alle acht kleinen Tiere beim Stehen, Reisen und Rasten. Der [Besuch bei Tessa](../../captures/mvp/M09/region/funde/Mühle.png) stammt aus `--rooms --host-test --show-find` bei 115 Prozent. Gesamtlauf `./catallaxy test` und [Netztest](../../captures/mvp/M09/region/funde/lootsock.log) mit Version 15 erfolgreich.
+- Für den Film beginnt die Kamera mit `--country --sights --hero Liora --vale-scenes --wax-walk --season 0` bei einer neuen Figur. Vorgegebene Eingaben und eine fahrende Kamera. Beute und Gegner folgen den normalen Regeln. Die zweite Hummel hinterließ die Perle, nach 80,56 Metern hatte Tessa das Wachs gesehen. 1842 Bilder mit Ton bei 60 Bildern pro Sekunde.
+
+## R1.7 · Der hängende See
+
+[Entwurf und Einstieg](../region/SEE.md) · [Einzelreise mit Ton](../../captures/mvp/M09/region/see/DieZweiteGlocke.mp4) · [Zwei Fenster ab dem Markt](../../captures/mvp/M09/region/see/ZuZweit.mp4) · [Belege und Bilder](../../captures/mvp/M09/region/see/Bericht.md)
+
+Durch das Quelltor und den letzten Bogen hinunter. Die Wasserkarte, die Lauffläche, die Sicht und die Figuren im selben Weltprozess folgen dem Wasserstand. Die kleine Glocke im Garten weckt die Stufen, der trockene Weg bleibt offen. Die Schalen können nacheinander oder zugleich gelöst werden. Ein offener Wasserlauf bleibt erhalten, wenn die andere Seite misslingt. Hinter dem Vorhang findet man Tessas Papierfisch. An der Glocke im Norden begegnet die Gruppe Iria. Ein Sturz im Gewölbe führt auf einen trockenen Absatz. Erst der letzte beabsichtigte Ausstieg leert die Anlage. Die zweite Glocke und Tilli werden als persönliche Beute gespeichert.
+
+1. `./catallaxy test` mit 37.421 Bodenproben, 30 Prüfungen des Wasserstands und zwei vollständigen Erkundungen über die Spielbefehle. Ein Gast, ein Neustart und eine durch den Kampf unterbrochene Erkundung werden getrennt geprüft. `--network` mit Protokoll 16 erfolgreich.
+2. Die [Aufnahme mit Liora](../../captures/mvp/M09/region/see/DieZweiteGlocke.log) beginnt am oberen Eingang. 420,7 Meter, zwei Atempausen, Heimkehr ohne Lebensverlust. 6.235 Bilder, Tonspitze bei −9,0 dB. Die Karte und der Beutel wurden mit zwei Wasserständen in drei Größen geprüft. 132 Prüfungen. Weitere 89 für das Feldbuch, 17 Arten und neun Kartenverweise.
+3. Zwei getrennte Spielclients, Kael und Iven, bilden durch Einladung eine Gruppe und laufen vom Markt über den Quellbruch in die Höhle. Kael verfehlt den ersten Impuls. Iven öffnet den Ostflügel. Nach dem gemeinsamen Kampf und dem Weg über den Überlauf stehen in beiden gespeicherten Beuteln genau eine Glocke und eine Klangperle. 6.042 Zustandsübertragungen, keine abgelehnte Eingabe. [Weltprotokoll](../../captures/mvp/M09/region/see/welt.log)
+4. Im normalen Spielfenster kam eine Interaktion zuerst knapp vor der bestätigten Ankunft. Der rechte Mausklick wartet jetzt, bis auch der letzte Weltzustand Nähe und freie Sicht meldet. Der folgende Versuch ab der Charakterwahl erreichte den Garten und lud den Spielstand nach dem Neustart beim Papierfisch mit angehobener Treppe.
+
+### R1.8a · Die Reise und das Gedächtnis der Karte · 21. Dezember
+
+Ein leeres Profil aus der Auswahl bis zum Überlauf. Mit richtigen Rechtsklicks gelaufen, hinter dem Wasserfall nach einem Neustart weitergespielt, im Westen einmal danebengelegen, mit normalen Angriffen gewonnen, nach einem zweiten Neustart am Mühlrad abgekürzt und durch den Schacht ins Freie. [Fensterprobe](../../captures/mvp/M09/region/reise/Fenster.log)
+
+- Bei einem Stau der Festplatte wartete der Weltprozess bis zu vier Sekunden in SQLite. Die Reiseereignisse gehen jetzt mit dem Spielstand in derselben Transaktion an einen Hintergrundschreiber. Ein Licht zeigt an, solange das Sichern aussteht. Schließen wartet auf die Bestätigung. Bei einem Abbruch zählt der letzte bestätigte Stand. Die Bewegung läuft mit höchstens neun unbestätigten Schritten voraus. Das Ziel bleibt bis zur Ankunft in der Welt erhalten.
+- [Speicherprobe](../../captures/mvp/M09/region/reise/Speicher.log) mit absichtlich unterbrochener Transaktion, 292 Schritten bei angehaltenem Schreiben und anschließendem Beenden. [Netzprobe](../../captures/mvp/M09/region/reise/Netz.log) mit 310 übertragenen Befehlen. Keine Verwechslung der Profile.
+- **M → Entdeckungen** hat [acht Seitenwege](../../captures/mvp/M09/region/reise/Liora-Entdeckungen.png), [drei Erinnerungen unter dem Berg](../../captures/mvp/M09/region/reise/Liora-Seegeschichten.png) und die bisherigen Fernwege. Das Glasauge erkennt die neuen Orte. Ein Eintrag führt zum Kartenpunkt. Hinweise am unteren Rand beziehen sich auf den tatsächlichen Ort, die Beute und die bisherigen Begegnungen. [51 Prüfungen für die Einträge, 726 für das Wegenetz, je 99 für drei Schriftgrößen.](../../captures/mvp/M09/region/reise/Erkundung.log)
+- Der erste Lauf in 1080p zeigte einen Stillstand von fast einer Sekunde am Bogen. Der Aufbau beginnt jetzt am Nordweg. Die Umgebung der Mühle bleibt für den Überlauf erhalten. Die nächsten Messungen müssen auch die Startphase und die Zeit zwischen tatsächlich gezeichneten Bildern abdecken.
+
+### R1.8b · Anschluss im Osten und Anreise · 21. Dezember
+
+Auf dem [Waldrand](../../captures/mvp/M09/region/reise/Liora-Waldrand.png) geht die Karte an der gleichen Stelle zu den Fernwegen und zurück. Die [Anleitung zum Erweitern](../region/ERWEITERN.md) beschreibt den Landweg, seine Grenzen und den Versuch mit einem neuen Tal. Alle 84.162 zuvor begehbaren Meterpunkte sind weiterhin erreichbar. 60 Prüfungen zum Anbau und je 106 Prüfungen der Oberfläche bei drei Schriftgrößen. [Protokoll](../../captures/mvp/M09/region/reise/Erweiterung.log)
+
+- Die [Anreisekarte](../../captures/mvp/M09/region/reise/Anreise.png) zeigt den Fortschritt beim Bau der Welt. Die lokale Welt startet parallel. Die Innenräume werden vor dem ersten Schritt eingerichtet. Die Vorbereitung der Musik und der Baumkronen läuft im Hintergrund. Alle 152 ausgegebenen Klangdateien sind mit denen vor der Umstellung bytegleich.
+- [Abbruch im ersten Schritt per Esc und im sechsten Schritt per Klick](../../captures/mvp/M09/region/reise/Anreise.log). Sera reist anschließend zweimal auf demselben Platz an. Vier sauber beendete Weltprozesse. Auch Wiederverbindung nach Verbindungsverlust, doppelter Beitritt, belegter Spielstand, beschädigte Testwelt und beschädigtes Profil geprüft. Befehle in [anreise.py](../../tests/anreise.py) und [fenster.py](../../tests/fenster.py).
+- `./catallaxy test` mit acht Bewegungssätzen und `--network` mit Protokoll 16 erfolgreich. Die gemessenen Startzeiten schwanken mit der Systemlast. Für die Schlussmessung sind Anreise und laufendes Spiel getrennt zu betrachten.
 
 ## Protokollvorlage
 

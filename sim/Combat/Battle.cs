@@ -366,6 +366,7 @@ public sealed partial class Battle
         float t=Math.Clamp((Now-a.Start)/(float)Math.Max(1,(a.Slot==Slot.Dodge && a.Step!=ActionStep.Lunge?a.End:a.Impact)-a.Start),0,1);
         if(a.Landed && a.Slot!=Slot.Dodge)return;
         if(u.Kind is Kind.Fenna or Kind.Lynx && a.Slot==Slot.R)t=Math.Clamp((t-.58f)/.42f,0,1);
+        if(u.Kind==Kind.Boar){RunBend(u);return;}
         if(u.Kind is Kind.Otter or Kind.Newt)t=Math.Clamp((t-.725f)/.275f,0,1);
         if(u.Kind is Kind.Stag or Kind.Ram)t=Math.Clamp((t-.613f)/.387f,0,1);
         if(u.Kind is Kind.Moss or Kind.Matriarch)t=Math.Clamp((t-.52f)/.48f,0,1);
@@ -461,6 +462,7 @@ public sealed partial class Battle
             a.Step=ActionStep.Airshot;
             LaunchWind(u,u.Face,a.Charge,true);
         }
+        if(u.Kind==Kind.Boar && a.Step==ActionStep.Lunge && !a.Landed && u.Stunned<=Now)Gore(u);
         if(a.Slot==Slot.None || a.Landed || Now<a.Impact || u.Stunned>Now)return;
         a.Landed=true;
         if(!u.Player){CreatureHit(u);return;}
@@ -490,7 +492,7 @@ public sealed partial class Battle
             {
                 var b=Actors[j];
                 if(i==j || !b.Alive || b.Safe>Now || b.Owner==i || a.Owner==j)continue;
-                if(a.Kind is Kind.Stag or Kind.Ram or Kind.Newt && !a.Action.Ready && Now<=a.Action.Impact && b.Player)continue;
+                if(a.Kind is Kind.Stag or Kind.Ram or Kind.Newt or Kind.Boar && !a.Action.Ready && Now<=a.Action.Impact && b.Player)continue;
                 if(a.Pet || b.Pet || Adventure && a.Side==1 && b.Side==1 && a.Player && b.Player)continue;
                 V delta=a.At-b.At;
                 float radius=a.Radius+b.Radius+.31f;

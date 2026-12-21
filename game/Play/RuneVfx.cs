@@ -143,8 +143,38 @@ internal partial class Overlay
         }
     }
 
+    void IronRim(V at,Color tint)
+    {
+        float r=Sqrt(Sim.Ground is Catallaxy.World.Ring?Catallaxy.World.Ring.PostRangeSquared:
+            Province.PostRangeSquared);
+        Disc(at,r,Fade(ink,.91f),0,4.2f);
+        Disc(at,r,tint,.082f,1.76f);
+    }
+    void AnchorHint()
+    {
+        if(Game.Demo || !Me.Alive || Pad.Aiming!=Slot.None || Pad.Panel!=Layer.Game ||
+            OverUi(Game.Pointer) || !Sim.Ground.Hook(Game.Aim,out var post))return;
+        bool hunter=Me.Kind==Kind.Kael;
+        bool cat=Me.Kind==Kind.Fenna;
+        if(!hunter && !cat)return;
+        bool trained=hunter?Me.Build.C>=2:Me.Build.First==3 || Me.Build.Second==3;
+        if(!trained && Game.Room==null)return;
+        bool close=V.DistanceSquared(Me.At,post)<3;
+        if(close && Me.InCombat(Now))return;
+        var tone=trained?gold:muted;
+        IronRim(post,tone);
+        if(Pad.AttackHeld || Me.InCombat(Now))return;
+        string label=hunter?trained?Keys.Label(Button.E)+"   Kettenanker":"Anker   ·   Kettenjäger II":
+            trained?Keys.Label(Me.Build.First==3?Button.D:Button.F)+"   Deckung":"Deckung   ·   Buschlauf";
+        var loc=Point(post,1.01f);
+        var width=Length(label,15)+24;
+        loc.X=Math.Clamp(loc.X,16+width*.5f,1424-width*.5f);
+        Box(new(loc.X-width*.5f,loc.Y-17,width,31),Fade(ink,.92f),Fade(tone,.82f));
+        LabelAt(label,loc.X,loc.Y-1,15,tone,false,1);
+    }
     void Battlefield()
     {
+        AnchorHint();
         if(Me.Kind==Kind.Kael && Me.Alive)SideGuide();
         if(Me.Kind==Kind.Iven && Me.Alive)LoomGuide();
         if(Me.Kind==Kind.Sera && Me.Alive)SongGuide();
@@ -232,6 +262,7 @@ internal partial class Overlay
                     for(int i=-1;i<=1;i++)Diamond(Point(u.At-Battle.Rotate(u.Face,.57f*i)*1.42f),4,mint);
                 }
             }
+            if(u.Kind==Kind.Crab && u.Action.Landed)Crack(u);
             PartnerAura(u);TwilightAura(u);
             RoleAura(u,model);
             Forecast(u);
@@ -322,6 +353,7 @@ internal partial class Overlay
         if(PartnerFlash(f,source,friend,age))return;
         if(source?.Kind is Kind.Iven or Kind.Sera && f.Spark is Spark.Burst or Spark.Cast)return;
         if(source?.Kind==Kind.Liora && f.Slot==Slot.R && f.Spark==Spark.Burst)return;
+        if(f.Spark==Spark.Burst && source!=null && ValeHunts.Local(source.Kind))return;
         bool big=f.Spark==Spark.Burst;
         int duration=big?34:18;
         if(age>duration)return;

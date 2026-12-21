@@ -10,7 +10,11 @@ namespace Catallaxy.World;
 // Neither health nor a remote hit is ever awarded by this code.
 public sealed class Playback
 {
-    readonly Queue<Order> history=[];
+    // Do not predict a whole path during a stalled world tick. The host
+    // coalesces old movement orders on the next packet. Local input edges
+    // still go to the server even when the feet have reached this limit.
+    const int Horizon=9;
+    readonly Queue<Order> history=new(Horizon+1);
     V[] starts=[],targets=[];
     public Snapshot? Frame {get;private set;}
     int tick,step,spacing=Wire.Interval;
@@ -36,7 +40,8 @@ public sealed class Playback
     public void Receive(Snapshot next)
     {
         var old=Frame;
-        bool transfer=old!=null && (next.Arena!=old.Arena || next.Me.Side!=old.Me.Side);
+        bool transfer=old!=null && (next.Arena!=old.Arena || next.Me.Side!=old.Me.Side ||
+            Lake.Below(Authoritative)!=Lake.Below(next.Me.At));
         if(transfer)history.Clear();
         int n=next.Sim.Actors.Count;
         if(targets.Length!=n){starts=new V[n];targets=new V[n];}
@@ -61,7 +66,8 @@ public sealed class Playback
     {
         if(Frame==null)return;
         history.Enqueue(cmd);
-        if(history.Count>120)history.Dequeue();
+        bool predict=history.Count<=Horizon;
+        if(!predict)history.Dequeue();
         var sim=Frame.Sim;
         if(!fresh)
         {
@@ -80,7 +86,7 @@ public sealed class Playback
             }
         }
         var u=Frame.Me;
-        var moved=Walk(Frame,u.At,cmd);
+        var moved=predict?Walk(Frame,u.At,cmd):u.At;
         if(u.Kind==Kind.Liora && cmd.Drawing && u.DrawFrom>0)
             u.Face=Battle.Normal(cmd.Aim-moved,u.Face);
         else if(moved!=u.At && u.DrawFrom<=0)u.Face=Battle.Normal(moved-u.At,u.Face);

@@ -4,13 +4,13 @@ using static Catallaxy.Geometry;
 using static System.MathF;
 namespace Catallaxy.Play;
 
-internal enum House { Mill, Guild, Inn, Herbalist, Lodge, School }
+internal enum House { Mill, Guild, Inn, Herbalist, Lodge, School, Gauges, Kiln, Boats }
 
 // The builder works in the local frame of one building. All masonry,
 // ironwork and planting share a single pigment mesh per facade.
 internal sealed partial class Joinery
 {
-    readonly Geometry g=new();
+    readonly Geometry g;
     readonly Random dice;
     readonly House kind;
     static Color Paint(string code,float kind=1)=>new(new Color(code),kind);
@@ -26,8 +26,10 @@ internal sealed partial class Joinery
         leaves=Paint("7e9f46",.31f),sprout=Paint("abbf48",.314f);
     readonly Color roof,crest,fascia;
     float R(float a,float b)=>a+(b-a)*dice.NextSingle();
-    public Joinery(House type)
+    public Joinery(House type,Geometry? work=null)
     {
+        g=work??new Geometry();
+        if(work!=null)g.Clear();
         kind=type;dice=new Random(46219+(int)type*1731);
         (string tile,string flag,string edge)=type switch
         {
@@ -36,6 +38,9 @@ internal sealed partial class Joinery
             House.Inn=>("9b4732","9a2625","6b2b32"),
             House.Herbalist=>("277f79","27685c","214753"),
             House.Lodge=>("994334","405731","562835"),
+            House.Gauges=>("3c7986","216282","2e3849"),
+            House.Kiln=>("9b3836","cc5325","612d2f"),
+            House.Boats=>("547272","34746b","263740"),
             _=>("a93832","9c1e39","5c2231")
         };
         roof=Paint(tile,.88f);crest=Paint(flag,.255f);fascia=Paint(edge,.674f);

@@ -11,14 +11,22 @@ namespace Catallaxy.World;
 public record Login(int Version,string Ticket,string Name,Kind Kind);
 public record Presence(int Id,int Group,string Guild,bool Bot,Gesture Gesture,int EmoteTick,int Form,int Dye,int Part=-1,int Beat=0,long Choir=0,Feat Title=Feat.None,int Working=-1,int Complete=0,int Seat=-1,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    int Bridge=0);
+    int Bridge=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    Trinket Wisp=Trinket.None);
 public record Overview(Presence[] Players,List<Offer> Offers,Chronicle[] Stories,string Banner,ArenaView? Arena,MatchReport? Report,GuildCard[] Guilds,Beacon[] Beacons,FurnaceView? Furnace=null,CloudView? Whale=null,string Defenders="",
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    int BellTick=0);
+    int BellTick=0,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    LakeView? Lake=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int SavingSince=0);
 public record Personal(int Id,int Ack,int Notice,string Hint,int HintEnd,int ChannelEnd,Offer? Casting,
     long Preview,int AnchorEnd,V ReturnTo,int RouteEnd,V Route,int Inviter,int Until,Character Data,Lesson? Trial,int Helper,int EscortEnd,long Wind,long RouteHelp,List<Post> Posts,List<Marker> Markers,long Tent,long Shelter,int Quarry=-1,int Reinforce=0,
     [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    int? Escort=null);
+    int? Escort=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    List<Pickup>? Pickups=null);
 public record Snapshot(Battle Sim,Overview People,Personal You)
 {
     public Unit Me=>Sim.Actors[You.Id];
@@ -27,10 +35,10 @@ public record Snapshot(Battle Sim,Overview People,Personal You)
 
 public static partial class Wire
 {
-    // Both clients need the source slot of active spells, and the mage's
-    // second stone and prism timer to preview exactly the next action.
-    public const int Version=12;
-    const int StateVersion=9;
+    // Lake paths and the timing of all four beats are shared by spectators
+    // and players. The new Dive command must name the current expedition.
+    public const int Version=16;
+    const int StateVersion=10;
     public const int Port=42670;
     public const int Interval=3;
     public const int FlashTicks=12;
@@ -199,11 +207,11 @@ public static partial class Wire
     }
     static Overview OverviewOf(Realm world)=>new(world.Players.Values.Where(p=>p.Online)
             .Select(p=>new Presence(p.Body.Id,p.ActiveGroup,p.Data.Guild,p.Bot,p.Gesture,p.GestureStart,p.Data.Form,p.Data.Dye,p.Part,p.Beat,p.Choir,p.Data.Title,p.Casting is {} job?(int)job.Kind%3:-1,p.Complete,p.InBattle?p.Seat:-1,
-                p.Crossing is {} passage?1+Province.ClosestSpan(passage.Gate):0)).ToArray(),
+                p.Crossing is {} passage?1+Province.ClosestSpan(passage.Gate):0,p.InBattle?Trinket.None:p.Data.Bag.Wisp)).ToArray(),
             world.Offers,world.Data.Stories.TakeLast(6).ToArray(),world.Data.Banner,world.Match?.View(),world.Report,world.Directory(),world.Activity.ToArray(),world.Dungeon?.View(),
-            world.Whale?.View(world.Players.Values),world.Data.Defenders,world.Data.BellTick);
+            world.Whale?.View(world.Players.Values),world.Data.Defenders,world.Data.BellTick,world.Reservoir,world.SavingSince);
     static Personal PersonalOf(Player p)=>new(p.Body.Id,p.Ack,p.Notice,p.Hint,p.HintEnd,
-        p.Complete,p.Casting,p.Preview,p.AnchorEnd,p.ReturnTo,p.RouteEnd,p.Route,p.PartyInvite,p.InviteUntil,p.Data,p.Trial,p.Aide,p.EscortEnd,p.Wind,p.RouteHelp,p.Posts,p.Markers,p.Tent,p.Shelter,p.Quarry,p.Reinforce,p.EscortEnd>0?p.Escort:null);
+        p.Complete,p.Casting,p.Preview,p.AnchorEnd,p.ReturnTo,p.RouteEnd,p.Route,p.PartyInvite,p.InviteUntil,p.Data,p.Trial,p.Aide,p.EscortEnd,p.Wind,p.RouteHelp,p.Posts,p.Markers,p.Tent,p.Shelter,p.Quarry,p.Reinforce,p.EscortEnd>0?p.Escort:null,p.Pickups.Count==0?null:p.Pickups);
     public static byte[] Private(Player p)=>Encode(PersonalOf(p));
     public static Snapshot Inspect(Realm realm,Player player)=>new(realm.Sim,OverviewOf(realm),PersonalOf(player));
 
@@ -234,7 +242,10 @@ public static partial class Wire
         var view=Decode<Overview>(data.AsSpan((int)ms.Position,len));
         var player=Decode<Personal>(data.AsSpan((int)ms.Position+len));
         ((Province)sim.Ground).Arena=view.Arena?.Mode??WarMode.Peace;
+        ((Province)sim.Ground).LakePaths=view.Lake?.Water.Paths(sim.Now)??LakeWay.Dry;
         ((Province)sim.Ground).Doors=view.Arena?.Fort?.Open??Access.None;
+        if(view.Lake?.Iria is {Active:true} song && sim.At(song.Actor) is {Kind:Kind.Iria} carp)
+            carp.Invulnerable=song.Phase!=Tide.Gills;
         if(sim.At(player.Id)?.Kit==null)throw new InvalidDataException("Figur fehlt");
         return new(sim,view,player);
     }

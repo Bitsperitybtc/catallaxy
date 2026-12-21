@@ -73,8 +73,8 @@ internal sealed partial class Landscape
             sun.LightColor=new Color("fff0d3").Lerp(new Color("ffbf7e"),evening);
             sky.AmbientLightColor=new Color("cbd8ff").Lerp(new Color("d591b5"),evening);
             ground.SetShaderParameter("dusk",evening*.74f);
-            foreach(var surface in paint)surface.SetShaderParameter("lanterns",evening);
         }
+        Candlelight();
         bool light=evening>.005f && !world.Config.Reduced && V.DistanceSquared(p,Dock)<30*30;
         if(light)millLamp.LightEnergy=3.56f*evening;
         bool vapour=!world.Config.Reduced && V.DistanceSquared(p,Dock)<33*33;
@@ -174,7 +174,7 @@ internal partial class Overlay
                     Diamond(dot,8+(sounding && !Config.Reduced?(1-pulse)*3:0),sounding?c:border);
                     if(!sounding)Diamond(dot,5,ink);
                 }
-                float time=Realm.RestTime(Me,rest,Now)/60f;
+                float time=Realm.RestTime(Me,rest,Now,scene.You.Data.Bag.Worn==Trinket.Cap)/60f;
                 string status=time>0?$"Voll erholt in {time:0.0} s":"Voll erholt";
                 string extra=self.Choir!=0 && self.Part>=0?
                     self.Beat>Now?$"Einstieg in {(self.Beat-Now)/60f:0.0} s":"Stimme "+(1+self.Part):

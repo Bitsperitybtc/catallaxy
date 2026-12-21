@@ -112,7 +112,7 @@ public sealed partial class Battle
             if(s.Kind==ShotKind.Bell && u.Kind==Kind.Sera)RingFlower(u,last,s.At);
             if(u.Kind==Kind.Liora && u.Build.B>=3)TriggerHunt(u,s,last);
             bool hook=s.Kind==ShotKind.Chain;
-            if(hook && u.Build.C>=2 && Ground.Hook(s.At,out var anchor))
+            if(hook && u.Build.C>=2 && Ground.Hook(last,s.At,out var anchor))
             {
                 Attach(u,-1,anchor);
                 Shots.RemoveAt(i);continue;

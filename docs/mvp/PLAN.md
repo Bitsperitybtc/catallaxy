@@ -1,5 +1,7 @@
 # Catallaxy · The World We Made
 
+**Aktueller Schwerpunkt am 21. Dezember** ist [Brückenhain und die Glockenauen](../region/GLOCKENAUEN.md). Der neue Plan ersetzt die restliche Reihenfolge bis zur Abnahme der ersten Region. Die bisherigen Etappen bleiben als Referenz erhalten. Persönliche Beute ist neu hinzugekommen. Balance, weiterer Klassenentwurf und der Abschluss von M9 warten.
+
 ## Was am Ende spielbar sein soll
 
 Du verlässt Brückenhain und triffst am Bach einen fremden Ritter. Er bietet dir einen Feldschliff an. Du probierst ihn an zwei bereits angreifenden Mooskappen aus und siehst, wie beim ersten Treffer Funken auf die zweite überspringen. Zwei Stunden später findest du ihn am Schiefergrat wieder und öffnest ihm ein Portal nach Hause. Am Abend kämpft ihr auf verschiedenen Seiten um dieselbe Brücke. Du erkennst ihn am roten Helmbusch und weißt noch, wie geduldig er seine Parade hält.

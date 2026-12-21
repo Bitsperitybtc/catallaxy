@@ -115,15 +115,17 @@ internal partial class Overlay : Control
     public override void _Draw()
     {
         clicked=false;buttons.Clear();hint=null;travelHover=-1;combatHover=Slot.None;
+        if(Game.ChoosingLesson){Lessons();return;}
         if(Game.AtDoor){if(Options.Has("--imprint"))Imprint();else FrontPage();return;}
         if(Game.Connecting!="")
         {
+            if(!Game.RetryAllowed){ArrivalPage();return;}
             using var zoom=PanelZoom();
             Framed(new(315,304,810,202));
-            LabelAt(Game.RetryAllowed?"Verbindung":"Catallaxy",720,342,21,gold,true,1,748);
+            LabelAt("Verbindung",720,342,21,gold,true,1,748);
             LabelAt(Game.Connecting,720,385,18,pale,false,1,736);
-            if(Game.RetryAllowed)Btn(402,426,308,46,"Enter    Erneut verbinden",Game.ConnectWorld,true);
-            Btn(Game.RetryAllowed?730:566,426,308,46,Game.BackAvailable?"Esc    Zur Auswahl":"Esc    Beenden",Game.ReturnFromGame);
+            Btn(402,426,308,46,"Enter    Erneut verbinden",Game.ConnectWorld,true);
+            Btn(730,426,308,46,Game.BackAvailable?"Esc    Zur Auswahl":"Esc    Beenden",Game.ReturnFromGame);
             return;
         }
         if(Pad.Panel==Layer.Book){DrawBook();return;}
@@ -131,11 +133,15 @@ internal partial class Overlay : Control
         SkyWeather();
         Steam();
         if(Game.Postcard)return;
-        if(!Game.InMatch && Game.View is { } scene)ServiceEffects(scene);
+        if(!Game.InMatch && Game.View is { } scene)
+        {
+            ServiceEffects(scene);
+            if(Pad.Panel==Layer.Game)OnTheRoad(scene);
+        }
         if(Game.InMatch && Game.View?.People.Arena is {Fort:{} keep} war)Stations(keep,war);
         Battlefield();
-        OrdersOnGround();
-        Tags();
+        OrdersOnGround();ShowThresholds();
+        if(Game.study==null || !Options.Has("--hunt-film") || Game.Clock>=121)Tags();
         ImpactWords();
         if(Game.TrialPage){DrillPanel();return;}
         if(Game.Room!=null)PracticeHUD();
@@ -149,6 +155,7 @@ internal partial class Overlay : Control
             LabelAt(obs.Stage,41,73,16,muted);
         }
         if(Game.Singing){Rehearsal(Game.View!);return;}
+        if(Game.study!=null && Options.Has("--hunt-film"))return;
         AbilityRow();
         if(Game.View!=null)WorldHUD(Game.View);
         if(Pad.Panel==Layer.Wheel)Wheel();
@@ -187,7 +194,7 @@ internal partial class Overlay : Control
         if(Pad.Panel==Layer.Game && hint==null && travelHover<0)ActionReply();
         if(Pad.Panel==Layer.Game && hint!=null)Tooltip(hint);
         if(Pad.Panel==Layer.Game && travelHover>=0)ServiceTip(travelHover);
-        if(Game.Until>Now)
+        if(Game.Until>Now && !SameLakeHint())
         {
             float w=Min(895,Length(Game.Message,17)+45);
             float y=Pad.Panel==Layer.Game || Game.Room?.Mode==Exercise.Guard && Pad.Panel is Layer.Placement or Layer.Wheel?112:12;
@@ -213,6 +220,7 @@ internal partial class Overlay : Control
                 bool master=CombatLesson.Supports(Me.Kind);
                 if(master)Btn(24,105,295,36,"Meisterprobe   ·   "+Me.Kind,()=>Game.Train(Me.Kind,Exercise.Master),true);
                 Btn(24,master?148:105,295,36,Keys.Shortcut("F9")+"   Duell gegen eine Klasse",Game.StartSparring);
+                Btn(24,master?191:148,295,36,"Alle Übungen",Game.ShowLessons);
             }
         }
         if(room.Chain is {} chain){ChainHud(chain);return;}
@@ -277,7 +285,7 @@ internal partial class Overlay : Control
             if(Game.View?.People.Whale?.Riding(u.Id)==true)continue;
             if(u.Wild && u.Target<0 && Game.study==null && Game.Focus!=u.Id && !u.InCombat(Now))continue;
             if(u.Pet && Game.Focus!=u.Id && !u.InCombat(Now) && u.Hp==u.MaxHp && u.Duty!=Duty.Cooling)continue;
-            float tagHeight=u.Pet?2.45f:u.Player?3.68f:u.Boss?6.72f:u.Elite?5.77f:u.Kind is Kind.Stag or Kind.Cairn?4.25f:3.26f;
+            float tagHeight=u.Pet?2.45f:u.Player?3.68f:u.Boss?6.72f:u.Elite?5.77f:u.Kind is Kind.Stag or Kind.Cairn or Kind.Heron?4.25f:u.Kind==Kind.Bumble?3.77f:3.26f;
             if(u.Action.Slot==Slot.R && !Crowded && u.Kind is Kind.Kael or Kind.Iven or Kind.Sera)
                 tagHeight+=1.46f*Mathf.SmoothStep(0,7,Math.Min(Now-u.Action.Start,u.Action.End-Now));
             if(u.Kind==Kind.Matriarch && !u.Action.Ready)

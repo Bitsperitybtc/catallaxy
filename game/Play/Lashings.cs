@@ -186,6 +186,7 @@ internal sealed partial class Landscape
 
     float FootHeight(V at)
     {
+        if(Bellhouse.HouseAt(at) is {} house)return house.Scale*.048f;
         foreach(var bridge in planks)if(bridge!=null && bridge.Walk(at,world.Time) is >0 and var y)return y;
         return 0;
     }

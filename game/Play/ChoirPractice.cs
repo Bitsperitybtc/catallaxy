@@ -37,7 +37,7 @@ internal partial class Playfield
             case Key.K:Part(-1);break;
             case Key.X:Part(-2);break;
             case Key.M:Part(-3);break;
-            case Key.Escape:CloseGame();break;
+            case Key.Escape:FinishLesson();break;
         }
     }
 
@@ -115,7 +115,7 @@ internal partial class Overlay
         LabelAt(seconds>0?$"Kael   ·   Voll erholt in {seconds:0.0} s":"Kael   ·   Voll erholt",46,76,16,mint);
         Meter(new(46,91,275,5),Me.Hp/(float)Me.MaxHp,mint);
         Btn(1113,25,186,42,Config.SilentChoir?"M   Chor hören":"M   Chor aus",()=>Game.Part(-3),Config.SilentChoir);
-        Btn(1311,25,101,42,"Esc   Ende",Game.CloseGame);
+        Btn(1311,25,101,42,Game.ActiveLesson>=0?"Esc   Zurück":"Esc   Ende",Game.FinishLesson);
 
         Framed(new(281,671,878,121));
         string headline=song==null?"Sera holt Luft":p.Part>=0?

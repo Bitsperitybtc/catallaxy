@@ -57,6 +57,7 @@ internal sealed partial class Landscape
     {
         var surface=Joinery.Finish(grainTexture);
         if(bounce!=0)surface.SetShaderParameter("reflected",bounce);
+        if(candlelight>0)surface.SetShaderParameter("lanterns",candlelight);
         mesh.MaterialOverride=surface;
         mesh.Position=Clearing.Ground(center);
         paint.Add(surface);
@@ -75,9 +76,11 @@ internal sealed partial class Landscape
     }
     const int Width=24;
     int hereX=-1000,hereY=-1000;
+    ulong landscapeFrame=ulong.MaxValue;
+    bool firstVisit;
     readonly Queue<(int X,int Y)> pending=new();
     readonly Geometry meadow=new(),shingle=new();
-    internal Landscape(Playfield field)
+    internal Landscape(Playfield field,bool staged=false)
     {
         world=field;
         sky=new Godot.Environment{
@@ -91,7 +94,8 @@ internal sealed partial class Landscape
         };
         world.AddChild(new WorldEnvironment{Environment=sky});
         world.AddChild(sun);
-        forest=new(world);
+        forest=new(world,true);
+        world.meter?.Load("wald");
         byte[] grain=new byte[65536];
         new Random(32219).NextBytes(grain);
         ground.Shader=ResourceLoader.Load<Shader>("res://Play/ground.gdshader");
@@ -103,25 +107,52 @@ internal sealed partial class Landscape
         mistBrush.SetShaderParameter("grain",stipple);
         steam.MaterialOverride=mistBrush;
         world.AddChild(steam);
-        world.AddChild(new MeshInstance3D{Mesh=new PlaneMesh{Size=new(1512,790)}, Position=P(536,-.007f,248),
+        world.AddChild(millLamp);
+        world.AddChild(new MeshInstance3D{Mesh=new PlaneMesh{Size=new(1512,842)}, Position=P(536,-.007f,222),
             MaterialOverride=ground,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off});
         ground.SetShaderParameter("occlusion",ContactMap());
+        world.meter?.Load("schatten");
+        ValeInk.Bind(ground);
+        world.meter?.Load("druck");
         grainTexture=stipple;
-        Village();
-        District();
-        Outlands();Carillons();Ravines();
+        if(!staged)foreach(string _ in Assemble()){}
+    }
+    internal IEnumerable<string> Assemble()
+    {
+        foreach(var part in Village())yield return part;
+        world.meter?.Load("stadt");
+        yield return "Die vier Tore";
+        Causeways();
+        yield return "Die vier Tore";
+        Ringwall();world.meter?.Load("mauer");
+        yield return "Gärten und Ufer";
+        InBloom();
+        ReedDyes();
+        PaintBracken();
+        world.meter?.Load("auen");
+        District();world.meter?.Load("bezirk");
+        yield return "Die Landstraßen";
+        Outlands();
+        yield return "Die Landstraßen";
+        Carillons();Ravines();world.meter?.Load("ferne");
     }
 
     internal void Visit(V player,int time)
     {
+        ulong drawing=Engine.GetProcessFrames();
+        firstVisit=!world.OnlineMode || landscapeFrame!=drawing;
+        landscapeFrame=drawing;
+        if(BelowLake(player,time))return;
+        FeatherLight(player,time);
         int x=(int)Floor(player.X/Width),y=(int)Floor(player.Y/Width);
         if(hereX!=x || hereY!=y)
         {
             bool jump=Abs(x-hereX)>1 || Abs(y-hereY)>1;
             hereX=x;hereY=y;
-            Stream(x,y,jump);
+            Stream(x,y,player,jump);
         }
-        if(pending.TryDequeue(out var tile))LoadCell(tile);
+        else if(firstVisit && pending.TryDequeue(out var tile))LoadCell(tile);
+        world.meter?.Section("boden");
         foreach(var cell in cells.Values)
         foreach(var (tree,at,size) in cell.Crowns)
         {
@@ -143,6 +174,13 @@ internal sealed partial class Landscape
                 col.A=Mathf.MoveToward(col.A,target,.16f);tree.Modulate=col;
             }
         }
+        OpenHouse(player,time);
+        world.meter?.Section("haeuser");
+        Headlands(player);
+        RaiseFields(player,time);
+        world.meter?.Section("felder");
+        SpringWind(player,time);
+        Lacustrine(player,time);
         foreach(var face in faces)face.Follow(world,player);
         HangBridges(player,time);
         ObserveStars(player,time);
@@ -162,27 +200,53 @@ internal sealed partial class Landscape
         cells.Add(at,cell);
         Paint(cell,at.X,at.Y);
         world.AddChild(cell.Site);
+        world.meter?.Section($"zelle_{at.X}_{at.Y}");
     }
 
-    void Stream(int cx,int cy,bool jump)
+    void Stream(int cx,int cy,V player,bool jump)
     {
-        // At a normal crossing the old neighbourhood still covers 48 m
-        // ahead, including the crowns behind the widest camera. Fill the
-        // outer ring one cell per step. A portal has no such lead time.
+        // Keep the square around the water mill while on the aqueduct.
+        // The overflow returns there immediately. The cap is sixteen
+        // cells, released on the overland road beyond the vale.
         pending.Clear();
         foreach(var (key,cell) in cells)
-            if(Abs(key.Item1-cx)>3 || Abs(key.Item2-cy)>3)
-            {cell.Site.QueueFree();cells.Remove(key);}
+        {
+            if(Abs(key.Item1-cx)<=3 && Abs(key.Item2-cy)<=3)continue;
+            if(Abs(cx)<=4 && Abs(cy)<=5 && key.Item1 is >=-2 and <=1 && key.Item2 is >=-2 and <=1)continue;
+            cell.Site.QueueFree();cells.Remove(key);
+        }
+        // Cover the complete projection on arrival, including crowns just
+        // outside the lens. During ordinary walks the old ring reaches 48 m
+        // ahead, so grow the next one gradually.
+        float reach=world.Lens.Size*.89f+3.42f;
+        float back=world.Lens.Size*.712f+7.61f;
         for(int x=cx-2;x<=cx+2;x++)
         for(int y=cy-2;y<=cy+2;y++)
         {
             if(y>=5 || cells.ContainsKey((x,y)))continue;
-            if(jump || Abs(x-cx)<2 && Abs(y-cy)<2)LoadCell((x,y));
+            bool near=Abs(x-cx)<2 && Abs(y-cy)<2;
+            if(jump && world.OnlineMode)
+                near=Abs((x+.5f)*Width-player.X)<reach+Width*.5f && Abs((y+.5f)*Width-player.Y)<back+Width*.5f;
+            else if(jump)near=true;
+            if(near)LoadCell((x,y));
             else pending.Enqueue((x,y));
         }
     }
     static bool InLane(float x,float z,float width)
     {
+        if(x<Bellvale.Join)
+        {
+            // Indoor planks support a visitor but never a tuft or a tree.
+            if(Bellhouse.HouseAt(new(x,z))!=null || Bellvale.Built(new(x,z),Min(width*.682f,2.25f)))return true;
+            if(ValeInk.Road(x,z)<width-.88f || Abs(Bellvale.WallDistance(new(x,z)))<width+.52f)return true;
+            if(Abs(z)>21 || x< -23)
+            {
+                if(Bellvale.OnPier(new(x,z)))return true;
+                foreach(var marker in Bellvale.Places)
+                    if(V.DistanceSquared(marker.At,new(x,z))<34)return true;
+                return false;
+            }
+        }
         if(Abs(z-Province.Trail(x))<width)return true;
         if(x is >980 and <1021 && z is >-15 and <6.72f)return true;
         if(x>170 && (x is >631 and <785 && Pass.Gap(x,z)<Min(width+.33f,3.54f) ||
@@ -204,6 +268,11 @@ internal sealed partial class Landscape
         var g=meadow;var gravel=shingle;
         g.Clear();gravel.Clear();
         var root=cell.Site;
+        GroveRow(cell,tx,ty,g);
+        LongField(cell,tx,ty);
+        Waterline(cell,tx,ty);
+        Bracken(cell,tx,ty);
+        world.meter?.Section("bepflanzen");
         void Scatter(float x,float z,bool bush,bool deep)
         {
             float s=bush?R(.34f,.93f):R(.78f,1.3f);
@@ -218,6 +287,19 @@ internal sealed partial class Landscape
             if(x>180 && (Province.Ford(new(x,z)) || Province.Talus(new(x,z))))return;
             foreach(var spot in Province.Sites)
                 if(Abs(spot.At.X-x)<5.4f && Abs(spot.At.Y-z)<5)return;
+            if(!bush && x is >39 and <187 && z is > -42 and <58 && (x>115 || z<24) && r.Next(100)<79)
+            {
+                float spring=s*(x>112?1.043f:.893f);
+                var birch=Osier(root,P(x,.022f,z),spring,r.Next(71));
+                cell.Crowns.Add((birch,new(x,z),spring*1.229f));return;
+            }
+            if(!bush && z< -31 && x is >-62 and <97 && r.Next(100)<83)
+            {
+                float height=s*.893f;
+                var pine=Treeline(root,P(x,.017f,z),height,r.Next(139)*4,false);
+                pine.Modulate=new(.819f,.963f,.989f);
+                cell.Crowns.Add((pine,new(x,z),height*1.41f));return;
+            }
             if(!bush && x>174 && (high || r.Next(100)<88))
             {
                 var fir=Treeline(root,P(x,.017f,z),s,r.Next(137),high);
@@ -234,7 +316,21 @@ internal sealed partial class Landscape
             float x=x0+(i+R(.12f,.88f))*Width/7,z=y0+(j+R(.12f,.88f))*Width/7;
             var p=new V(x,z);
             float d=Abs(z-Province.Trail(x));
-            bool deep=d>Province.Margin(x) || x< -27 || x>Province.End;
+            bool deep=!Bellvale.Bounds(p);
+            if(x<Bellvale.Join)
+            {
+                if(deep && Bellvale.Outline.Edge(p)<4.817f)continue;
+                if(OrchardCountry(p) && !deep || !deep && KeepView(p))continue;
+                if(deep && z>25 || Bellvale.Flooded(p) || Bellvale.Rampart(p))continue;
+                if(!deep && Bellvale.Part(p)==Ward.City)continue;
+                if(!deep && (x<-31 || Abs(z)>25))
+                {
+                    if(InLane(x,z,3.8f) || !Province.Open(p))continue;
+                    float rate=x>71 && z is >-41 and <48?.352f:z>34?.12f:z< -41?.54f:x< -46?.24f:.308f;
+                    if(r.NextSingle()<rate)Scatter(x,z,false,false);
+                    continue;
+                }
+            }
             if(x>553 && r.NextSingle()<.61f)continue;
             if(!deep && (InLane(x,z,3.8f) || !Province.Open(p) || Province.Refuge(p) && x>30))continue;
             if(!deep && x is >33 and <113 && z-Province.Trail(x) is >1 and <13.9f)continue;
@@ -242,13 +338,18 @@ internal sealed partial class Landscape
             if(deep || r.NextSingle()<(d>15?.78f:x<179?.18f:.52f))
                 Scatter(x,z,false,deep);
         }
-        if(y0+Width<Province.Trail(x0)-52 || y0>Province.Trail(x0)+52 || x0< -52)return;
+        if(x0>=Bellvale.Join?(y0+Width<Province.Trail(x0)-52 || y0>Province.Trail(x0)+52):
+            y0+Width< -112 || y0>100 || x0+Width< -133)return;
         for(int j=0;j<89;j++)
         {
             float x=x0+R(0,Width),z=y0+R(0,Width);
             if(InLane(x,z,2.38f) || !Province.Open(new(x,z)))continue;
             if(x>180 && Province.Ford(new(x,z)))continue;
+            if(x<Bellvale.Join && Bellvale.Part(new(x,z))==Ward.City && j>26)continue;
             if(x>550 && j<46)continue;
+            if(z>31 && x is > -68 and <83 && j%2==0)continue;
+            if(x is >44 and <165 && z is >-32 and <45 && j%3!=0)continue;
+            if(x< -31 && OrchardCountry(new(x,z)) && j%4!=0)continue;
             if(j<53)Scatter(x,z,true,false);
             else
             {
@@ -262,6 +363,7 @@ internal sealed partial class Landscape
                     gravel.Ball(a+P(.05f,.499f,-.076f)*s,P(.77f,.193f,.835f)*s,new("ccdfed"),7,4);
             }
         }
+        world.meter?.Section("baeume");
         for(int j=0;j<2860;j++)
         {
             float x=x0+R(0,Width),z=y0+R(0,Width);

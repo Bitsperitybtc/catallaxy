@@ -6,6 +6,7 @@ uniform float midnight;
 uniform float wet;
 uniform float air;
 uniform vec2 pool;
+uniform vec3 plume=vec3(0.);
 uniform vec2 lake;
 uniform sampler2D switchbacks : filter_linear,repeat_disable;
 uniform vec4 survey;
@@ -187,6 +188,12 @@ void fragment(){
         c+=dusk*fade(1.42,1.98,band)*glare*vec3(1.,.52,.146)*(.21+.83*smoothstep(.16,.42,shimmer));
     }
     c*=mix(vec3(1.),vec3(.452,.604,.837),midnight);
+    if(plume.z>0.) {
+        vec2 ray=p-plume.xy;
+        float ds=dot(ray,ray);
+        float falloff=5.1/(5.1+ds)*smoothstep(0.,1.,1.-ds/70.);
+        c+=plume.z*falloff*vec3(.39,.73,.6)*(.25+.71*c)*(.94+.05*sin(air*3.1));
+    }
     if (!OUTPUT_IS_SRGB)c=pow(max((c+.055)/1.055,vec3(.0)),vec3(2.4));
     ALBEDO=c;
 }

@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Threading.Tasks;
 using static System.Math;
 using static Catallaxy.Geometry;
 
@@ -13,17 +14,28 @@ sealed class Forest
     readonly ImageTexture[] shrubs=new ImageTexture[5];
     readonly ImageTexture shade=Pixels.Shade();
     readonly Node3D root;
-    int R(int a,int b)=>rng.Next(a,b+1);
-
-    internal Forest(Node3D world)
+    static Pixels[] Masks(Random r)
+    {
+        Pixels[] art=new Pixels[17];
+        for(int i=0;i<12;i++)art[i]=Paint(r,false,i%4);
+        for(int i=0;i<5;i++)art[12+i]=Paint(r,true,i%3);
+        return art;
+    }
+    static readonly Lazy<Task<Pixels[]>> templates=new(()=>Task.Run(()=>Masks(new(667))));
+    internal static void Prime()=>_ = templates.Value;
+    internal Forest(Node3D world,bool shared=false)
     {
         root=world;
-        for(int i=0;i<trees.Length;i++)trees[i]=Paint(false,i%4);
-        for(int i=0;i<shrubs.Length;i++)shrubs[i]=Paint(true,i%3);
+        // The small practice grove continues the painter's random sequence
+        // for its tree positions. World cells have their own fixed seeds.
+        var art=shared?templates.Value.GetAwaiter().GetResult():Masks(rng);
+        for(int i=0;i<trees.Length;i++)trees[i]=art[i].Texture();
+        for(int i=0;i<shrubs.Length;i++)shrubs[i]=art[trees.Length+i].Texture();
     }
 
-    ImageTexture Paint(bool bush,int palette)
+    static Pixels Paint(Random rng,bool bush,int palette)
     {
+        int R(int a,int b)=>rng.Next(a,b+1);
         int cx=bush?40:112,cy=bush?60:262;
         var p=new Pixels(2*cx,cy+4);
         Color wood=new("514039"),lit=new("956647"),bark=new("342d31");
@@ -89,7 +101,7 @@ sealed class Forest
             for(int j=0;j<9;j++)
                 Bough(cx+R(-16,16),42-j*3,R(10,17),R(7,11),.26f+j*.054f);
         }
-        return p.Texture();
+        return p;
     }
     internal Sprite3D Foliage(Node3D region,Vector3 foot,float scale,int index,bool bush)
     {

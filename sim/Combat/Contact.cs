@@ -90,6 +90,7 @@ public sealed partial class Battle
     bool HitFrom(Unit from,Unit v,int damage,bool canParry,bool shot,V source,V? flight=null,int phase=-1)
     {
         if(damage<=0 || !Enemies(from,v) || v.Invulnerable)return false;
+        if(v.Kind==Kind.Iria && !Lake.InPool(from.Pet && Live(from.Owner,out var handler)?handler.At:from.At))return false;
         if(!Ground.Visible(source,v.At))
         {
             if(from.Player)Emit(Spark.Obstructed,from,from.At,Normal(v.At-from.At,from.Face),0,-1,Source(from));
@@ -122,6 +123,7 @@ public sealed partial class Battle
             if(Armoured(v,incoming))damage=Math.Max(1,damage/4);
             else if(Exposed(v,incoming))damage=damage*3/2;
         }
+        if(v.Kind==Kind.Crab && ValeHunts.Seam(v,incoming))damage=damage*4/3;
         damage=ContestPower(from,v,damage);
         if(v.Guard>Now)
         {

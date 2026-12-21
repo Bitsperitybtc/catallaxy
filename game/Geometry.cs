@@ -92,7 +92,7 @@ public sealed class Geometry
         }
     }
 
-    public MeshInstance3D Build(Node3D root,bool lit=true)
+    public MeshInstance3D Build(Node3D root,bool lit=true,Material? material=null)
     {
         // The native packed arrays make a copy. No managed array of
         // identical length is needed, especially for large grass batches.
@@ -103,7 +103,7 @@ public sealed class Geometry
         arrays[(int)Mesh.ArrayType.Color]=CollectionsMarshal.AsSpan(colors);
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,arrays);
-        var material=new StandardMaterial3D {
+        material??=new StandardMaterial3D {
             VertexColorUseAsAlbedo=true, VertexColorIsSrgb=true, Roughness=1f,
             ShadingMode = lit ? BaseMaterial3D.ShadingModeEnum.PerPixel : BaseMaterial3D.ShadingModeEnum.Unshaded
         };

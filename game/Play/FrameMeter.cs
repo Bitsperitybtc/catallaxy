@@ -19,7 +19,8 @@ internal sealed class FrameMeter
     readonly string file;
     readonly Playfield game;
     readonly Rid view;
-    long step,paint,stepStart,paintStart;
+    long step,paint,stepStart,paintStart,mark;
+    readonly List<(string name,int tick,int clock,double ms)> gaps=[];
     public FrameMeter(Playfield scene,string output)
     {
         file=Path.GetFullPath(output);
@@ -30,7 +31,25 @@ internal sealed class FrameMeter
         GD.Print($"FRAME_START {GetVideoAdapterName()} {GetCurrentRenderingDriverName()} {GetCurrentRenderingMethod()} "
             +$"{DisplayServer.WindowGetSize()} msaa={scene.GetViewport().Msaa3D} ticks={Engine.PhysicsTicksPerSecond} freq={Stopwatch.Frequency}");
     }
-    public void BeginStep()=>stepStart=Stopwatch.GetTimestamp();
+    readonly long begin=Stopwatch.GetTimestamp();
+    long last;
+    public void Load(string name)
+    {
+        long t=Stopwatch.GetTimestamp();
+        double total=(t-begin)*1000d/Stopwatch.Frequency;
+        double part=(t-(last==0?begin:last))*1000d/Stopwatch.Frequency;
+        GD.Print(FormattableString.Invariant($"FRAME_LOAD {name} ms={part:F2} total={total:F2}"));
+        last=t;
+    }
+    public void BeginStep()=>mark=stepStart=Stopwatch.GetTimestamp();
+    public void Section(string name)
+    {
+        if(stepStart==0)return;
+        long t=Stopwatch.GetTimestamp();
+        double ms=(t-mark)*1000d/Stopwatch.Frequency;
+        if(ms>3)gaps.Add((name,game.Time,game.Clock,ms));
+        mark=t;
+    }
     public void BeginPaint()=>paintStart=Stopwatch.GetTimestamp();
     public void EndPaint()
     {
@@ -62,6 +81,8 @@ internal sealed class FrameMeter
             var f=frames[i];var old=frames[i-1];
             buffer.WriteLine(FormattableString.Invariant($"{f.Clock},{f.Step},{(f.T-old.T)*k:0.000},{f.Physics*k:0.000},{f.Present*k:0.000},{f.CPU:0.000},{f.GPU:0.000},{f.Rigs},{f.Projectiles},{f.Fields},{f.Draw},{f.Canvas},{f.Triangles},{f.Minor-old.Minor},{f.Major-old.Major},{f.Allocation-old.Allocation}"));
         }
+        foreach(var g in gaps)
+            GD.Print(FormattableString.Invariant($"FRAME_GAP {g.name} tick={g.tick} clock={g.clock} ms={g.ms:F3}"));
         GD.Print($"FRAME_END samples={frames.Count-1} ticks={game.Clock} reduced={game.Config.Reduced}");
     }
 }

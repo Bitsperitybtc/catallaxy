@@ -18,7 +18,7 @@ public sealed class Observation:IDisposable
     public int Now=>World.Time;
     public int Warned,Impact,FirstLoss;
     public string Stage="Ruhe";
-    public int Limit=>Subject.Elite?1320:Subject.Kind is Kind.Moth or Kind.Stag or Kind.Cairn or Kind.Ram or Kind.Newt?770:Subject.Kind==Kind.Root?694:500;
+    public int Limit=>Subject.Elite?1320:ValeHunts.Local(Subject.Kind)?905:Subject.Kind is Kind.Moth or Kind.Stag or Kind.Cairn or Kind.Ram or Kind.Newt?770:Subject.Kind==Kind.Root?694:500;
     public Observation(Kind kind,Kind hero=Kind.Kael)
     {
         World=new(db);
@@ -34,9 +34,10 @@ public sealed class Observation:IDisposable
     }
     public static V Nest(Kind kind)=>kind switch {
         Kind.Moss=>new(52,1.35f),Kind.Otter=>new(41.8f,1.34f),Kind.Root=>new(105,-1.7f),
+        Kind.Bumble=>new(-52,7),Kind.Boar=>new(-87,1),Kind.Crab=>new(52,-58),Kind.Heron=>new(-14,59),
         Kind.Newt=>Foundry.Nests[0],Kind.Founder=>Foundry.Anvil,
         Kind.Moth=>Province.OnRoad(213),Kind.Stag=>Province.Outcrops[0]+new V(9,0),
-        Kind.Whale=>CloudSong.Bank,
+        Kind.Whale=>CloudSong.Bank,Kind.Iria=>Lake.Pool,
         Kind.Cairn=>Province.OnRoad(572,1.38f),Kind.Ram=>Province.OnRoad(655,-1.43f),
         Kind.Matriarch=>Province.OnRoad(926,.29f),Kind.Willow=>Province.Willow,_=>Province.OnRoad(280)
     };
@@ -59,6 +60,7 @@ public sealed class Observation:IDisposable
                 V goal=Opening(World.Sim,Me.At);
                 if(V.Distance(Me.At,goal)>.12f)move=goal-Me.At;
             }
+            else if(evade && LocalWalk(t,ref move)){}
             else if(evade && HillWalk(t,ref move,ref key)){}
             else if(!Subject.Action.Ready && Subject.Action.Impact>=t)
             {
@@ -83,6 +85,37 @@ public sealed class Observation:IDisposable
         if(Impact==0 && !Subject.Action.Ready){Warned=t;Impact=Subject.Action.Impact;}
         if(Me.Hp<Me.MaxHp && FirstLoss==0)FirstLoss=Now;
     }
+    bool LocalWalk(int t,ref V move)
+    {
+        var a=Subject.Action;
+        if(a.Ready || a.Impact<t)return false;
+        int left=a.Impact-t;
+        switch(Subject.Kind)
+        {
+            case Kind.Bumble:
+                Stage="Hinter den Fächer";
+                if(left<54 && ValeHunts.Contains(Subject.Kind,a,Me.At))move=Battle.Side(a.Direction)-a.Direction*.46f;
+                else if(left<54)move=-a.Direction;
+                break;
+            case Kind.Boar:
+                Stage="Die Kurve schneiden";
+                if(t>a.Start+14 && left>17)move=-a.Direction-Battle.Side(a.Direction)*(a.Charge==0?1:a.Charge);
+                break;
+            case Kind.Crab:
+                Stage="Zwischen die Scheren";
+                var off=Battle.Side(a.Direction)*a.Charge;
+                if(left<48 && V.Dot(off,Me.At-a.Origin)<ValeHunts.ClawGap)move=off;
+                break;
+            case Kind.Heron:
+                bool second=ValeHunts.Echo(Subject);
+                Stage=second?"Noch ein Licht":"Den Schnabel locken";
+                if(left<29)move=Battle.Side(a.Direction)*(second?-1:1);
+                break;
+            default:return false;
+        }
+        return true;
+    }
+
     bool HillWalk(int t,ref V move,ref Slot key)
     {
         var a=Subject.Action;

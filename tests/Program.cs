@@ -30,6 +30,20 @@ static Duel Threat(Ability response,int untilImpact)
 }
 
 if(args is ["--checkpoint-tcp"]){Checks.MovingWhileWriting();return;}
+if(args is ["--lake-data",var lakeFile]){Checks.LakeChart(lakeFile);return;}
+if(args is ["--lake-walk",var lakeHero,var lakeCount,var lakeTrial]){Checks.VisitLake(Enum.Parse<Catallaxy.World.Kind>(lakeHero),int.Parse(lakeCount),lakeTrial);return;}
+if(args is ["--lake"]){Checks.LakeSignal();return;}
+if(args is ["--lake-floor"]){Checks.LakeFloor();return;}
+if(args is ["--finds"]){Checks.Finds();return;}
+if(args is ["--lowland"]){Checks.Lowland();return;}
+if(args is ["--corners"]){Checks.Houses(256);return;}
+if(args is ["--houses"]){Checks.Houses();return;}
+if(args is ["--atlas-growth"]){Checks.AtlasChecks();return;}
+if(args is ["--fieldwalk"]){Checks.BellwalkChecks();return;}
+if(args is ["--vale"]){Checks.RegionPaths();return;}
+if(args is ["--vale-data",var outputMap]){Checks.RegionData(outputMap);return;}
+if(args is ["--anchors"]){Checks.Anchors();return;}
+if(args is ["--travel-saves"]){Checks.TravelSaves();return;}
 if(args is ["--checkpoints"]){Checks.LiveCheckpoints();return;}
 if(args is ["--competition"]){Checks.Competition();return;}
 if(args is ["--sparring"]){Checks.SparringTests();return;}
@@ -102,6 +116,7 @@ if(args is ["--party"]){Checks.Pack();return;}
 if(args is ["--party-trace"]){Checks.Pack(true);return;}
 if(args is ["--help-route"]){Checks.Strangers();return;}
 if(args is ["--transfer"]){Checks.LeaveArena();return;}
+if(args is ["--wire"]){Checks.WireContract();return;}
 if(args is ["--network"]){Checks.NetworkRound();return;}
 if(args is ["--cloud-clients"]){Checks.CloudClients();return;}
 if(args is ["--record-duel",var path]) { DuelReplay.Record(path); return; }
@@ -120,7 +135,17 @@ Checks.RoadSigns();
 Checks.Company();
 Checks.Pack();
 Checks.WorldTests();
+Checks.Anchors();
+Checks.RegionPaths();
+Checks.BellwalkChecks();
+Checks.AtlasChecks();
+Checks.Lowland();
+Checks.Finds();
+Checks.LakeFloor();
+Checks.LakeSignal();
+Checks.Houses();
 Checks.LiveCheckpoints();
+Checks.TravelSaves();
 Checks.NatureChecks();
 Checks.Hike();
 Checks.Mountain();

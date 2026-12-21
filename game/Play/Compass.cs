@@ -61,25 +61,29 @@ internal partial class Overlay
         var a=new Vector2(585,404);var b=new Vector2(855,404);
         Line(a,b,border);Diamond(a,8,gold);Diamond(b,12,aqua);
         LabelAt("Hier",a.X,439,16,muted,false,1);
-        LabelAt(Province.Name(Province.Zone(at))+(stop.Id is Site.Lift or Site.Fort or Site.Return?"":"    ·    "+Round(V.Distance(Me.At,at))+" m"),b.X,439,16,mint,false,1);
+        LabelAt(Province.Name(at)+(stop.Id is Site.Lift or Site.Fort or Site.Return?"":"    ·    "+Round(V.Distance(Me.At,at))+" m"),b.X,439,16,mint,false,1);
         Btn(451,540,248,53,"Hier bleiben",()=>{Game.Send(new(Verb.Decline));Game.Inspecting=0;});
         Btn(728,540,260,53,"Aufbrechen",()=>{Game.Send(new(Verb.Accept,stop.Preview));Game.Inspecting=0;},true,18);
     }
 
     bool ChronicleTab(Snapshot scene)
     {
-        Btn(568,151,154,40,"Karte",()=>mapTab=0,mapTab==0);
-        Btn(732,151,154,40,"Entdeckungen",()=>mapTab=1,mapTab==1);
+        if(Lake.Surface(Me.At))Btn(392,151,161,40,"Glockenauen",()=>mapTab=3);
+        Btn(568,151,154,40,Lake.Below(Me.At)?"Wasserkarte":Lake.Surface(Me.At)?"Fernwege":"Karte",()=>mapTab=0,mapTab==0);
+        Btn(732,151,154,40,"Entdeckungen",()=>Findings(mapTab==1?notebook:Lake.Below(Me.At)?1:mapTab==0?2:Me.At.X<Bellvale.Join?0:2),mapTab==1);
         Btn(896,151,154,40,"Chronik",()=>mapTab=2,mapTab==2);
         if(mapTab==0)return false;
         int line=0;
         if(mapTab==1)
         {
+            FindingTabs();
+            if(notebook==0){WalkDiary(scene.You.Data);return true;}
+            if(notebook==1){LakeDiary(scene.You.Data);return true;}
             foreach(var spot in Province.Sites.Where(s=>s.Hidden))
             {
-                var place=Province.Name(Province.Zone(spot.At));
+                var place=Province.Name(spot.At);
                 var known=scene.You.Data.Memories.Contains(Province.Memory(spot.Id));
-                int y=228+line++*49;
+                int y=220+line++*46;
                 Diamond(new(207,y),5,known?gold:border);
                 LabelAt(known?spot.Name:"Unentdeckt",233,y,18,known?pale:muted,true,0,293);
                 if(known)
@@ -87,8 +91,8 @@ internal partial class Overlay
                 else LabelAt(place+"    ·    "+Clue(spot.Id),523,y,17,muted,false,0,699);
                 Line(new(208,y+23),new(1229,y+23),Fade(border,.39f));
             }
-            LabelAt(scene.You.Data.Memories.Contains("Hirschpfad")?"Wurzeltore geöffnet":"Suche die Hüterin im Forst",210,590,17,mint);
-            LabelAt(scene.You.Data.Visited.Contains(Stone.Ridge)?"Bergbahn geöffnet":"Die Bergbahn öffnet am Grat",1215,590,17,mint,false,-1);
+            LabelAt(scene.You.Data.Memories.Contains("Hirschpfad")?"Wurzeltore geöffnet":"Suche die Hüterin im Forst",210,551,17,mint);
+            LabelAt(scene.You.Data.Visited.Contains(Stone.Ridge)?"Bergbahn geöffnet":"Die Bergbahn öffnet am Grat",1215,551,17,mint,false,-1);
         }
         else
         {

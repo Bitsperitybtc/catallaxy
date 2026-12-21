@@ -58,6 +58,11 @@ class Window:
             self.clean.close()
             raise
 
+    def command(self):
+        return [str(GODOT),"--path",str(ROOT/"game"),"--display-driver","x11","--rendering-driver","vulkan",
+                "--rendering-method","mobile","--resolution",f"{self.width}x{self.height}","--position","0,0",
+                "--disable-vsync","--max-fps","60","--audio-driver","Dummy","--","--menu","--port",str(self.port),*self.flags]
+
     def launch(self):
         xvfb=os.environ.get("CATA_XVFB",shutil.which("Xvfb"))
         if not xvfb:raise SystemExit("Xvfb für die private Grafikprobe fehlt")
@@ -99,10 +104,7 @@ class Window:
             if previous is not None:os.environ["XAUTHORITY"]=previous
             else:os.environ.pop("XAUTHORITY",None)
         log=self.clean.enter_context(self.log.open("wb"))
-        self.app=sp.Popen([str(GODOT),"--path",str(ROOT/"game"),"--display-driver","x11","--rendering-driver","vulkan",
-             "--rendering-method","mobile","--resolution",f"{self.width}x{self.height}","--position","0,0",
-             "--disable-vsync","--max-fps","60","--audio-driver","Dummy","--","--menu","--port",str(self.port),*self.flags],
-             env=self.env,stdout=log,stderr=sp.STDOUT)
+        self.app=sp.Popen(self.command(),env=self.env,stdout=log,stderr=sp.STDOUT)
         self.clean.callback(stop,self.app)
         self.wait("CATALLAXY_MENU_READY")
         # A bare X server has no window manager. With PointerRoot focus a

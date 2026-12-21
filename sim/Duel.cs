@@ -17,7 +17,8 @@ public enum Cue { Slash, Dash, Cast, Hit, Hurt, Slam, Down, Win, Parry, Awaken, 
     Sweep, Reap, Upstroke, Pierce, Rebound, Windlass, Inlay, Uphold, Backlash, Riven, Splinter, Banner, Fetters, Brace, Strafe,
     Quartz, Stylus, Prism, Rain, Reserve, Echo, String, Spool, Gemlock, Gather, Glass, Descent, Tide, Helix, Dome, Breaking, Rift,
     Baton, Breath, Choir, Magnolia, Chandelier, Bronze, Peal, Overtone, Measure, Answer, ChoirBass, StrikeBell,
-    Vow, Cantor, Antiphon, Pilgrim, Benediction, Rest, Release, Discord, Wingbeats }
+    Vow, Cantor, Antiphon, Pilgrim, Benediction, Rest, Release, Discord, Wingbeats, Lintel, PathChime,
+    Nectar, Sneeze, Trot, Basket, Rattle, Snapper, Bobber, Harpoon, Satchel, Pearl, Clink }
 public readonly record struct Effect(Cue Cue,V At,V Direction,int Value=0);
 public readonly record struct Command(V Move,V Aim,Ability Key=Ability.None,bool Attack=false);
 public readonly record struct Motion(int Impact,int Duration,float Range=0,float Angle=0,int Damage=0);

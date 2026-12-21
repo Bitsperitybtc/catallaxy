@@ -11,7 +11,7 @@ internal partial class Overlay
     static float Wrap(float v,float width)=>v-Floor(v/width)*width;
     void SkyWeather()
     {
-        if(Game.Land is not Landscape land || Me.At.Y>120)return;
+        if(Game.Land is not Landscape land || !Lake.Surface(Me.At))return;
         var zone=Province.Zone(Me.At);
         var weather=Province.Sky(Now,zone);
         bool hill=zone==Region.Ridge;

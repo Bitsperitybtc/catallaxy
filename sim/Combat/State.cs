@@ -96,9 +96,10 @@ public sealed class Unit
     public bool Player=>Kit!=null;
     public bool Pet=>Owner>=0;
     public bool Owns(int id)=>id>=0 && (id==Id || id==MateId);
-    public bool Wild=>Kind is >=Kind.Moss and <=Kind.Newt;
+    public bool Wild=>Kind is >=Kind.Moss and <=Kind.Newt || ValeHunts.Local(Kind);
+    internal HashSet<int>? Trampled;
     public bool Elite=>Kind is Kind.Willow or Kind.Matriarch;
-    public bool Boss=>Kind is Kind.Founder or Kind.Whale;
+    public bool Boss=>Kind is Kind.Founder or Kind.Whale or Kind.Iria;
     public int Owner=-1,Target=-1,LostAt=-1,Slayer=-1,Contact=-10000,LastHit=-10000,Expiry,SpawnTick;
     public float Gauge;
     public int[] Timers=new int[9]; // Absolute end ticks, including basic and dodge.
@@ -170,17 +171,16 @@ public interface IGround
     V Path(Unit u,V from,V to);
     bool Visible(V from,V to);
     bool Hook(V at,out V anchor);
+    bool Hook(V from,V to,out V anchor)=>Hook(to,out anchor);
 }
 
 // Empty training ground, optional hook posts and a soft rectangular boundary.
-public sealed class Ring(float halfWidth=12,float halfDepth=9) : IGround
+public sealed class Ring(float halfWidth=Ring.SideLimit,float halfDepth=Ring.EndLimit) : IGround
 {
+    public const float SideLimit=12,EndLimit=9,PostRangeSquared=.72f;
     public V[] Posts=[new(-8,-5),new(8,5)];
     public V Path(Unit u,V from,V to)=>V.Clamp(to,new(-halfWidth,-halfDepth),new(halfWidth,halfDepth));
     public bool Visible(V from,V to)=>true;
-    public bool Hook(V at,out V anchor)
-    {
-        foreach(var p in Posts)if(V.DistanceSquared(p,at)<.72f){anchor=p;return true;}
-        anchor=default;return false;
-    }
+    public bool Hook(V at,out V anchor)=>Hook(at,at,out anchor);
+    public bool Hook(V from,V to,out V anchor)=>Reach.FirstPost(Posts,PostRangeSquared,from,to,out anchor);
 }

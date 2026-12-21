@@ -29,7 +29,7 @@ void Run()
 string save=Arg("--save",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
     "godot","app_userdata","Catallaxy","realm.db"));
 using var db=new Archive(save);
-var world=new Realm(db,backgroundPositions:true);
+var world=new Realm(db,backgroundPositions:true,backgroundTravel:true);
 world.SeedProvince();
 world.LobbyTicks=Math.Clamp(Number("--lobby",12),2,180)*60;
 world.SiegeLobbyTicks=Math.Clamp(Number("--siege-lobby",Number("--lobby",30)),2,180)*60;

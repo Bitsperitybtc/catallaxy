@@ -9,6 +9,7 @@ public enum Kind : byte
 {
     Kael, Iven, Liora, Sera, Orren, Nyra, Fenna, Tamo,
     Trainer=32, Moss, Otter, Root, Moth, Stag, Cairn, Ram, Newt, Willow, Matriarch, Whale, Founder,
+    Bumble, Boar, Crab, Heron, Iria,
     Lynx=64, Turret, Decoy
 }
 
@@ -108,7 +109,8 @@ public static partial class Catalog
         Kind.Trainer=>"Stoßwache",Kind.Moss=>"Mooskappe",Kind.Otter=>"Bachotter",Kind.Root=>"Wurzelwicht",
         Kind.Moth=>"Mondfalter",Kind.Stag=>"Dornhirsch",Kind.Cairn=>"Steinhüter",Kind.Ram=>"Wolkenwidder",
         Kind.Newt=>"Rußmolch",Kind.Willow=>"Weidenkönig",Kind.Matriarch=>"Sturmleitkuh",Kind.Whale=>"Wolkenwal",
-        Kind.Founder=>"Glockengießer", Kind.Lynx=>"Luchs",Kind.Decoy=>"Trugbild",Kind.Turret=>"Wächter",
+        Kind.Founder=>"Glockengießer",Kind.Bumble=>"Mosthummel",Kind.Boar=>"Korbkeiler",
+        Kind.Crab=>"Porzellankrebs",Kind.Heron=>"Laternenschnabel",Kind.Iria=>"Iria", Kind.Lynx=>"Luchs",Kind.Decoy=>"Trugbild",Kind.Turret=>"Wächter",
         _=>kind.ToString()
     };
 }

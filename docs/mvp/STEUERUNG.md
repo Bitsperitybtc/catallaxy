@@ -38,6 +38,7 @@ Im Übungshof öffnet **F9** ein Duell gegen eine spielbare Klasse. Vor dem erst
 | Ausweichen | Leertaste zum Cursor | Leertaste in Laufrichtung, im Stand zum Cursor |
 | Weltfähigkeiten | C öffnet drei große Segmente | C wie im Mausprofil |
 | Benutzen, mitreisen, mitspielen | V am hervorgehobenen Objekt | V wie im Mausprofil |
+| Fundbeutel, Feldbuch, Karte | I, N und M | I, N und M |
 | Buch und Profile | B im sicheren Bereich, Tab wechselt das Eingabeprofil | identisch |
 
 - **Wegsteine.** Außerhalb des Kampfes führt ein Rechtsklick auf das Kristalllicht bis an den Sockel. Solange die Maus ruhig bleibt, hält auch ein langer Klick dieses Ziel. Mit Strg + Rechtsklick läufst du hinter den Stein. Angriffe und gezielte Fähigkeiten behalten ihren Zielpunkt.

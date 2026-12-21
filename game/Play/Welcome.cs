@@ -13,6 +13,13 @@ internal partial class Playfield
     internal int ProfileSlot;
     internal bool BackAvailable=>!AtDoor && Options.Has("--menu");
     internal string SlotName=>Options.Value("--profile",ProfileSlot==0?"Profil":$"Gast{ProfileSlot}");
+    internal bool Alone=>Options.Has("--alone") || Config.TravelAlone;
+    internal void ToggleEscort()
+    {
+        if(Options.Has("--alone"))return;
+        Config.TravelAlone=!Config.TravelAlone;
+        if(Options.Has("--door-log"))GD.Print($"DOOR_ALONE {Config.TravelAlone} {SlotName}");
+    }
     internal JourneyRow? Existing=>previewRows[(int)Hero.Kind];
     internal string PreviewNotice=>slotIssues[(int)Hero.Kind]??saveIssue;
     internal readonly JourneyRow?[] previewRows=new JourneyRow?[Catalog.Available];
@@ -29,9 +36,7 @@ internal partial class Playfield
         if(!Options.Has("--profile"))
         {
             Config=ProfileSlot==0?primary!:Preferences.Load(SlotName);
-            Picture(Options.Number("--quality",Options.Has("--high")?2:Config.Quality));
-            if(Options.Has("--low"))Config.Reduced=true;
-            if(Options.Has("--high"))Config.Reduced=false;
+            ApplyPictureOptions();
             if(Options.Has("--quiet"))Config.Quiet=true;
         }
         ReadProfiles();
@@ -61,9 +66,13 @@ internal partial class Playfield
         if(!BackAvailable){CloseGame();return;}
         int journey=Options.Number("--journey-choice");
         int selected=Options.Number("--return-slot");
-        Config.Recent=Hero.Kind;
+        var selectedKind=Hero.Kind;
+        if(ActiveLesson>=0 && Enum.TryParse<Kind>(Options.Value("--return-kind"),out var original)
+            && Catalog.Playable(original))selectedKind=original;
+        Config.Recent=selectedKind;
         Config.Save();
-        Options.Scene("--hero",Hero.Kind.ToString(),"--return-slot",selected.ToString(),"--journey-choice",journey.ToString());
+        Options.Scene("--hero",selectedKind.ToString(),"--return-slot",selected.ToString(),
+            "--journey-choice",journey.ToString(),"--open-lessons",ActiveLesson.ToString());
         SwitchScene();
     }
     int enteredDoor;
@@ -104,6 +113,8 @@ internal partial class Playfield
         Pick((int)(Options.Has("--hero") || !Catalog.Playable(Config.Recent)?Options.Hero:Config.Recent));
         Lens.Size=5.8f;
         GD.Print("CATALLAXY_MENU_READY");
+        FocusLesson=Options.Number("--open-lessons",-1);
+        if(FocusLesson is >=0 and <Rows*2)ShowLessons();
     }
 
     internal void Pick(int index)
@@ -131,20 +142,24 @@ internal partial class Playfield
         if(Options.Has("--door-log"))GD.Print($"DOOR_PICK {Hero.Kind} {pet?.Kind.ToString()??"-"}");
     }
 
-    internal void Go()
+    void SaveChoice()
     {
-        if(stopping!=0)return;
         Config.Recent=Hero.Kind;
         if(!Options.Has("--profile"))
         {
             primary!.LastProfile=ProfileSlot;
             if(primary!=Config)primary.Save();
         }
+        if(!Options.Has("--menu-check"))Config.Save();
+    }
+    internal void Go()
+    {
+        if(stopping!=0)return;
+        SaveChoice();
         Options.Scene("--chosen","--hero",Hero.Kind.ToString(),"--profile",SlotName,
             "--return-slot",ProfileSlot.ToString(),"--journey-choice",JourneyChoice.ToString(),
             JourneyChoice switch {1=>"--join",2=>"--train",_=>"--solo"},
-            JourneyChoice==3?"--siege":"--adventure");
-        if(!Options.Has("--menu-check"))Config.Save();
+            JourneyChoice==3?"--siege":JourneyChoice==0 && Alone?"--alone":"--adventure");
         SwitchScene();
     }
     void SwitchScene()
@@ -185,6 +200,8 @@ internal partial class Playfield
         if(evt is not InputEventKey{Pressed:true,Echo:false} k)return;
         switch(k.Keycode)
         {
+            case Key.B when JourneyChoice==0:ToggleEscort();break;
+            case Key.U:ShowLessons();break;
             case Key.Space:Salute();break;
             case Key.Key1:case Key.Key2:case Key.Key3:WorldHint((int)(k.Keycode-Key.Key1));break;
             case Key.G:Peal();break;
@@ -292,7 +309,7 @@ internal partial class Overlay
         int y=Catalog.Available>4?385:353;
         LabelAt("Aufbruch",72,y-24,21,white,true);
         string[] names=["Solo","Beitreten","Üben","Grauwacht"];
-        string[] details=["Mit Begleiter und gespeichertem Fortschritt","In eine laufende lokale Welt","Talente, Techniken und Gegenwehr","Belagerung mit 8 oder 32 Plätzen"];
+        string[] details=[Game.Alone?"Allein mit gespeichertem Fortschritt":"Mit Begleitung und gespeichertem Fortschritt","In eine laufende lokale Welt","Talente, Techniken und Gegenwehr","Belagerung mit 8 oder 32 Plätzen"];
         for(int j=0;j<names.Length;j++)
         {
             int k=j;
@@ -302,13 +319,21 @@ internal partial class Overlay
             Box(r,over?slate:active?new Color("1e424c"):Fade(leather,.91f),active?gold:over?muted:slate,6,active?2:1);
             Diamond(new(91,r.GetCenter().Y),active?6:3,active?gold:muted);
             LabelAt(names[j],107,r.GetCenter().Y,18,active?gold:white);
-            LabelAt(details[j],207,r.GetCenter().Y,15,muted,false,0,330);
             buttons.Add((r,()=>Game.JourneyChoice=k));
+            if(j==0 && active && !Options.Has("--alone"))
+            {
+                string guide=Me.Kind==Kind.Iven?"Kael":"Iven";
+                LabelAt("Fortschritt speichern",207,r.GetCenter().Y,15,muted,false,0,171);
+                Btn(383,r.Position.Y+6,161,35,Game.Alone?"B    Allein":"B    Mit "+guide,
+                    Game.ToggleEscort,!Game.Alone,16);
+            }
+            else LabelAt(details[j],207,r.GetCenter().Y,15,muted,false,0,330);
         }
-        var play=new Rect2(72,622,481,65);
+        bool study=Game.JourneyChoice==2;
+        var play=new Rect2(72,622,study?257:481,65);
         Box(play.Grow(3),Fade(gold,.17f),border,11,1);
         Box(play,play.HasPoint(Cursor)?pale:gold,border,10,2);
-        foreach(int sign in new[]{-1,1})
+        if(!study)foreach(int sign in new[]{-1,1})
         {
             float edge=312+201*sign;
             Diamond(new(edge,654),8,border);
@@ -316,12 +341,14 @@ internal partial class Overlay
             Line(new(edge-10*sign,654),new(edge-54*sign,654),border,1.3f);
         }
         var current=Game.Existing;
-        string action=Game.JourneyChoice switch {1=>"Beitreten",2=>"Üben",3=>"Zur Festung",_=>current!=null?"Weiterspielen":"Losspielen"};
-        LabelAt(action,312,653,26,ink,true,1);
+        string action=Game.JourneyChoice switch {1=>"Beitreten",2=>"Frei üben",3=>"Zur Festung",_=>current!=null?"Weiterspielen":"Losspielen"};
+        LabelAt(action,play.GetCenter().X,653,26,ink,true,1);
         buttons.Add((play,Game.Go));
+        if(study)Btn(343,622,210,65,"U    Alle Übungen",Game.ShowLessons,true,19);
         string saved=Game.PreviewNotice!=""?Game.PreviewNotice:current==null?
             "Neues Abenteuer in Brückenhain":
             $"Stufe {current.Level}   ·   {Province.Name(current.Area)}    ·    Rast bei {Province.Place(current.Home).Name}";
+        if(study && Game.PreviewNotice=="")saved="Freie Talentwahl   ·   Das Abenteuer bleibt gespeichert";
         LabelAt(saved,73,712,17,Game.PreviewNotice!=""?rose:mint,false,0,500);
         if(Config.Warning!="")LabelAt(Config.Warning,72,737,14,rose,false,0,481);
         LabelAt("Pfeile   Auswählen     Tab   Profil     Enter   Start     Esc   Ende",72,764,16,muted,false,0,485);

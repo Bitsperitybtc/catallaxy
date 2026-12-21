@@ -71,6 +71,10 @@ public sealed class Sound
     static AudioStreamWav Make(Cue cue)
     {
         float duration=cue switch{
+            Cue.Nectar=>.966f,Cue.Sneeze=>.68f,Cue.Trot=>1.054f,Cue.Basket=>.64f,Cue.Rattle=>.87f,Cue.Snapper=>.48f,
+            Cue.Satchel=>.718f,Cue.Pearl=>1.307f,Cue.Clink=>.486f,
+            Cue.Bobber=>.668f,Cue.Harpoon=>.5f,
+            Cue.Lintel=>.878f,Cue.PathChime=>1.217f,
             Cue.Wingbeats=>.764f,
             Cue.Baton=>.136f,Cue.Breath=>.239f,Cue.Choir=>.496f,Cue.Magnolia=>.614f,Cue.Chandelier=>.718f,
             Cue.Bronze=>.772f,Cue.Peal=>.56f,Cue.Overtone=>.38f,Cue.Measure=>.31f,Cue.Answer=>.271f,
@@ -136,6 +140,27 @@ public sealed class Sound
                 return ripple*(rush+.043f*harmonic);
             }
             float sample=cue switch {
+                Cue.Satchel=>.32f*Lock(.018f,341)+.26f*Bell(.029f,986)+.33f*Bell(.078f,1479)+.314f*Bell(.125f,1966)+
+                    .261f*noise*Exp(-7*t),
+                Cue.Pearl=>.33f*Lock(0,346)+.28f*Bell(.012f,1175)+.28f*Bell(.077f,1760)+.33f*Bell(.167f,1568)+
+                    .245f*Bell(.181f,3133)+.443f*Bronze(.302f,784)+.153f*Pipe(.271f,1174,14),
+                Cue.Clink=>.58f*Lock(.026f,179)+.41f*Lock(.076f,308)+.267f*Bell(.087f,1232),
+                Cue.Lintel=>.621f*Lock(.015f,177)+.171f*Lock(.106f,271)+.246f*Bell(.091f,1174.66f)+
+                    .133f*Bell(.106f,1179.19f)+.106f*Bell(.198f,1758.21f),
+                // D – A – G, first on the glass weights in the blue watch.
+                Cue.Nectar=>(.351f*Tone(167,125)+.177f*Tone(332,251)+.21f*Tone(501,373))*(.81f+.166f*Sin(t*93))+
+                    .17f*Bell(.091f,1468)+.18f*Bell(.303f,1759)+.283f*noise*Sin(t*37),
+                Cue.Sneeze=>.439f*Tone(812,-1439)*Exp(-7*t)+noise*(.722f-.56f*Cos(25*t))+.15f*Bell(.096f,2349),
+                Cue.Trot=>.612f*Lock(.03f,104)+.644f*Lock(.307f,131)+.809f*Lock(.624f,107)+
+                    (.856f*noise+.28f*Tone(183,-112))*(.77f+.21f*Cos(71*t))*Pow(.5f+.5f*Cos(t*21),2)+.32f*Tone(78,39),
+                Cue.Basket=>.78f*Lock(0,83)+.39f*Lock(.097f,171)+.52f*Lock(.167f,311)+.447f*Tone(111,-92)*Exp(-7*t)+.21f*Bell(.135f,497),
+                Cue.Rattle=>.61f*Lock(.004f,1059)+.34f*Bell(.011f,1752)+.36f*Lock(.097f,722)+.49f*Bell(.143f,1175)+
+                    .731f*Lock(.392f,1045)+.39f*Bell(.394f,2093)+.53f*Lock(.469f,1568),
+                Cue.Snapper=>.76f*Lock(.011f,392)+.54f*Lock(.037f,972)+.422f*Bell(.038f,1324)+.43f*Bell(.077f,1720)+.77f*noise*Exp(-21*t),
+                Cue.Bobber=>.32f*Bell(.0f,882)+.24f*Bell(.043f,1759)+.234f*Tone(1229,-631)+.194f*Tone(2467,-1273)+.26f*noise,
+                Cue.Harpoon=>.34f*Lock(.033f,643)+.26f*Tone(1302,-4123)*Exp(-8*t)+.74f*noise*Pow(.5f+.5f*Sin(35*t),2)+.32f*Bell(.072f,1441),
+                Cue.PathChime=>.411f*Lock(.013f,187)+.246f*Bell(.086f,587.33f)+.251f*Bell(.251f,880)+
+                    .272f*Bell(.469f,783.99f)+.157f*Bronze(.091f,1174.66f)+.121f*Bronze(.473f,1567.98f),
                 Cue.Wingbeats=>Flutter(),
                 Cue.Baton=>.62f*Lock(.002f,1278)+.39f*Bell(.004f,1568)+.23f*Bell(.019f,2352),
                 Cue.Breath=>.38f*Bell(.002f,1318)+.28f*Bell(.023f,1976)+.25f*Tone(764,2205)*Exp(-9*t),

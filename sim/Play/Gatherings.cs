@@ -9,9 +9,9 @@ public sealed partial class Realm
     public const int Bar=160;
     public static bool CanBless(Character d,Stone id,int time)=>d.Blessing>time && d.Visited.Contains(id) &&
         id is Stone.Pines or Stone.Quarry or Stone.Ridge && Province.StoneEnabled(id);
-    public static int Recovery(Unit u,bool choir)=>Math.Max(1,u.MaxHp/31)*(choir?3:1);
-    public static int RestTime(Unit u,bool choir,int time)=>u.Hp>=u.MaxHp?0:
-        Math.Max(0,300-(time-u.Contact))+30*(int)Math.Ceiling((u.MaxHp-u.Hp)/(double)Recovery(u,choir));
+    public static int Recovery(Unit u,bool choir,bool dew=false)=>Math.Max(1,u.MaxHp/31)*(choir?6:dew?3:2)/2;
+    public static int RestTime(Unit u,bool choir,int time,bool dew=false)=>u.Hp>=u.MaxHp?0:
+        Math.Max(0,300-(time-u.Contact))+30*(int)Math.Ceiling((u.MaxHp-u.Hp)/(double)Recovery(u,choir,dew));
 
     bool FallenSafe(Player p)=>p.Online && !p.InBattle && !p.Body.Hidden && p.Body.Hp<=0 &&
         !p.Body.InCombat(Time) && !BossNear(p.Body) && Landing(p.Body.At);

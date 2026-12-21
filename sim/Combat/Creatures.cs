@@ -70,7 +70,8 @@ public sealed partial class Battle
             else
             {
                 if(Now-u.LastHit>165 && u.Hp<u.MaxHp)u.Hp=Math.Min(u.MaxHp,u.Hp+Math.Max(u.MaxHp/129,1));
-                if(Now%132==(u.Id*23)%132)u.Face=Rotate(V.UnitY,Sin((Now+u.Id*90)*.013f)*1.16f);
+                if(u.Kind==Kind.Bumble)u.Face=Normal(new(-.42f,1),V.UnitY);
+                else if(Now%132==(u.Id*23)%132)u.Face=Rotate(V.UnitY,Sin((Now+u.Id*90)*.013f)*1.16f);
             }
             return;
         }
@@ -90,6 +91,7 @@ public sealed partial class Battle
         u.Action=new() {Start=Now,Slot=Slot.Q,Step=ActionStep.Smash,Target=target.Id,Direction=dir,
             Origin=u.At,Goal=dest,To=u.At,Impact=Now+s.Windup,End=Now+s.Windup+s.Recover};
         if(HillAttack(u,s))return;
+        if(ValeHunts.Local(u.Kind))PrepareVale(u,s);
         switch(u.Kind)
         {
             case Kind.Newt:
@@ -123,6 +125,7 @@ public sealed partial class Battle
         var a=u.Action;
         if(u.Kind==Kind.Newt){ScatterEmbers(u);return;}
         if(HillHit(u,s))return;
+        if(ValeHunts.Local(u.Kind)){ValeStrike(u,s);return;}
         if(Vines(u)){Emit(Spark.Cast,u,a.Goal,a.Direction);return;}
         Emit(Spark.Burst,u,a.Goal,a.Direction,s.Hit);
         foreach(var v in Actors)

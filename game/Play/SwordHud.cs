@@ -167,9 +167,12 @@ internal partial class Overlay
         }
         if(info.Shape==Shape.Ray && (slot==Slot.E || step==ActionStep.Follow && slot!=Slot.Q))
         {
+            V? anchor=null;
             var lane=slot==Slot.R?Sim.VerdictLine(start,d):
-                Sim.FlightPath(start,d,slot==Slot.E?.4f:.6f,info.Reach,info.Width);
+                Sim.FlightPath(start,d,slot==Slot.E?.4f:.6f,info.Reach,info.Width,
+                    slot==Slot.E && Me.Build.C>=2,out anchor);
             Lane(lane.A,lane.B,lane.Radius,mint,.14f);
+            if(anchor is V p)IronRim(p,gold);
             return;
         }
         if(slot is Slot.D or Slot.F && Me.Build.Technique(slot) is 0 or 4)

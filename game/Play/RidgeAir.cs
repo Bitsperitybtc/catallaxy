@@ -26,12 +26,12 @@ internal sealed partial class Song
         float mix=world.Config.Ambience*(hero.InCombat(now)?.515f:1);
         SkyVoice(hero,now,mix);
         EdgeVoice(hero,now,mix);
-        Gain(shower,earth.Rain*(area==3?.213f:.63f)*mix,now);
+        Gain(shower,(Lake.Below(hero.At)?0:earth.Rain)*(area==3?.213f:.63f)*mix,now);
         Gain(gust,(level[3]*(.61f+.33f*earth.Rain)+level[2]*.214f)*mix,now);
         Gain(flame,warmth*.87f*mix,now);
         Gain(chimes,answer*.652f*mix,now);
     }
-    static AudioStreamWav Rainfall()
+    static Recording Rainfall()
     {
         var dice=new Random(584);
         var data=new float[Rate*8];float last=0;
@@ -46,9 +46,9 @@ internal sealed partial class Song
             var when=dice.NextSingle()*8;
             Pluck(data,when,579+3103*dice.NextSingle(),.0086f+.019f*dice.NextSingle(),.054f+.142f*dice.NextSingle(),0);
         }
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav Gusts()
+    static Recording Gusts()
     {
         var data=new float[Rate*14];var dice=new Random(88);
         float low=0,a=0,wave=0;
@@ -61,9 +61,9 @@ internal sealed partial class Song
             wave+=Tau*(297+mix*24+12*Sin(1.34f*t))/Rate;
             data[i]=a*mix*2.81f+Sin(wave)*.037f*mix*mix;
         }
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav Kindling()
+    static Recording Kindling()
     {
         var data=new float[Rate*6];var dice=new Random(66517);
         float low=0;
@@ -79,13 +79,13 @@ internal sealed partial class Song
             for(int j=0;j<520;j++)
                 data[(at+j)%data.Length]+=(dice.NextSingle()-.5f)*strength*.882f*Exp(-j*.0098f);
         }
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav Answer()
+    static Recording Answer()
     {
         var data=new float[Rate*9];
         int[] line=[78,81,76,78,73,74,69,76];
         for(int i=0;i<line.Length;i++)Pluck(data,.2f+.541f*i,Pitch(line[i]),1.79f,.129f,2);
-        return Clip(data);
+        return Record(data);
     }
 }

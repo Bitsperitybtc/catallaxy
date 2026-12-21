@@ -13,7 +13,11 @@ internal sealed partial class Joinery
         Box(0,2.25f,0,4.27f,.198f,3.54f,walnut);
         if(front)
         {
-            float rise=hall?2.49f:mill?2.272f:2.041f;
+            float rise=kind switch
+            {
+                House.Guild=>2.49f,House.Mill=>2.272f,House.Gauges=>2.389f,House.Lodge=>2.797f,
+                House.Kiln=>1.814f,House.Boats=>1.487f,_=>2.041f
+            };
             Gable(P(0,h,0),2.581f,2.074f,rise,roof);
             Frame(h,rise,1.725f);
             if(hall)
@@ -25,8 +29,8 @@ internal sealed partial class Joinery
             }
             else
             {
-                Chimney(mill?-1.38f:1.26f,-.41f,2.571f,mill?13:12);
-                Dormer(P(mill?1.67f:-1.675f,2.731f,.397f),mill?1:-1);
+                if(kind is House.Mill or House.Lodge)Chimney(mill?-1.38f:1.26f,-.41f,2.571f,mill?13:12);
+                if(kind is House.Mill or House.Gauges)Dormer(P(mill?1.67f:-1.675f,2.731f,.397f),mill?1:-1);
                 Window(P(0,2.896f,1.744f),.788f,.721f,true,false);
                 Box(0,2.447f,1.913f,1.136f,.138f,.467f,shaft);
                 if(mill)
@@ -35,7 +39,7 @@ internal sealed partial class Joinery
                     // The running axle meets the east wall.
                     Box(w,1.043f,1.05f,.283f,2.13f,.241f,walnut);
                 }
-                else WindowBox(P(0,2.482f,2.058f),1.18f);
+                else if(kind==House.Lodge)WindowBox(P(0,2.482f,2.058f),1.18f);
             }
         }
         else
@@ -69,7 +73,7 @@ internal sealed partial class Joinery
             float dx=s*1.338f;
             Box(s*.794f,1.29f,z+.023f,.098f,1.718f,.133f,shaft);
             Box(s*1.902f,1.321f,z+.035f,.1f,1.74f,.154f,shaft);
-            Window(P(dx,1.292f,z+.052f),hall?.771f:.822f,.907f,true,true);
+            Window(P(dx,1.292f,z+.052f),hall?.771f:.822f,.907f,true,kind is not (House.Kiln or House.Gauges or House.Boats));
             if(!hall)
             {
                 Box(s*1.87f,1.357f,z+.157f,.168f,.948f,.069f,crest,0,-s*.55f);
@@ -102,7 +106,7 @@ internal sealed partial class Joinery
             Tumble(P(-1.61f,2.591f,1.996f),5);
             Tumble(P(1.906f,2.319f,1.875f),6);
         }
-        if(kind==House.Lodge)Pennant(P(-1.91f,2.796f,1.922f),.488f,1.291f);
+        CraftMarks();
     }
 
     void Frame(float h,float rise,float z)

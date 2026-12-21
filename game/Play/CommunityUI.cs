@@ -181,7 +181,7 @@ internal partial class Overlay
             var u=Sim.Actors[p.Id];int y=254+row++*45;
             Diamond(new(366,y),4,mint);
             LabelAt(u.Name,383,y,18,white,true,0,235);
-            LabelAt(u.Kind+"    ·    "+Province.Name(Province.Zone(u.At)),626,y,16,muted,false,0,235);
+            LabelAt(u.Kind+"    ·    "+Province.Name(u.At),626,y,16,muted,false,0,235);
             if(head && p.Id!=Me.Id)
                 Btn(876,y-18,196,37,warnLeader==p.Id?"Jetzt übergeben":"Leitung geben",()=>{
                     if(warnLeader==p.Id)Game.Send(new(Verb.Transfer,p.Id));else warnLeader=p.Id;

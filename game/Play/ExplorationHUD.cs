@@ -120,12 +120,18 @@ internal partial class Overlay
         using(Dock(new(24,22)))
         {
             Box(new(24,22,316,84),Fade(ink,.91f),border);
-            Diamond(new(42,43),4,gold);
-            LabelAt(Province.Name(Province.Zone(Me.At)),55,43,21,pale,true,0,266);
-            LabelAt($"{d.Name}   ·   Stufe {d.Level}",41,73,16,muted);
+            int writing=frame.People.SavingSince;
+            bool pending=writing>0;
+            Diamond(new(42,43),pending?7:4,pending?mint:gold);
+            if(pending)Diamond(new(42,43),3,ink);
+            LabelAt(Province.Name(Me.At),55,43,21,pale,true,0,266);
+            if(pending && Now-writing>27)
+                LabelAt("Spielstand wird gesichert …",41,73,15,mint,false,0,202);
+            else LabelAt($"{d.Name}   ·   Stufe {d.Level}",41,73,16,muted);
             LabelAt($"{d.Experience} EP",318,73,15,gold,false,-1);
             int start=Progress.Steps[d.Level-1];
             Meter(new(41,90,277,5),d.Level<8?(d.Experience-start)/(float)(Progress.Steps[d.Level]-start):1,mint);
+            if(Pad.Panel==Layer.Game)BagShortcut(d.Bag);
         }
         if(Pad.Panel==Layer.Game)
         {
@@ -175,7 +181,14 @@ internal partial class Overlay
             else if(frame.People.Offers.Any(o=>!o.Triggered && o.Near(Me.At)) || p.Inviter>=0 && p.Until>Now)
                 TextAt(Keys.Label(Button.Use)+"   ·   Angebot prüfen",new(720,InfoHeight),18,pale,false,1,440,true);
         }
-        if(Pad.Panel==Layer.Game){if(Province.Zone(Me.At)==Region.Foundry)Below(frame);else if(Me.At.Y>462)Courts(frame);else if(!Sounding(frame))Directions(frame);Compass(frame);}
+        if(Pad.Panel==Layer.Game && !InReservoir(frame))
+        {
+            if(Province.Zone(Me.At)==Region.Foundry)Below(frame);
+            else if(Me.At.Y>462)Courts(frame);
+            else if(!Sounding(frame))Directions(frame);
+            Compass(frame);
+        }
+        if(Pad.Panel==Layer.Game)FindRibbon(frame);
         TrailWatch(frame);
         if(Pad.Panel==Layer.War)MatchLobby(frame);
         if(Pad.Panel==Layer.Results && frame.People.Report is MatchReport result)Results(result);
@@ -188,6 +201,7 @@ internal partial class Overlay
     }
     void Interaction(Snapshot view)
     {
+        if(Game.Conversation is {} h && Game.Land?.Occupied==h){HouseDialog(view,h);return;}
         using var panel=PanelZoom();
         var p=view.You;
         Framed(new(414,151,612,493));
@@ -222,7 +236,7 @@ internal partial class Overlay
             var destination=offer?.Destination(Me.At)??p.ReturnTo;
             if(offer==null || offer.Travel)
             {
-                LabelAt(Province.Name(Province.Zone(destination))+$"    ·    {destination.X:0} / {destination.Y:0}",720,359,16,mint,false,1);
+                LabelAt(Province.Name(destination)+$"    ·    {destination.X:0} / {destination.Y:0}",720,359,16,mint,false,1);
                 var a=new Vector2(585,410);var b=new Vector2(855,410);
                 Line(a,b,border);Diamond(a,8,gold);Diamond(b,12,aqua);
                 LabelAt("Hier",a.X,441,16,muted,false,1);
@@ -274,7 +288,9 @@ internal partial class Overlay
         FurnaceMenu(view,Add);
         if(!Me.Alive && Province.Zone(Me.At)==Region.Foundry && view.People.Furnace?.Phase!=BellPhase.Wipe)
             Add("In der Gießerei wieder aufstehen",()=>Game.Send(new(Verb.Respawn)));
-        if(!Me.Alive && Province.Zone(Me.At)!=Region.Foundry)
+        if(!Me.Alive && Lake.Below(Me.At))
+            Add(Me.At.Y<Lake.Sill.Y?"Vor dem Gewölbe aufstehen":"Am Schrägschacht aufstehen",()=>Game.Send(new(Verb.Respawn)),true);
+        else if(!Me.Alive && Province.Zone(Me.At)!=Region.Foundry)
             Add("Zurück nach "+Province.Place(p.Data.Home).Name,()=>Game.Send(new(Verb.Respawn)));
         if(Me.Alive && p.Inviter>=0 && p.Until>Now && Sim.At(p.Inviter) is Unit invite)
         {
@@ -292,7 +308,7 @@ internal partial class Overlay
             var skill=Catalog.Get((Kind)((int)offer.Kind/3)).Travel[(int)offer.Kind%3];
             Add($"{offer.Name}   ·   {skill.Name}   ·   {(offer.End-Now)/60} s",()=>Game.Inspect(offer.Id),true);
         }
-        if(!Me.Alive)
+        if(!Me.Alive && !Lake.Below(Me.At))
         {
             if(p.Tent!=0 && view.People.Offers.FirstOrDefault(x=>x.Id==p.Tent) is Offer tent &&
                 Province.Zone(Me.At) is not (Region.Foundry or Region.Keep))
@@ -301,7 +317,7 @@ internal partial class Overlay
                 if(Realm.CanBless(p.Data,place.Id,Now) && place.Id!=p.Data.Home)
                     Add("Reisesegen   ·   "+place.Name,()=>Game.Send(new(Verb.Respawn,(int)place.Id,1)));
         }
-        else
+        else if(Me.Alive)
         {
             Places(view,Add);
             if(p.Data.Blessing>Now)Add("Reisesegen lösen",()=>Game.Send(new(Verb.DropEffect,Index:5)));
@@ -371,9 +387,13 @@ internal partial class Overlay
     void DrawMap(Snapshot view)
     {
         using var panel=PanelZoom();
+        if(Lake.Below(Me.At) && mapTab==0 && view.People.Lake is {} water)
+        {DrawLakeMap(view,water);return;}
+        if(InVale){DrawBellvale(view);return;}
+        if(mapTab==3)mapTab=0;
         Framed(new(160,128,1120,525));
         var area=Province.Zone(Me.At);
-        LabelAt(area is Region.Foundry or Region.Keep?Province.Name(area):"Die erste Provinz",199,172,26,pale,true);
+        LabelAt(area is Region.Foundry or Region.Keep?Province.Name(area):"Provinz",199,172,26,pale,true);
         Btn(1102,152,138,39,"Schließen",()=>Game.Open(Layer.Game));
         if(ChronicleTab(view))return;
         if(area==Region.Foundry){FurnaceMap(view);Cartouche(view);return;}
@@ -402,6 +422,7 @@ internal partial class Overlay
             if(pt.DistanceTo(Cursor)<19)TextAt(spot.Name,pt+Vector2.Up*31,17,pale,true,1,259,true);
         }
         ProvincialSymbols(view);
+        ForestRoad();
         Cartouche(view);
     }
 }

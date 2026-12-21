@@ -16,6 +16,7 @@ internal sealed partial class Preferences
     public int SettingsVersion {get;set;}=CurrentSchema;
     public Kind Recent {get;set;}
     public int LastProfile {get;set;}
+    public bool TravelAlone {get;set;}
     public Profile Profile {get;set;}
     public Layout Variant {get;set;}
     public bool Preview {get;set;}

@@ -8,11 +8,10 @@ using V=System.Numerics.Vector2;
 namespace Catallaxy.Play;
 internal sealed partial class Landscape
 {
-    static readonly (V,float,float,House)[] spans=[
-        (new(Province.River(0),0),5.86f,3.8f,House.Mill),
-        (new(Province.River(10),10),5.2f,2.88f,House.Herbalist),
-        (Province.OnRoad(36),6.2f,3.91f,House.Lodge),
-        (Province.OnRoad(129),8.36f,5.07f,House.Guild)];
+    static readonly (V,float,float,House)[] spans=Array.ConvertAll(Bellvale.Bridges,
+        b=>(b.At,b.Length,b.HalfWidth*2+(b.Id switch{"market"=>.26f,"south-bank"=>.20f,"otters"=>.27f,_=>.23f}),
+            b.Id switch{"market" or "gauge"=>House.Mill,"south-bank" or "reed"=>House.Herbalist,
+                "willow" or "ruins"=>House.Guild,_=>House.Lodge}));
     static readonly (V,int)[] hedges=[
         (new(-23.73f,-4.27f),2),(new(1.43f,-6.69f),2),(new(12.13f,-6.69f),4),
         (new(14,5.3f),6),(new(28,-6.6f),4),(new(39,7),7),(new(68,-6.15f),4),(new(82,-6.15f),5)];
@@ -37,7 +36,7 @@ internal sealed partial class Landscape
 
 internal sealed partial class Joinery
 {
-    internal MeshInstance3D Place(Node3D owner)=>g.Build(owner);
+    internal MeshInstance3D Place(Node3D owner,Material? tint=null)=>g.Build(owner,true,tint);
     internal void Hedge(Vector3 start,int n)
     {
         for(int i=0;i<=n;i++)

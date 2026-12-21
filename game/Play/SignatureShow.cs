@@ -51,7 +51,7 @@ internal partial class Playfield
         if(e is InputEventKey{Pressed:true,Echo:false} k)
         {
             var code=k.PhysicalKeycode==Key.None?k.Keycode:k.PhysicalKeycode;
-            if(code==Key.Escape){CloseGame();return;}
+            if(code==Key.Escape){FinishLesson();return;}
             if(Shooting && Pad.Keys.Find(new(code.ToString(),k.ShiftPressed))==Button.F)shoot=true;
             else switch(code)
             {

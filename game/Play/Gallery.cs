@@ -10,7 +10,7 @@ internal static class Options
 {
     // Opening the Godot project and running the launcher share a single
     // entry. Keep it across scene changes, including returns to selection.
-    static readonly string[] start=Entry(OS.GetCmdlineUserArgs());
+    static string[] start=Entry(OS.GetCmdlineUserArgs());
     static string[] args=start;
     static string[] Entry(string[] supplied)
     {
@@ -20,6 +20,17 @@ internal static class Options
         return ["--menu",..supplied];
     }
     public static void Scene(params string[] flags)=>args=[..flags,..start];
+    public static void MenuScene(string[] flags)
+    {
+        if(Array.IndexOf(start,"--menu")<0)
+        {
+            // A standalone practice can also enter the lesson board. Do not
+            // keep forcing its original exercise after leaving the room.
+            start=["--menu",..Array.FindAll(start,x=>x is not ("--train" or "--guard" or "--chain" or
+                "--footwork" or "--master" or "--spar" or "--hunt"))];
+        }
+        Scene(flags);
+    }
     public static bool Has(string key)=>Array.IndexOf(args,key)>=0;
     public static string Value(string key,string fallback="")
     {

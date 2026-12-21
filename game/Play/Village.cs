@@ -90,19 +90,21 @@ internal sealed partial class Landscape
                 foreach(float h in new[]{-.135f,.184f})g.Box(p+P(.67f,h,.104f),P(1.37f,.119f,.093f),oak,0,Sin(i)*.047f);
         }
     }
-    void Village()
+    System.Collections.Generic.IEnumerable<string> Village()
     {
         var g=new Geometry();
-        int n=0;
-        foreach(var b in Province.Homes)
+        foreach(var home in Bellhouse.All)
         {
-            var a=b.Center;
-            var house=new Joinery((House)n).Build(world);
-            var material=Dress(house,a,true);
-            if((House)n==House.Guild)clockFace=material;
-            house.Scale=Vector3.One*(a.X>60?1.22f:1.55f);
-            house.RotationDegrees=P(0,cottageYaw[n++],0);
+            yield return "Die Häuser am Markt";
+            var kind=WorkshopFor(home);
+            var house=new Joinery(kind).Build(world);
+            var material=Dress(house,home.At,true);
+            lodgings.Add(new(home,house,material));
+            if(kind==House.Guild)clockFace=material;
+            house.Scale=Vector3.One*home.Scale;
+            house.RotationDegrees=P(0,home.Yaw,0);
         }
+        yield return "Die Häuser am Markt";
         Mill();
         foreach(var (at,length,width,style) in spans)TimberSpan(at,length,width,style);
         Street();

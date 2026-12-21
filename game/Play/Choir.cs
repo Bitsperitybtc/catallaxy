@@ -41,15 +41,15 @@ internal sealed partial class Song
         {
             using(sound)System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,$"{name}.{Rate}.s16le"),sound.Data);
         }
-        for(int i=0;i<3;i++)Save("Kanon"+i,Air(i));
-        Save("Fluss",River());
-        Save("Rad",Wheel());
+        for(int i=0;i<3;i++)Save("Kanon"+i,Library.Airs[i].Stream());
+        Save("Fluss",ReadVoice(River));
+        Save("Rad",ReadVoice(Wheel));
         Save("Glocke",BelfryVoice(0));
         for(int i=1;i<=4;i++)Save("Antwort"+i,BelfryVoice(i));
         Save("Boee",Bracken());Save("Hut",Pleats());
     }
 
-    static AudioStreamWav Air(int part)
+    static Recording Air(int part)
     {
         // D major. Two half-bar lines over a slower descending bass.
         const int half=Rate*4/3;
@@ -84,7 +84,7 @@ internal sealed partial class Song
                 data[(pos+Rate/3)%data.Length]+=.087f*v;
             }
         }
-        return Clip(data);
+        return Record(data);
     }
 }
 

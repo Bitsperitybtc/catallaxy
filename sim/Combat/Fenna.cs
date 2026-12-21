@@ -226,6 +226,8 @@ void LynxStep(Unit u,Unit cat)
         {
             V spot=watching || hunting?cat.Anchor:
                 u.At+Side(u.Face)*1.51f-u.Face*.53f;
+            if(!watching && !hunting && Ground is Province terrain && !u.InCombat(Now))
+                spot=terrain.GuideVisitor(cat,u.At,spot);
             Approach(spot);
             if(!watching && !hunting && V.DistanceSquared(cat.At,spot)<.12f)cat.Face=u.Face;
             return;

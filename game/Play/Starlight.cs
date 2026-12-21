@@ -42,7 +42,7 @@ internal sealed partial class Landscape
 internal partial class Overlay
 {
     bool badges;
-    internal void Goals()=>badges=true;
+    internal void Goals(){BrowsingBag=false;badges=true;}
     void Records(Character d,Snapshot scene)
     {
         var title=Distinctions.Title(d.Title);

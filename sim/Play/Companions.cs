@@ -64,9 +64,10 @@ public sealed partial class Realm
         var u=bot.Body;var host=leader.Body;
         if(leader.InBattle){u.Hidden=true;return;}
         if(u.Hidden){u.Hidden=false;u.At=host.At;}
+        bool MayFollow()=>Lake.Below(host.At)?Terrain.CanStand(host.At) && !song.Active:Landing(host.At);
         if(!u.Alive)
         {
-            if(Time-u.LostAt>330 && Peace(leader) && Landing(host.At))
+            if(Time-u.LostAt>330 && Peace(leader) && MayFollow())
                 u.Reset(host.At,Time,false);
             return;
         }
@@ -80,7 +81,7 @@ public sealed partial class Realm
         {
             // The helper has no inventory, exploration unlocks or authority over
             // the traveller. Catch up only when the leader is safely across.
-            if(Peace(leader) && Landing(host.At) && !u.InCombat(Time))
+            if(Peace(leader) && MayFollow() && !u.InCombat(Time))
             {
                 u.At=Terrain.Path(u,host.At,host.At-new V(1.61f,0));u.Input=default;
                 bot.Casting=null;bot.Trail.Clear();
@@ -97,6 +98,7 @@ public sealed partial class Realm
             nearest=dist;enemy=f;
         }
         if(Dungeon is {Active:true} f2 && f2.Party.Contains(bot) && !f2.Founder.Invulnerable)enemy=f2.Founder;
+        if(song.Phase==Tide.Gills && Iria is {Alive:true} fish && Lake.InPool(host.At) && Lake.AtRope(u.At))enemy=fish;
         if(enemy!=null && (enemy.InCombat(Time) || enemy.Hp<enemy.MaxHp))
         {
             input=Tactics.Fight(Sim,u,enemy,1);
@@ -134,7 +136,12 @@ public sealed partial class Realm
             }
             else if(leader.Crossing==null)
             {
-                if(gap<2.16f)bot.Trail.Clear();
+                if(Bellhouse.HouseAt(u.At)!=null || Bellhouse.HouseAt(host.At)!=null)
+                {
+                    bot.Trail.Clear();
+                    input=new(Terrain.GuideVisitor(u,host.At,host.At)-u.At,host.At);
+                }
+                else if(gap<2.16f)bot.Trail.Clear();
                 else
                 {
                     if(bot.Trail.Count==0 || V.DistanceSquared(bot.LastPoint,host.At)>1)

@@ -39,7 +39,7 @@ internal partial class Playfield
 
     void BreachInput(InputEvent evt)
     {
-        if(evt is InputEventKey {Pressed:true,Keycode:Key.Escape}){CloseGame();return;}
+        if(evt is InputEventKey {Pressed:true,Keycode:Key.Escape}){FinishLesson();return;}
         if(readingRound>=3 || !still || evt is not InputEventMouseButton {ButtonIndex:MouseButton.Left,Pressed:true} click)return;
         if(decision==0)return;
         var point=WorldAt(click.Position);
@@ -96,7 +96,7 @@ internal partial class Playfield
             if(seenCasts!=8){GD.PushError($"BREACH_MISSING frames={seenCasts}");GetTree().Quit(1);return;}
             GD.Print($"BREACH_OK ticks={n} overlap={seenCasts} reduced={Config.Reduced} muted={Muted} state={stamp}");
             if(readingSeat>0 && NextReading(stamp))return;
-            CloseGame();
+            FinishLesson();
         }
     }
 }

@@ -13,7 +13,7 @@ internal sealed partial class Song
         var song=world.View?.People.Whale;
         bool ridge=CloudSong.Ridge(hero.At);
         float call=0;
-        if(song==null && hero.At.Y<120)
+        if(song==null && Lake.Surface(hero.At))
             call=1-Mathf.SmoothStep(9,43,V.Distance(hero.At,CloudSong.Shadow(now)));
         if(ridge)
             call=Max(call,(1-Mathf.SmoothStep(19,38,V.Distance(hero.At,CloudSong.Hollows[0])))*(song!=null?1:.41f));
@@ -31,15 +31,15 @@ internal sealed partial class Song
         Gain(flute,atmosphere*envelope*.991f,now);
     }
 
-    static AudioStreamWav StoneMusic()
+    static Recording StoneMusic()
     {
         float[] data=new float[Rate*3];
         Pluck(data,0,293.665f,2.52f,.229f,2);
         Pluck(data,.25f,587.33f,2.069f,.071f,1);
         Pluck(data,.5f,880f,2.22f,.054f,2);
-        return Clip(data);
+        return Record(data);
     }
-    static AudioStreamWav CloudCall()
+    static Recording CloudCall()
     {
         float[] d=new float[Rate*17];
         void Sing(float at,float length,float f0,float f1,float mid,float gain)
@@ -65,6 +65,6 @@ internal sealed partial class Song
         Sing(5.47f,3.54f,98,82.4f,29,.163f);
         Sing(9.73f,2.6f,164.81f,219.9f,-54,.104f);
         Sing(12.573f,2.97f,146.83f,73.41f,17,.193f);
-        return Clip(d);
+        return Record(d);
     }
 }

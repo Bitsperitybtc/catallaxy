@@ -16,7 +16,9 @@ internal sealed class RigBank : IDisposable
     readonly Shader enamel=new(){Code=System.IO.File.ReadAllText(ProjectSettings.GlobalizePath("res://kael.gdshader"))};
     readonly ImageTexture shade=Pixels.Shade();
 
-    public Body Create(Node3D world,Kind kind)
+    internal Shader Skin=>enamel;
+    internal Texture2D Contact=>shade;
+    internal Node3D Prepare(Kind kind)
     {
         if(!templates.TryGetValue(kind,out var model))
         {
@@ -27,7 +29,11 @@ internal sealed class RigBank : IDisposable
             model=(Node3D)doc.GenerateScene(state,60,false,false);
             templates.Add(kind,model);
         }
-        var copy=(Node3D)model.Duplicate(0);
+        return model;
+    }
+    public Body Create(Node3D world,Kind kind)
+    {
+        var copy=(Node3D)Prepare(kind).Duplicate(0);
         world.AddChild(copy);
         var shadow=new Node3D();world.AddChild(shadow);
         Pixels.Shadow(shadow,shade,Vector3.Zero,1.1f);
@@ -302,6 +308,8 @@ internal sealed partial class Puppet
     readonly Champion? trainer;
     readonly Critter? creature;
     public float Fold=>creature?.Fold??0;
+    internal Vector3 Bill=>creature!.BeakPoint;
+    internal Vector3 Lure=>creature!.LurePoint;
     readonly Fighter pose=new(default,V.UnitX,1000);
     public readonly Queue<(Vector3 Grip,Vector3 Tip,int Born,int Contact)> Trail=[];
     internal readonly record struct Duet(Vector3 Right,Vector3 R,Vector3 Left,Vector3 L,int Tick);

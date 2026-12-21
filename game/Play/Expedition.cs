@@ -13,7 +13,9 @@ namespace Catallaxy.Play;
 internal sealed class LocalHost : IDisposable
 {
     readonly Process process;
-    public readonly int Port;
+    public int Port {get;private set;}
+    readonly System.Threading.Tasks.Task<string?> greeting;
+    readonly long began;
     bool closed;
     public bool Running=>!closed && !process.HasExited;
     public LocalHost()
@@ -32,12 +34,24 @@ internal sealed class LocalHost : IDisposable
             start.ArgumentList.Add(arg);
         if(!Options.Has("--alone"))start.ArgumentList.Add("--companion");
         process=Process.Start(start)??throw new IOException("Welt konnte nicht gestartet werden");
+        began=Stopwatch.GetTimestamp();
+        try{greeting=process.StandardOutput.ReadLineAsync();}
+        catch{Dispose();throw;}
+    }
+
+    // Do not block the window on the disk or on a second CLR starting up.
+    public bool Announced()
+    {
+        if(Port!=0 && Running)return true;
         try
         {
-            var line=process.StandardOutput.ReadLineAsync();
-            if(!line.Wait(8000))throw new IOException("Welt antwortet nicht. Erneut versuchen.");
-            string? marker=line.Result;
-            if(marker==null || !marker.StartsWith("CATALLAXY_WORLD_READY ") || !int.TryParse(marker.Split(' ')[1],out Port))
+            if(!greeting.IsCompleted)
+            {
+                if(Stopwatch.GetElapsedTime(began).TotalSeconds<8)return false;
+                throw new IOException("Welt antwortet nicht. Erneut versuchen.");
+            }
+            string? marker=greeting.GetAwaiter().GetResult();
+            if(marker==null || !marker.StartsWith("CATALLAXY_WORLD_READY ") || !int.TryParse(marker.Split(' ')[1],out int ready))
                 throw new IOException(marker switch {
                     "CATALLAXY_WORLD_REFUSED PORT"=>"Port belegt. Eine laufende Welt über Beitreten öffnen.",
                     "CATALLAXY_WORLD_REFUSED ARCHIVE"=>"Spielstand nicht lesbar. Sicherung prüfen.",
@@ -45,7 +59,7 @@ internal sealed class LocalHost : IDisposable
                     "CATALLAXY_WORLD_REFUSED LIBRARY"=>"SQLite fehlt. Installation prüfen.",
                     "CATALLAXY_WORLD_REFUSED OPTION"=>"Ungültige Weltoption.",
                     _=>"Welt belegt oder nicht erreichbar. Bei laufender Welt Beitreten wählen."});
-            GD.Print(marker);
+            GD.Print(marker);Port=ready;return true;
         }
         catch{Dispose();throw;}
     }
@@ -74,6 +88,7 @@ internal partial class Playfield
     Login login=null!;
     int port,lastNotice,startClock;
     int lastKeyResult;
+    ulong reportArrival;
     bool started;
     internal Snapshot? View=>reelFrame??playback.Frame;
     internal bool OnlineMode;
@@ -95,19 +110,20 @@ internal partial class Playfield
         OnlineMode=true;
         _=System.Threading.Tasks.Task.Run(Footpath.WarmUp);
         var kind=Options.Hero;
-        Land=new Landscape(this);
+        meter?.Load("beginn");
         Sim=new Battle(new Province());
         Hero=Sim.Spawn(kind,1,default,new Loadout(0,0,0,0,1));
-        Present(true);
+        boarding=Arrival().GetEnumerator();
         ConnectWorld();
+        meter?.Load("welt");
     }
     internal void ConnectWorld()
     {
         network?.Dispose();
-        network=null;startClock=Clock;
+        network=null;startClock=Clock;reportArrival=0;
         Pad.Rejoin();lastNotice=0;playback=new();
-        Outgoing=default;Inspecting=0;OpenServices=false;ActiveRequest=PreviewUntil=0;
-        Connecting="Brückenhain wird geladen …";RetryAllowed=false;
+        Outgoing=default;Inspecting=0;OpenServices=false;Conversation=null;ActiveRequest=PreviewUntil=0;
+        Connecting="Der Weg nach Brückenhain";RetryAllowed=false;startingJourney=true;
         try
         {
             if(!int.TryParse(Options.Value("--port",Wire.Port.ToString()),out port) ||
@@ -128,10 +144,7 @@ internal partial class Playfield
             if(Options.Has("--solo"))
             {
                 if(host is not {Running:true}){host?.Dispose();host=new LocalHost();}
-                port=host.Port;
             }
-            network=new Client(port,login,Options.Has("--delay")?new Conditions(302):null);
-            GD.Print($"CLIENT_JOIN {login.Name} :{port}");
         }
         catch(SocketException){Unavailable("Keine lokale Welt erreichbar. Zuerst Solo oder den Weltprozess starten.");}
         catch(Exception e) when(LocalProfiles.Failed(e) || e is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
@@ -140,14 +153,36 @@ internal partial class Playfield
                 e is IOException && !e.Message.Contains('/')?e.Message:"Welt oder Profil nicht lesbar. Speicherort prüfen.");
         }
     }
+    void OpenRoute()
+    {
+        try
+        {
+            if(host!=null)
+            {
+                if(!host.Announced())return;
+                port=host.Port;
+            }
+            network=new Client(port,login,Options.Has("--delay")?new Conditions(302):null);
+            startingJourney=false;startClock=Clock;
+            GD.Print($"CLIENT_JOIN {login.Name} :{port}");
+            meter?.Load("verbindung");
+        }
+        catch(SocketException){Unavailable("Keine lokale Welt erreichbar. Zuerst Solo oder den Weltprozess starten.");}
+        catch(Exception e) when(LocalProfiles.Failed(e) || e is InvalidOperationException or AggregateException)
+        {
+            Unavailable(e is IOException && !e.Message.Contains('/')?e.Message:"Welt oder Profil nicht lesbar. Speicherort prüfen.");
+        }
+    }
     void Unavailable(string reason)
     {
+        startingJourney=false;
         Connecting=reason;RetryAllowed=true;
         GD.Print("LOCAL_UNAVAILABLE "+reason);
         ui.QueueRedraw();
     }
     void CloseNetwork()
     {
+        boarding?.Dispose();boarding=null;
         network?.Dispose();host?.Dispose();
     }
     internal void Send(Request request)
@@ -178,7 +213,10 @@ internal partial class Playfield
         {
             Send(new(Verb.Operate,f.Id,(int)(f.Valve==0?Handle.Copper:Handle.Jade)));return;
         }
+        if(Pad.Panel==Layer.Game && TouchLake(Lake.NextTo(Hero.At,View.You.Data.Bag.Worn)))return;
         if(MountainKey(View.People.Whale))return;
+        if(Pad.Panel==Layer.Game && Land?.Occupied is {} room && Hero.Alive && !Hero.InCombat(Time)){Speak(room);return;}
+        if(Pad.Panel==Layer.Game && Threshold() is {} home){WalkToDoor(home,false);return;}
         Inspecting=0;
         Open(Layer.Dialog);
     }
@@ -224,17 +262,22 @@ internal partial class Playfield
             {
                 GD.Print($"CLIENT_LEFT {login.Name} {network.Error}");
                 Unavailable(View==null?"Welt hat den Beitritt abgelehnt. Ist das Profil bereits im Spiel?":
+                    View.People.SavingSince>0?"Beim Sichern getrennt. Der letzte Fortschritt ist möglicherweise noch offen.":
                     "Verbindung unterbrochen. Beim Wiedereinstieg gilt der letzte gesicherte Stand.");
+                if(Options.Has("--lake-trip")){GD.PushError("RESERVOIR_CONNECTION");GetTree().Quit(1);}
             }
             ui.QueueRedraw();
             return;
         }
         bool fresh=network.Pump();
+        meter?.Section("antwort");
         bool first=View==null;
         if(fresh)
         {
             var next=network.Latest!;
             bool before=InMatch;
+            bool shore=!first && Lake.Below(Hero.At)!=Lake.Below(next.Me.At);
+            if(shore && Options.Has("--door-log"))GD.Print($"RESERVOIR_SHIFT {next.Sim.Now} {Clock} {(Lake.Below(next.Me.At)?"down":"up")}");
             playback.Receive(next);
             Sim=next.Sim;Hero=next.Me;
             if(Options.Has("--key-check") && Hero.LastAttempt is {Number:>0} action && action.Number!=lastKeyResult)
@@ -246,6 +289,7 @@ internal partial class Playfield
             }
             if(first)
             {
+                meter?.Load("willkommen");
                 ClearView();Connecting="";RetryAllowed=false;
                 LastLevel=next.You.Data.Level;
                 if(Options.Has("--siege"))
@@ -257,8 +301,9 @@ internal partial class Playfield
                 else if(Options.Has("--camp"))Open(Layer.War);
                 GD.Print($"CLIENT_READY {Hero.Name} · id {Hero.Id} · tick {Time}");
                 if(Options.Has("--key-check"))GD.Print($"KEY_START {Hero.At}");
+                if(Options.Has("--door-log"))GD.Print($"ESCORT {Hero.Kind} with={Sim.At(next.You.Helper)?.Kind.ToString()??"none"} slot={SlotName}");
             }
-            if(first || before!=InMatch)
+            if(first || before!=InMatch || shore)
             {
                 if(!first){Open(Layer.Game);Destination=null;chasing=false;feedback.Clear();ClearPulse();}
                 ui.Versus=next.You.Data.Versus;
@@ -280,6 +325,7 @@ internal partial class Playfield
         if(Options.Has("--pair-test"))cmd=WalkPair(cmd);
         if(Options.Has("--journey"))cmd=Tour(cmd);
         if(Options.Has("--trek"))cmd=OverThePass(cmd);
+        if(Options.Has("--lake-trip"))cmd=LakeTrip(cmd);
         if(Options.Has("--foundry-test"))cmd=ForgeTest(cmd);
         if(Options.Has("--choir-windows"))cmd=BothBanks(cmd);
         if(Options.Has("--party-test"))cmd=FourFriends(cmd);
@@ -312,9 +358,22 @@ internal partial class Playfield
         Outgoing=default;
         playback.Step(cmd,fresh);
         Land!.SetupArena(View.People.Arena?.Mode??WarMode.Peace);
+        meter?.Section("eingabe");
         Land.Visit(Hero.At,Time);
+        meter?.Section("landschaft");
         Land.Lesson(View.You.Trial,Time);
         Present(first);
+        if(first)
+        {
+            meter?.Load("bereit");
+            if(Options.Has("--door-log"))reportArrival=Engine.GetProcessFrames()+1;
+        }
+        else if(reportArrival>0 && Engine.GetProcessFrames()>=reportArrival)
+        {
+            GD.Print($"ARRIVED {Hero.Kind} @ {Time}");
+            reportArrival=0;
+        }
+        if(Options.Has("--key-check")){CheckDoorSight(first);LakeTrace();}
         if(Options.Has("--latency-check"))TimedFrame();
     }
 
@@ -337,7 +396,12 @@ internal partial class Playfield
         {
             case Button.Match:
                 Open(Pad.Panel is Layer.War or Layer.Results?Layer.Game:Layer.War);break;
-            case Button.Guide:Open(Pad.Panel==Layer.Guide?Layer.Game:Layer.Guide);break;
+            case Button.Guide:case Button.Pouch:
+                if(InMatch){Note("Im Gefecht ruht das Feldbuch.");break;}
+                bool bag=b==Button.Pouch;
+                if(Pad.Panel==Layer.Guide && bag==ui.BrowsingBag)Open(Layer.Game);
+                else {ui.BrowseBag(bag);Open(Layer.Guide);}
+                break;
             case Button.Social:if(InMatch){Note("Enter für den Teamchat");break;}ui.ResetPage();Open(Pad.Panel is Layer.Social or Layer.Guild?Layer.Game:Layer.Social);break;
             case Button.Map:Open(Pad.Panel==Layer.Map?Layer.Game:Layer.Map);break;
             case Button.Sit:case Button.Beckon:case Button.Point:case Button.Pose:

@@ -11,6 +11,7 @@ internal partial class Playfield
     int lastPlan=-1000,lastStepTone=-1000,heldAt,stoppedTicks;
     bool draggingGround,searching;
     Vector2? followingMark;
+    Bellhouse? entering;
 
     // A movement order on the jewel means walking to its landing.
     // Ctrl leaves the projected ground point alone. Aim and attack-move
@@ -36,6 +37,7 @@ internal partial class Playfield
     {
         reference=Hero.At;
         doors=(Sim.Ground as Province)?.Doors??Access.None;
+        waterLevel=(Sim.Ground as Province)?.LakePaths??LakeWay.Dry;
         lastPlan=Clock;
         stoppedTicks=0;
         return PathOrder.Plan(Sim.Ground,Hero,target);
@@ -50,8 +52,21 @@ internal partial class Playfield
         draggingGround=!chasing && !attackMove;
         chaseId=chasing?Focus:-1;
         V end=chasing?Sim.Actors[chaseId].At:groundAim;
-        followingMark=null;
-        if(draggingGround && HoverStone(out var stop))
+        followingMark=null;entering=null;Approaching=LakeKey.None;
+        if(draggingGround && HoverLake(out var key))
+        {
+            Approaching=key;walkInWater=View!.You.Data.Sound;
+            end=Lake.Point(key);followingMark=Pointer;
+            if(Options.Has("--key-check"))GD.Print($"MOUSE_WATER {key} {end}");
+        }
+        else if(draggingGround && HoverDoor(out var house,out bool leaving))
+        {
+            end=leaving?house.Apron:house.Landing(Sim,Hero);
+            if(!leaving && end==house.Hall)entering=house;
+            followingMark=Pointer;
+            if(Options.Has("--key-check"))GD.Print($"MOUSE_DOOR {house.Id} exit={leaving} landing={end} ray={groundAim}");
+        }
+        else if(draggingGround && HoverStone(out var stop))
         {
             end=Landscape.Approach(stop);
             followingMark=Pointer;
@@ -81,8 +96,20 @@ internal partial class Playfield
     }
     V Steering(V target)
     {
+        if(ArriveAtLakeHandle(target))return default;
+        // A faster guest can be inside by the time we finish the street.
+        if(entering is {} room)
+        {
+            if(chasing || room.Hall!=target)entering=null;
+            else if(room.Inside(Hero.At) && V.DistanceSquared(Hero.At,target)<.397f)
+            {
+                entering=null;
+                var end=room.Landing(Sim,Hero);
+                if(end!=target && PlanWalk(end))Destination=target=PathOrder.End;
+            }
+        }
         if(PathOrder.Steps.Count==0 || V.DistanceSquared(Hero.At,reference)>1.21f ||
-           (Sim.Ground as Province)?.Doors is Access open && doors!=open ||
+           Sim.Ground is Province map && (map.Doors!=doors || map.LakePaths!=waterLevel) ||
            chasing && (V.DistanceSquared(PathOrder.Requested,target)>.34f || Clock-lastPlan>=10) ||
            stoppedTicks==9)
         {
@@ -97,6 +124,11 @@ internal partial class Playfield
         reference=Hero.At;
         if(!chasing && V.DistanceSquared(Hero.At,PathOrder.End)<.018f)
         {
+            // The camera is allowed to anticipate the last step. Keep the
+            // destination until the world confirms arrival, so reconciliation
+            // can still resume the walk after a dropped or delayed update.
+            if(playback.Frame!=null && View==playback.Frame &&
+                V.DistanceSquared(playback.Authoritative,PathOrder.End)>.085f)return default;
             if(Options.Has("--key-check"))GD.Print($"MOUSE_ARRIVAL gap={V.Distance(Hero.At,PathOrder.End):0.000} at={Hero.At}");
             Destination=null;return default;
         }
@@ -112,6 +144,7 @@ internal partial class Playfield
             followingMark=null;
         }
         if(V.DistanceSquared(PathOrder.Requested,groundAim)<.012f)return;
+        Approaching=LakeKey.None;
         if(!PlanWalk(groundAim))return;
         Destination=ClickPoint=PathOrder.End;Shortened=PathOrder.Adjusted;
     }

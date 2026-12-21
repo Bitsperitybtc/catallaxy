@@ -27,6 +27,9 @@ internal sealed partial class Landscape
 
     void Canopies(V viewer,int time)
     {
+        if(Abs(viewer.X)>66 || Abs(viewer.Y)>69)return;
+        foreach(var (where,ink) in colours)
+            if(V.DistanceSquared(where,viewer)<44*44)ink.SetShaderParameter("breeze",world.Config.Reduced?0f:time/60f+3);
         if(world.Config.Reduced || Abs(viewer.X)>53 || Abs(viewer.Y)>32)return;
         float age=time/60f;
         for(int i=0;i<2;i++)cloth[i].SetShaderParameter("breeze",age+3*i);

@@ -43,7 +43,11 @@ internal sealed class Pixels(int w,int h)
         }
     }
 
-    internal ImageTexture Texture() => ImageTexture.CreateFromImage(Image.CreateFromData(w,h,false,Image.Format.Rgba8,rgba));
+    internal ImageTexture Texture()
+    {
+        using var img=Image.CreateFromData(w,h,false,Image.Format.Rgba8,rgba);
+        return ImageTexture.CreateFromImage(img);
+    }
 
     internal static Sprite3D Place(Node3D world,Texture2D texture,float unit,Vector3 foot)
     {

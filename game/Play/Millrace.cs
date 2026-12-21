@@ -13,7 +13,6 @@ internal sealed partial class Landscape
         var loading=new Joinery(House.Mill);
         loading.LampPost(Clearing.Ground(Dock),2.346f);
         millLamp.Position=Clearing.Ground(Dock)+P(-.29f,2.804f,-.062f);
-        world.AddChild(millLamp);
         millLamp.LookAt(P(-13,1.66f,-6.49f));
         loading.Aqueduct();
         for(int i=0;i<19;i++)

@@ -30,6 +30,16 @@ public record Species(int Life,float Radius,float Speed,float Notice,float Reach
             "Er ruht am Schlot. An seinen Zehen glüht Ruß.","Auf feuchtem Boden erlischt die Spur sofort. Den Lauf zum Wasser lenken."),
         [Kind.Founder]=new(1850,1.34f,0,15,15,2.27f,54,34,81,138,150,
             "Er hört auf den Klang des Gusses. Die Glocke zieht Ringe auf dem Boden.","In die Lücke laufen. Beide Ventile abwechselnd öffnen. Aus der Glut treten."),
+        [Kind.Bumble]=new(172,.495f,3.98f,4.36f,5.27f,.743f,64,62,54,76,15,
+            "Die Pollenbeutel werden schwer. Manchmal knickt dabei die Blüte um.","Der goldene Fächer zeigt den Windstoß. Seitlich vorbei und hinter sie laufen."),
+        [Kind.Boar]=new(357,.719f,4.86f,6.17f,6.87f,1.043f,78,56,64,117,32,
+            "Über den Borsten hält sich ein voller Obstkorb. In der Kurve fallen Äpfel.","Der Huf scharrt außen. Schneide die Kurve nach innen, bevor er losrennt."),
+        [Kind.Crab]=new(331,.652f,3.38f,5.81f,4.56f,.981f,62,56,47,114,31,
+            "Er sortiert Scherben nach Farben. Ein blaues Stück fehlt ihm selbst noch.","Stell dich zwischen die Scheren. Nach dem Schlag ist die Naht angreifbar."),
+        [Kind.Heron]=new(266,.519f,3.83f,6.09f,6.24f,1.206f,52,53,69,83,27,
+            "Auf einem Bein lockt er kleine Fische mit der Kehlleuchte an.","Verlasse den ersten Lichtring und bleib in Bewegung. Er sticht zweimal."),
+        [Kind.Iria]=new(1440,1.67f,0,16,16,2.52f,71,41,98,157,118,
+            "Die Glockenkarpfen tragen einen See aus blauen Scherben auf dem Rücken.","Der Furche ausweichen. Zum Rand und in die offene Scherbe. Dann seitlich an die Kiemen."),
         [Kind.Whale]=new(1,1,0,12,0,0,0,0,0,0,102,
             "Sein Schatten zieht über die Provinz. Über dem Grat singt er in drei Tönen.","Vom Bach zum Meer. Die Böen in den Senken abwarten, an den Steinen spielen."),
         [Kind.Willow]=new(1770,1.05f,3.45f,8.2f,8.86f,2.52f,68,59,47,181,99,
@@ -90,6 +100,7 @@ public sealed partial class Realm
         PlaceBeast(Kind.Ram,Province.OnRoad(1055,2.76f));
         PlaceBeast(Kind.Cairn,Province.OnRoad(1126,-.61f),true);
         PlaceBeast(Kind.Moss,Windshift.Den,true);
+        foreach(var den in Bellvale.Dens)PlaceBeast(den.Animal,den.At,den.Grazing).Patrol=den.Roam;
     }
 
     RecordBook Page(Player p,Kind kind)
@@ -116,8 +127,8 @@ public sealed partial class Realm
         {
             if(npc.Hidden)continue;
             var assist=helpers[npc.Id];
-            if(npc.Action.Start==Time && npc.Action.Slot!=Slot.None)
-                threatened[npc.Id]=(npc.Action.Target,npc.Action.Impact+(Battle.Vines(npc)?87:npc.Kind==Kind.Moth?85:npc.Kind==Kind.Matriarch?83:0));
+            if(npc.Action.Start==Time && npc.Action.Slot!=Slot.None && !ValeHunts.Echo(npc))
+                threatened[npc.Id]=(npc.Action.Target,npc.Action.Impact+(ValeHunts.After(npc)));
             if(threatened.TryGetValue(npc.Id,out var hazard) && (hazard.Due<=Time || !npc.Alive))
             {
                 threatened.Remove(npc.Id);
@@ -146,6 +157,7 @@ public sealed partial class Realm
                         page.Seen=1;page.Kills++;
                         int xp=Species.Get(npc.Kind).XP;
                         p.Say(Time,$"{npc.Name}   ·   +{xp} EP   ·   {page.Kills} im Bestiarium");
+                        Gather(p,npc);
                         Advance(p,xp);
                         TrialKill(p,npc,assist);
                         Change("beast",p.Data.Id);

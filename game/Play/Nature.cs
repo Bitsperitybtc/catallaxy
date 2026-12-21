@@ -24,7 +24,8 @@ internal partial class Playfield
         o.Next(!Options.Has("--stand"));
         Land!.Visit(Hero.At,Time);
         Present(false);
-        if(Clock is 8 or 54 or 82 or 135 or 170 or 189 or 199 or 209 or 218 or 241 or 295 or 362 or 410 or 500 or 644)
+        if(ValeHunts.Local(o.Subject.Kind) && Clock is 214 or 222 or 225 or 229 or 232 or 235 or 238 or 253 or 269 ||
+           Clock is 8 or 54 or 82 or 135 or 170 or 189 or 199 or 209 or 218 or 241 or 295 or 362 or 410 or 500 or 644)
             Snap(o.Subject.Kind.ToString()+(Options.Has("--macro")?"-near":"")+"-"+Clock);
         if(Clock>=Options.Number("--length",o.Limit))
         {
@@ -40,6 +41,7 @@ internal partial class Overlay
     {
         var a=u.Action;
         if(Battle.Vines(u) || u.Kind==Kind.Moth || u.Kind==Kind.Founder && a.Slot==Slot.R)return;
+        if(ValeHunts.Local(u.Kind)){ValeTell(u,s,phase,tint,fill);return;}
         if(u.Kind==Kind.Newt)
         {
             Lane(a.Origin,a.Goal,s.Area,tint,fill,phase);

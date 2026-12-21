@@ -5,7 +5,7 @@ using static System.MathF;
 using V=System.Numerics.Vector2;
 
 namespace Catallaxy.World;
-public enum Region:byte { Town,Meadow,Pines,Ridge,Foundry,Keep }
+public enum Region:byte { Town,Meadow,Pines,Ridge,Foundry,Keep,Lake }
 public readonly record struct Landmark(Stone Id,string Name,V At,Region Region);
 public readonly record struct SpanSite(V Left,V Right,string Name);
 public readonly record struct Barrier(V Center,V Half)
@@ -18,10 +18,16 @@ public readonly record struct Barrier(V Center,V Half)
 public sealed partial class Province : IGround
 {
     public const float End=1178;
+    public readonly LandAtlas Surface;
+    public Province():this(Atlas){}
+    public Province(LandAtlas surface)=>Surface=surface;
     public WarMode Arena;
     public Access Doors;
+    public LakeWay LakePaths;
     public bool CanStand(V p)
     {
+        if(Lake.Below(p))return Lake.FloorAt(p,LakePaths);
+        if(Lake.Surface(p))return Surface.Open(p);
         if(p.Y<300 || p.Y>462)return Open(p);
         float x=Abs(p.X),z=Abs(p.Y-War.Center.Y);
         return Arena switch {
@@ -55,11 +61,7 @@ public sealed partial class Province : IGround
         new(new(124,-20),new(134,-20),"Schreinpfad"),
         new(OnRoad(798,12),OnRoad(810,12),"Schieferbruch")
     ];
-    public static readonly Barrier[] Homes=[
-        new(new(-14,-9),new(4.5f,3.8f)),new(new(7.5f,-10.7f),new(4.2f,3.35f)),
-        new(new(19,12.95f),new(4.3f,3.6f)),new(new(-17.5f,11.8f),new(4.3f,3)),
-        new(new(78,-10.1f),new(3.35f,2.7f))
-    ];
+    public static Barrier[] Homes=>Bellhouse.Footprints;
     public static readonly V Mill=new(-10,-5);
     public static readonly V Gate=new(12,-5.7f);
     public static readonly V Willow=new(154,-6);
@@ -67,36 +69,34 @@ public sealed partial class Province : IGround
     public static readonly V Sluice=OnRoad(484,9);
     public static readonly V[] Posts=[new(49,-4),new(66,6),new(96,-3),new(148,-9)];
 
+    public static string Name(V at)=>Lake.Below(at)?Lake.Name(Lake.RoomAt(at)):at.Y<120 && at.X<Bellvale.Join?Bellvale.Name(Bellvale.Part(at)):Name(Zone(at));
     public static string Name(Region region)=>region switch {
         Region.Town=>"Brückenhain",Region.Meadow=>"Farnlichtung",Region.Pines=>"Flüsterforst",
-        Region.Ridge=>"Schiefergrat",Region.Foundry=>"Versunkene Gießerei",_=>"Grauwacht"
+        Region.Ridge=>"Schiefergrat",Region.Foundry=>"Versunkene Gießerei",Region.Lake=>"Der hängende See",_=>"Grauwacht"
     };
     public static Landmark Place(Stone stone)=>Places[(int)stone];
-    public static Region Zone(V at)=>at.Y>300?Region.Keep:at.Y>120?Region.Foundry:at.X switch {
-        <35=>Region.Town,<200=>Region.Meadow,<553=>Region.Pines,_=>Region.Ridge
+    public static Region Zone(V at)=>Lake.Below(at)?Region.Lake:at.Y>300?Region.Keep:at.Y>120?Region.Foundry:at.X switch {
+        <35 when Bellvale.Part(at)==Ward.City=>Region.Town,<200=>Region.Meadow,<553=>Region.Pines,_=>Region.Ridge
     };
-    public static float River(float y)=>-7.4f+Sin(y*.26f)*.74f;
-    public static bool Water(V p)=>p.Y<120 &&
-        ((Abs(p.X-River(p.Y))<1.53f && Abs(p.Y)>1.77f && Abs(p.Y-10)>1.34f) ||
-        (Abs(p.X-36)<1.9f && Abs(p.Y-Trail(36))>1.82f));
-    public static bool Chasm(V p)=>p.Y<120 &&
-        (Abs(p.X-129)<3.05f && Abs(p.Y-Trail(129))>2.42f ||
+    public static float River(float y)=>Abs(y)<=29?-7.4f+Sin(y*.26f)*.74f:Bellvale.Bank(y).X;
+    public static bool Water(V p)=>Lake.Surface(p) && Bellvale.Flooded(p);
+    public static bool Chasm(V p)=>Lake.Surface(p) &&
+        (Abs(p.X-129)<3.05f && !Bellvale.OnBridge(p) ||
          Abs(p.X-804)<4.25f && Abs(p.Y-Trail(804))>2.5f);
     public static float Margin(float x)=>x<172?31:23+5*Sin(x*.027f);
 
     public static bool Open(V p)
     {
         if(!float.IsFinite(p.X) || !float.IsFinite(p.Y))return false;
+        if(Lake.Below(p))return Lake.FloorAt(p,LakeWay.All);
         if(p.Y>462)return Citadel.Floor(p-Citadel.Peace,Access.All);
         if(p.Y>300)return Abs(p.X)<=92 && Abs(p.Y-360)<=48;
         if(p.Y>120)return Foundry.Floor(p);
-        if(p.X< -27 || p.X>End || Abs(p.Y-Trail(p.X))>Margin(p.X) || Water(p) || Chasm(p) || Rock(p))return false;
-        if(p.X<90)foreach(var building in Homes)if(building.Contains(p))return false;
-        return true;
+        return Atlas.Open(p);
     }
     public static bool Refuge(V p)
     {
-        if(Zone(p)==Region.Town || p.Y>462 && V.DistanceSquared(p,Citadel.Door+Citadel.Peace)<36)return true;
+        if(Zone(p)==Region.Town || Bellhouse.HouseAt(p)!=null || p.Y>462 && V.DistanceSquared(p,Citadel.Door+Citadel.Peace)<36)return true;
         if(p.Y>120)return false;
         foreach(var place in Places)
             if(V.DistanceSquared(p,place.At)<=6*6)return true;
@@ -143,6 +143,7 @@ public sealed partial class Province : IGround
     {
         if(Abs(from.Y-to.Y)>114)return false;
         if(!Chart.SamePage(from,to))return false;
+        if(Lake.Below(from))return Lake.Sight(from,to,LakePaths);
         if(from.Y>462)return Citadel.Clear(from-Citadel.Peace,to-Citadel.Peace,Access.All);
         if(from.Y>300 && Arena==WarMode.Siege)return Citadel.Clear(from-War.Center,to-War.Center,Doors);
         if(from.Y>120)return true;
@@ -152,20 +153,18 @@ public sealed partial class Province : IGround
                 if(rock.X>=Min(from.X,to.X)-1.2f && rock.X<=Max(from.X,to.X)+1.2f &&
                     Battle.LineDistance(rock,from,to)<1.17f)return false;
         }
+        if(Bellvale.Occluded(from,to))return false;
         if(Min(from.X,to.X)>88)return true;
-        foreach(var h in Homes)
+        if(Min(from.X,to.X)<33 && Max(from.X,to.X)>-34 &&
+           Max(from.Y,to.Y)>-31 && Min(from.Y,to.Y)<30)
         {
-            if(Max(from.X,to.X)<h.Center.X-h.Half.X || Min(from.X,to.X)>h.Center.X+h.Half.X ||
-               Max(from.Y,to.Y)<h.Center.Y-h.Half.Y || Min(from.Y,to.Y)>h.Center.Y+h.Half.Y)continue;
-            int samples=(int)Min(120,1+V.Distance(from,to)*2);
-            for(int i=0;i<=samples;i++)
-                if(h.Contains(V.Lerp(from,to,i/(float)samples)))return false;
+            int steps=(int)Ceiling(Min(300,V.Distance(from,to))/.27f);
+            for(int i=1;i<steps;i++)if(Bellvale.Rampart(V.Lerp(from,to,i/(float)steps)))return false;
         }
+        foreach(var home in Bellhouse.All)if(home.Cuts(from,to))return false;
         return true;
     }
-    public bool Hook(V at,out V anchor)
-    {
-        foreach(var p in Posts)if(V.DistanceSquared(at,p)<.64f){anchor=p;return true;}
-        anchor=default;return false;
-    }
+    public const float PostRangeSquared=.64f;
+    public bool Hook(V at,out V anchor)=>Hook(at,at,out anchor);
+    public bool Hook(V from,V to,out V anchor)=>Reach.FirstPost(Posts,PostRangeSquared,from,to,out anchor);
 }

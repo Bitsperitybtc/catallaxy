@@ -72,6 +72,7 @@ internal sealed partial class SpellArt
         Steel(game);
         Meridian(game);
         Cantata(game);
+        Understory(game);
         ink.End();
         skyglass.VisibleInstanceCount=panels;
         FloorMarks(game);Cinders(game);Splinters(game);

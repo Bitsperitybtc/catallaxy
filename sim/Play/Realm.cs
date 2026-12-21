@@ -9,7 +9,7 @@ namespace Catallaxy.World;
 public enum Verb:byte
 {
     None,Service,Inspect,Accept,Decline,DropEffect,Build,Respawn,Pin,Invite,Leave,Emote,Learn,
-    JoinBridge,ExitMatch,Use,Chat,Ping,CreateGuild,JoinGuild,Duel,Partner,JoinSiege,Helper,Voices,QuitGuild,Transfer,Signal,SetStyle,Visit,Title,Operate,Resonate,SiegePractice,SiegeUse,Reinforce
+    JoinBridge,ExitMatch,Use,Chat,Ping,CreateGuild,JoinGuild,Duel,Partner,JoinSiege,Helper,Voices,QuitGuild,Transfer,Signal,SetStyle,Visit,Title,Operate,Resonate,SiegePractice,SiegeUse,Reinforce,Listen,Wear,Dive
 }
 public readonly record struct Request(Verb Verb,long Id=0,int Index=0,V Aim=default,
     Loadout Build=default,string Text="");
@@ -79,6 +79,7 @@ public sealed class Player
     public int Part=-1,Beat,Resume,VoiceNext;
     public int SocialNext,PingNext;
     public readonly List<Post> Posts=[];
+    public readonly List<Pickup> Pickups=[];
     public readonly List<Marker> Markers=[];
     public int Ack,LastPacket,NextUse;
     public Request Request;
@@ -117,7 +118,7 @@ public sealed class Player
 public sealed partial class Realm
 {
     readonly Archive archive;
-    public readonly Province Terrain=new();
+    public readonly Province Terrain;
     public readonly History Data;
     public readonly Battle Sim;
     public readonly Dictionary<int,Player> Players=[];
@@ -129,12 +130,16 @@ public sealed partial class Realm
     public bool Dirty {get;private set;}
     public long Saves {get;private set;}
     internal Action? BeforeCommit {get;set;}
-    readonly bool backgroundPositions;
-    public Realm(Archive archive,bool backgroundPositions=false)
+    readonly bool backgroundPositions,backgroundTravel;
+    public int SavingSince {get;private set;}
+    public Realm(Archive archive,bool backgroundPositions=false,bool backgroundTravel=false,LandAtlas? surface=null)
     {
-        this.backgroundPositions=backgroundPositions;
+        Terrain=new Province(surface??Province.Atlas);
+        this.backgroundTravel=backgroundTravel;
+        this.backgroundPositions=backgroundPositions || backgroundTravel;
         this.archive=archive;
         Data=archive.Read();
+        Terrain.LakePaths=Data.Water?.Paths(Data.Tick)??LakeWay.Dry;
         Sim=new Battle(Terrain,Data.Tick){Adventure=true};
         Sim.Trace=OutcomeHint;Sim.Damaged=Hurt;Sim.Burned=FurnaceBurn;ResumeWar();
     }
@@ -150,11 +155,12 @@ public sealed partial class Realm
         if(tickets.TryGetValue(key,out var known))
         {
             if(known.Online)throw new InvalidOperationException("Profil bereits verbunden");
+            if(Lake.Below(known.Body.At) && known.Data.Sound!=Data.Water?.Id)CheckShore(known.Data,known.Body);
             known.Online=true;
             known.Body.Hidden=false;
             known.Body.Queue=null;known.Body.Input=default;
             known.Ack=0;known.LastPacket=Time;known.JoinedAt=Time;
-            known.Preview=0;known.Casting=null;known.Request=default;
+            known.Pickups.Clear();known.Preview=0;known.Casting=null;known.Request=default;
             if(!known.Bot)Connected++;if(GuideSolo && !known.Bot && !known.InBattle)Recruit(known);known.Say(Time,"Willkommen zurück");
             return known;
         }
@@ -166,7 +172,7 @@ public sealed partial class Realm
                 clean=clean[..Math.Min(clean.Length,12)]+" "+Data.NextId;
             data=new(){Id=Data.Id(),Name=clean,Kind=kind,Health=Catalog.Get(kind).Health,
                 Position=new(-3+(Players.Count%5)*2.5f,1.3f+2.35f*(Players.Count/5%4))};
-            if(!Province.Open(data.Position))data.Position=V.Zero;
+            if(!Terrain.CanStand(data.Position))data.Position=V.Zero;
             if(!bot){Data.Heroes.Add(key,data);Change("arrival",data.Id);}
         }
         var body=Sim.Spawn(data.Kind,1,data.Position,data.Build);
@@ -174,11 +180,13 @@ public sealed partial class Realm
         body.Hp=Math.Clamp(data.Health,0,body.MaxHp);
         body.Contact=data.Contact;
         Array.Copy(data.Timers,body.Timers,9);
-        if(!Province.Open(body.At))body.At=Province.Place(data.Home).At;
+        CheckShore(data,body);
+        if(!(Lake.Surface(body.At)?Terrain.Surface.Open(body.At):Province.Open(body.At)))body.At=Province.Place(data.Home).At;
         var player=new Player(data,body){JoinedAt=Time,LastPacket=Time,Bot=bot};
         Players.Add(body.Id,player);tickets.Add(key,player);if(!bot)Connected++;
         if(!bot && GuideSolo)Recruit(player);
-        player.Say(Time,player.Data.Experience==0?"Brückenhain   ·   Folge den nassen Pfoten nach Osten":"Willkommen zurück");
+        player.Say(Time,data.Experience==0 && Province.Zone(body.At)==Region.Town && data.Memories.Count==0?
+            "Brückenhain   ·   Vier Tore führen ins Umland":"Willkommen zurück   ·   "+Province.Name(body.At));
         return player;
     }
     public void Leave(Player player)
@@ -209,7 +217,11 @@ public sealed partial class Realm
 
     public void Step()
     {
-        if(backgroundPositions)archive.Poll();
+        if(backgroundPositions)
+        {
+            archive.Poll();
+            if(!archive.Writing)SavingSince=0;
+        }
         BeforeWar();
         while(helpersWanted.TryDequeue(out int leader))Recruit(Players[leader]);
         foreach(var p in Players.Values)if(p.Online && p.Leader>=0)Follow(p);
@@ -219,6 +231,7 @@ public sealed partial class Realm
         Data.Tick=Time;
         Wildlife();
         AdvanceFurnace();
+        AdvanceLake();
         AdvanceWar();
         VillageStep();
         Geography();SkyStep();
@@ -236,10 +249,21 @@ public sealed partial class Realm
         }
         // In a battle the saved overworld characters are frozen at entry.
         // Do not fsync the same party every four seconds just to advance a
-        // clock in a non-resumable match. All events still commit this step.
+        // clock in a non-resumable match. Match results stay synchronous.
         bool checkpoint=Time%240==0 && Connected!=0 && (Match==null || Data.Song!=null ||
             Players.Values.Any(p=>p.Online && !p.Bot && !p.InBattle));
-        if(Dirty)Save();
+        if(Dirty)
+        {
+            if(backgroundTravel && Match==null && Connected>0 && changes.TrueForAll(JourneyChange))
+            {
+                CollectPositions();
+                archive.Travel(Data,changes,BeforeCommit);
+                changes.Clear();Dirty=false;Saves++;
+                if(!archive.Writing)SavingSince=0;
+                else if(SavingSince==0)SavingSince=Time;
+            }
+            else Save();
+        }
         else if(checkpoint)
         {
             if(!backgroundPositions)Save();
@@ -251,6 +275,12 @@ public sealed partial class Realm
         }
     }
 
+    // Only exploration and its personal rewards may be shown as pending.
+    // New types, joins, party transfers and match results commit before reply.
+    static bool JourneyChange(Journal e)=>e.Category is
+        "observation" or "discovery" or "memory" or "wind" or "beast" or "wear" or "wisp" or
+        "lake-in" or "lake-out" or "sluice" or "dry-step" or "fold" or "garden" or
+        "lily" or "china" or "second-bell";
     void Change(string category,long actor,long id=0)
     {
         changes.Add(new(id==0?Data.Id():id,category,actor,Time));Dirty=true;
@@ -274,11 +304,12 @@ public sealed partial class Realm
     {
         CollectPositions();
         archive.Save(Data,changes,BeforeCommit);
-        changes.Clear();Dirty=false;Saves++;
+        SavingSince=0;changes.Clear();Dirty=false;Saves++;
     }
     void Before(Player p)
     {
         var u=p.Body;
+        while(p.Pickups.Count>0 && Time-p.Pickups[0].Tick>300)p.Pickups.RemoveAt(0);
         u.NoticeScale=u.TravelBoost=1;
         u.Stride=Province.Footing(u.At);
         if(Whale!=null)MountainInput(p);
@@ -322,6 +353,7 @@ public sealed partial class Realm
         if(p.Wind!=0)WindStep(p);
         TravelAids(p,aids);
         QuietWalk(p,aids);
+        if(aids)WalkWith(p,Time);
     }
 
     void After(Player p)
@@ -354,7 +386,7 @@ public sealed partial class Realm
             else if(Time>=p.Complete)CreateOffer(p);
         }
         if(!u.InCombat(Time) && Time%30==0 && u.Hp<u.MaxHp)
-            u.Hp=Math.Min(u.MaxHp,u.Hp+Recovery(u,Resting(p)));
+            u.Hp=Math.Min(u.MaxHp,u.Hp+Recovery(u,Resting(p),p.Data.Bag.Worn==Trinket.Cap && AidsAllowed(p)));
         FindSecrets(p);ListenToSky(p);
         foreach(var stone in Province.Places)
         {
@@ -416,6 +448,8 @@ public sealed partial class Realm
             else if(r.Verb==Verb.SiegeUse && war.Launched)fort.Begin(p,Time,r.Index);
             return;
         }
+        if(r.Verb==Verb.Dive){UseLake(p,r);return;}
+        if(r.Verb==Verb.Respawn && Lake.Below(u.At)){LakeReturn(p);return;}
         if(r.Verb==Verb.Resonate){RingStone(p,r);return;}
         if(r.Verb==Verb.Operate){HandleFurnace(p,r);return;}
         if(r.Verb==Verb.Respawn && InFurnace(p)){FurnaceRespawn(p);return;}
@@ -454,6 +488,8 @@ public sealed partial class Realm
             case Verb.JoinBridge:Enroll(p,WarMode.Bridge,r.Index,r.Build);break;
             case Verb.Duel:Enroll(p,WarMode.Duel,r.Index,r.Build);break;
             case Verb.Service:BeginService(p,r);break;
+            case Verb.Listen:VisitHost(p,r);break;
+            case Verb.Wear:Wear(p,r);break;
             case Verb.Inspect:Inspect(p,r.Id);break;
             case Verb.Accept:Accept(p,r);break;
             case Verb.Decline:p.Preview=0;p.PartyInvite=-1;p.Say(Time,"Abgelehnt");break;
@@ -476,8 +512,13 @@ public sealed partial class Realm
             case Verb.Leave:RemoveFromGroup(p);break;
             case Verb.Partner:u.Partner=!u.Partner;p.Say(Time,u.Partner?"Platztausch erlaubt":"Platztausch gesperrt");break;
             case Verb.Pin:
-                if(Chart.SamePage(u.At,r.Aim) && Province.Open(r.Aim))
+                if(Chart.SamePage(u.At,r.Aim) && (r.Index==-1 || Terrain.CanStand(r.Aim)))
                 {
+                    if(r.Index==-1)
+                    {
+                        if(p.Data.Pins.Remove(r.Aim)){Dirty=true;p.Say(Time,"Markierung entfernt");}
+                        break;
+                    }
                     if(p.Data.Pins.Count==10)p.Data.Pins.RemoveAt(0);
                     p.Data.Pins.Add(r.Aim);p.Say(Time,"Karte markiert");Dirty=true;
                 }

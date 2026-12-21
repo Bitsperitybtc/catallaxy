@@ -247,6 +247,9 @@ def build(name):
         maker=globals()[name.lower()]
     joints()
     maker()
+    return bind(name)
+
+def bind(name):
     mat=m.make_atlas();mat.name=name+' • Glaze'
     data=bpy.data.armatures.new(name)
     rig=bpy.data.objects.new(name,data)

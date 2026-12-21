@@ -1,6 +1,10 @@
 # Auftrag für den Persistent Mode
 
-## Ziel
+## Änderung vom 21. Dezember
+
+Der neue Auftrag hat Vorrang. Zuerst entsteht die [erste Region](../region/GLOCKENAUEN.md). Der Abschluss von M9, die erneute Balance und der Einzelentwurf der Klassen ruhen. Persönliche Beute gehört jetzt zum Spiel. Markt, Geld, Handel und Herstellung bleiben zurückgestellt. Am 21. Dezember wurde der Stand `2d091b2` einmal auf ausdrücklichen Wunsch übertragen. Alle weiteren Arbeiten bleiben lokal.
+
+## Bisheriges Ziel
 
 Arbeite im lokalen Klon `~/catallaxy` an **Catallaxy – The World We Made**. Entwickle den in [PLAN.md](PLAN.md) beschriebenen lokalen Spieltest-Build bis einschließlich M9. Lies [STEUERUNG.md](STEUERUNG.md), [KLASSEN.md](KLASSEN.md) und [WELT.md](WELT.md) für die spielerische Abnahme. Führe [STATUS.md](STATUS.md) als Arbeitsprotokoll. [POST-MVP.md](POST-MVP.md) ist ausschließlich ein Ideenarchiv und vom Auftrag ausgeschlossen. Übernimm Programmierung, Originalgrafiken, Blender-Modelle, Animationen, Audio, Tests und Dokumentation selbst. Ein Plan, ein Mockup oder ein erfolgreicher Build allein erfüllt das Ziel nicht.
 

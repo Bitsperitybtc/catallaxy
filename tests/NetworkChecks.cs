@@ -32,6 +32,22 @@ internal static partial class Checks
         var again=Wire.Read(packet);again.Me.At=new(1,1);
         visual.Receive(again);
         Test(V.Distance(visual.Frame.Me.At,new(1,1))<.2f,"correct after jump");
+        var walk=new Playback();
+        var delayed=Wire.Read(packet);
+        var here=delayed.Me.At;
+        walk.Receive(delayed);
+        int sequence=delayed.You.Ack;
+        var goal=here+V.UnitY*6;
+        for(int i=1;i<=75;i++)
+            walk.Step(new(V.UnitY,goal,Number:sequence+i),i==1);
+        Test(V.Distance(here,delayed.Me.At) is >.3f and <1.2f,"prediction stops short of speculative arrival");
+        var restore=Wire.Read(packet);
+        walk.Receive(restore);
+        Test(V.Distance(restore.Me.At,here)<1.2f,"reconciliation cannot replay a long gap");
+        var shore=Wire.Read(packet);
+        shore.Me.At=Lake.Landing;
+        walk.Receive(shore);
+        Test(shore.Me.At==Lake.Landing,"old steps cannot transfer between shores");
         Console.WriteLine($"OK  protocol v{Wire.Version}, {packet.Length} bytes, independent private and shared state");
     }
 
@@ -101,6 +117,7 @@ internal static partial class Checks
     {
         LeaveArena();
         MovingWhileWriting();
+        SendWhileWriting();
         using var db=new Archive(":memory:");
         var realm=new Realm(db);
         using var host=new Host(realm,0);

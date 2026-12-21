@@ -36,6 +36,11 @@ internal sealed partial class Critter
         {
             case Kind.Lynx:Lynx();break;
             case Kind.Turret:Watchman();break;
+            case Kind.Heron:ReedFisher();break;
+            case Kind.Iria:miniature=new Bellcarp(hips);break;
+            case Kind.Crab:Teapot();break;
+            case Kind.Boar:FruitBoar();break;
+            case Kind.Bumble:Bumblebee();break;
             case Kind.Otter:RiverAnimal();break;
             case Kind.Root:Stump();break;
             case Kind.Willow:Sovereign();break;
@@ -179,9 +184,9 @@ internal sealed partial class Critter
     internal float Fold{get;private set;}
     static float Rise(float start,float end,float x)=>Mathf.SmoothStep(start,end,x);
     static float Pulse(float a,float b,float c,float t)=>Rise(a,b,t)*(1-Rise(b,c,t));
-    public void Pose(Unit u,int t,float height,bool reset,bool fieldNote=false)
+    public void Pose(Unit u,int t,float height,bool reset,bool fieldNote=false,float travelled=-1)
     {
-        float d=V.Distance(old,u.At);
+        float d=travelled>=0?travelled:V.Distance(old,u.At);
         if(!reset)gait+=Min(d,.25f)*6.32f;
         old=u.At;
         float dir=Atan2(u.Face.X,u.Face.Y);
@@ -204,12 +209,17 @@ internal sealed partial class Critter
         if(animal is Kind.Root or Kind.Willow)TreePose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal is Kind.Stag or Kind.Ram or Kind.Matriarch)HerdPose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Whale)Breach(time);
+        if(animal==Kind.Iria)ShowCarp(t);
         if(animal==Kind.Founder)SmithPose(u,time,cast,hit,hurt,fall);
         if(animal==Kind.Newt)NewtPose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Cairn)GatePose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Moth)MothPose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Lynx)LynxPose(u,time,run,cast,hit,hurt,fall);
         if(animal==Kind.Turret)WatchPose(u,t,cast,hit,hurt,fall);
+        if(animal==Kind.Heron)FisherPose(u,time,run,alert,cast,hit,hurt,fall);
+        if(animal==Kind.Crab)TeapotPose(u,time,run,alert,cast,hit,hurt,fall);
+        if(animal==Kind.Boar)BoarPose(u,t,time,run,alert,cast,hit,hurt,fall);
+        if(animal==Kind.Bumble)BumblePose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Otter)RiverPose(u,time,run,alert,cast,hit,hurt,fall);
         if(animal==Kind.Moss)
         {

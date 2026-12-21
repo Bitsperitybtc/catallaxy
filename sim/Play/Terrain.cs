@@ -20,7 +20,7 @@ public sealed partial class Province
     public const int Season=60*240;
     public static Weather Sky(int tick,Region area)
     {
-        if(area==Region.Foundry || area==Region.Keep)return Weather.Clear;
+        if(area is Region.Foundry or Region.Keep or Region.Lake)return Weather.Clear;
         int phase=(tick+(area==Region.Ridge?570:area==Region.Pines?246:0))%Season;
         return phase switch {<5100=>Weather.Clear,<7800=>Weather.Showers,<11520=>Weather.Fog,_=>Weather.Stars};
     }
@@ -48,7 +48,7 @@ public sealed partial class Province
     public static bool Ford(V at)=>at.Y<120 && Abs(at.X-Ravine(at.Y))<3.86f;
     public static bool Talus(V at)=>at.Y<120 && at.X is >662 and <741 && Abs(at.Y-Trail(at.X))<7.7f+1.6f*Sin(at.X*.47f);
     public static bool Rough(V at)=>Ford(at) || Talus(at);
-    public static bool Pathway(V at)=>at.Y<120 && Abs(at.Y-Trail(at.X))<2.58f;
+    public static bool Pathway(V at)=>Lake.Surface(at) && Abs(at.Y-Trail(at.X))<2.58f;
     public static float Footing(V p)=>Rough(p)?.618f:1;
     public static float NorthernDrop(float x)=>Trail(x)-Margin(x);
     public static bool Overlook(V p)=>p.X>560 && p.Y<NorthernDrop(p.X)+9;

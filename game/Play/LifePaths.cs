@@ -14,13 +14,14 @@ internal partial class Overlay
         return ImageTexture.CreateFromImage(img);
     });
 
-    // Decode the two atlases, build mip levels and upload them once during
+    // Decode the art sheets, build mip levels and upload them once during
     // startup. They are shared with the HUD and survive character changes.
     // Never block a live world step on the first opening of the talent book.
     internal static void PreparePages()
     {
         _=paintings.Value;
         _=illuminated.Value;
+        _=plate.Value;
     }
 
     void Chapter(Rect2 r,int branch,float brightness=1)

@@ -19,6 +19,11 @@ public sealed partial class Realm
     void FindSecrets(Player p)
     {
         if(p.Bot || p.InBattle || !p.Body.Alive)return;
+        if(Bellwalk.Nearby(p.Body.At,3.8f) is {} note && p.Data.Memories.Add(note.Memory))
+        {
+            p.Say(Time,note.Title+"   ·   Entdeckung auf der Karte",206);
+            Change("memory",p.Data.Id);
+        }
         foreach(var site in Province.Sites)
         {
             if(!site.Hidden || !site.Close(p.Body.At) || V.DistanceSquared(site.At,p.Body.At)>6.25f)continue;

@@ -8,7 +8,6 @@ namespace Catallaxy.Play;
 
 internal sealed partial class Landscape
 {
-    static readonly int[] cottageYaw=[8,-14,-21,23,-23];
     // Modest one-channel ambient shade under permanent objects. No decals
     // above skills, bridges or feet. The sun casts the movable shadows.
     static ImageTexture ContactMap()
@@ -36,9 +35,9 @@ internal sealed partial class Landscape
         for(int i=0;i<Province.Homes.Length;i++)
         {
             V center=Province.Homes[i].Center;
-            float z=i==4?1.22f:1.55f;
-            Shade(center,4.14f*z,3.54f*z,2.77f,.87f,cottageYaw[i]);
-            Shade(center,4.31f*z,3.61f*z,.94f,.84f,cottageYaw[i]);
+            float z=Bellhouse.All[i].Scale;
+            Shade(center,4.14f*z,3.54f*z,2.77f,.87f,Bellhouse.All[i].Yaw);
+            Shade(center,4.31f*z,3.61f*z,.94f,.84f,Bellhouse.All[i].Yaw);
         }
         foreach(var p in new V[]{Orchard,Posies})
         {

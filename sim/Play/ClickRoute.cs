@@ -25,10 +25,33 @@ public sealed class ClickRoute
     public IReadOnlyList<V> Steps=>line;
     public int Index=>index;
     public void Clear(){line.Clear();index=0;}
+    // Keep an extra fraction of one step on bends. A click itself can
+    // still land anywhere legal, including right beside a wall or rail.
+    static bool Tight(Province map,V p,float pad)
+    {
+        if(Lake.Below(p))return Lake.Clearance(p,map.LakePaths)<pad;
+        if(Bellhouse.Obstructed(p,pad))return true;
+        if(p is {X:> -34 and <33,Y:> -31 and <30} && Abs(Bellvale.WallDistance(p))<1.78f)
+        {
+            foreach(var tower in Bellvale.Towers)
+                if(V.DistanceSquared(tower.Center,p)<(tower.Radius+pad)*(tower.Radius+pad))return true;
+        }
+        if(p.X is < -4 and > -11 or >33 and <39 && Abs(p.Y)<28)
+        {
+            if(Bellvale.StreamEdge(p)>pad+.015f)return false;
+            return !Bellvale.OnBridge(new(p.X,p.Y-pad)) || !Bellvale.OnBridge(new(p.X,p.Y+pad));
+        }
+        return false;
+    }
     static bool Straight(Province map,Unit u,V start,V end)
     {
+        bool near=Lake.Below(start) || Min(start.X,end.X)<85 && Max(start.X,end.X)>-34 && Min(start.Y,end.Y)<31 && Max(start.Y,end.Y)>-31;
         int count=Math.Max(1,(int)Ceiling(V.Distance(start,end)*9));
-        for(int i=1;i<=count;i++)if(!map.CanLand(u,V.Lerp(start,end,i/(float)count)))return false;
+        for(int i=1;i<=count;i++)
+        {
+            var point=V.Lerp(start,end,i/(float)count);
+            if(!map.CanLand(u,point) || near && i<count && Tight(map,point,Min(.065f,Min(i,count-i)*.032f)))return false;
+        }
         return true;
     }
 
@@ -72,7 +95,10 @@ public sealed class ClickRoute
         {
             ref var n=ref grid[id];
             if(n.Stamp!=generation)
-                n=new(){Stamp=generation,Pass=map.CanLand(u,At(id)),Cost=float.PositiveInfinity};
+            {
+                var point=At(id);
+                n=new(){Stamp=generation,Pass=map.CanLand(u,point) && !Tight(map,point,.103f),Cost=float.PositiveInfinity};
+            }
             return n.Pass;
         }
         int nearest=Center;
@@ -83,7 +109,8 @@ public sealed class ClickRoute
         // map as walking; line of sight alone would route through the water.
         bool closed=map.Arena==WarMode.Siege && map.Doors==Access.None && start.Y is >300 and <462 &&
             (start.X<Citadel.Gate)!=(goal.X<Citadel.Gate);
-        int limit=closed?500:3700;
+        int limit=closed?500:Lake.Below(start)?7900:start.Y<120 && Min(start.X,goal.X)<36 &&
+            (Bellvale.WallDistance(start)<0)!=(Bellvale.WallDistance(goal)<0)?9800:3700;
         bool reached=false;
         while(Expanded<limit && queue.TryDequeue(out var id,out _))
         {
@@ -102,7 +129,11 @@ public sealed class ClickRoute
                 if(!Open(next) || diagonal && (!Open(id+x) || !Open(id+y*Width)))continue;
                 ref var child=ref grid[next];
                 float cost=node.Cost+(diagonal?1.414214f:1)*Cell;
-                if(child.Closed || child.Cost<=cost || !map.CanLand(u,(p+At(next))*.5f))continue;
+                if(child.Closed || child.Cost<=cost)continue;
+                var mid=(p+At(next))*.5f;
+                if(!map.CanLand(u,mid))continue;
+                if((Lake.Below(p) || p is {X:>-34 and <85,Y:>-31 and <31}) &&
+                   (Tight(map,mid,.103f) || Tight(map,(p+mid)*.5f,.087f) || Tight(map,(At(next)+mid)*.5f,.087f)))continue;
                 child.Cost=cost;child.Parent=id;
                 queue.Enqueue(next,cost+1.05f*V.Distance(At(next),goal));
             }

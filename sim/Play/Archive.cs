@@ -26,6 +26,8 @@ public sealed class Character
     public string Name {get;set;}="";
     public Kind Kind {get;set;}
     public int Experience {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public long Sound {get;set;}
+    public Pouch Bag {get;set;}=new();
     public int Health {get;set;}
     public V Position {get;set;}
     public Stone Home {get;set;}
@@ -80,6 +82,7 @@ public sealed class History
     public long ActiveMatch {get;set;}
     public MatchReport? Report {get;set;}
     public MatchReport? LastSiege {get;set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Waterworks? Water {get;set;}
     public CloudSong? Song {get;set;}
     public long Id()=>NextId++;
     public void Add(long id,string title,string text)
@@ -109,18 +112,54 @@ public sealed class Archive : IDisposable
     [DllImport(Library)]static extern nint sqlite3_column_text(nint stmt,int n);
     nint handle;
     readonly FileStream? ownership;
-    // The host may move a periodic, journal-free snapshot off the 60 Hz
-    // thread. Only an immutable JSON string crosses that boundary. The owner
-    // drains the single writer before reads, event writes and shutdown.
+    // Only the simulation thread touches the queue. SQLite has exactly
+    // one writer. While it waits for disk, replace the next world image
+    // but keep all its journal entries, in order, in the same transaction.
+    sealed class Batch
+    {
+        public string Body="";
+        public readonly List<Journal> Log=[];
+        public Action? Hook;
+    }
+    const int MaxQueuedEvents=512;
     Task? pending;
+    Batch? next;
+    internal bool Writing=>pending!=null;
+    internal int WaitingEvents=>next?.Log.Count??0;
+    Batch? Join()
+    {
+        var job=pending;pending=null;
+        var ready=next;next=null;
+        // A failed transaction invalidates its successor. Do not write
+        // a later image without the earlier journal entries on disposal.
+        job?.GetAwaiter().GetResult();
+        return ready;
+    }
+    void Start(Batch ready)=>pending=Task.Run(()=>Write(ready.Body,ready.Log,ready.Hook));
     internal void Poll()
     {
-        if(pending?.IsCompleted==true)Flush();
+        if(pending?.IsCompleted==true && Join() is {} ready)Start(ready);
     }
     void Flush()
     {
-        var job=pending;pending=null;
-        job?.GetAwaiter().GetResult();
+        if(Join() is {} ready)Write(ready.Body,ready.Log,ready.Hook);
+    }
+    internal void Travel(History data,IReadOnlyList<Journal> changes,Action? beforeCommit=null)
+    {
+        ObjectDisposedException.ThrowIf(handle==0,this);
+        Poll();
+        if(WaitingEvents+changes.Count>MaxQueuedEvents)
+        {
+            // Bounded back pressure. Do not silently drop journal entries.
+            Save(data,changes,beforeCommit);
+            return;
+        }
+        var body=JsonSerializer.Serialize(data,Json);
+        var ready=next??new Batch();
+        ready.Body=body;
+        ready.Log.AddRange(changes);
+        ready.Hook+=beforeCommit;
+        if(pending==null)Start(ready);else next=ready;
     }
     internal bool Checkpoint(History data,Action? beforeCommit=null)
     {
@@ -226,7 +265,7 @@ public sealed class Archive : IDisposable
             if(c==null || !Catalog.Playable(c.Kind) || !c.Build.Valid(c.Budget) || !c.Versus.Valid() ||
                 c.Timers is not {Length:9} || c.Services is not {Length:3} || !Enum.IsDefined(c.Home) ||
                 c.Visited==null || c.Pages==null || c.Bestiary==null || c.Memories==null || c.Records==null ||
-                c.Pins==null || c.Name==null || c.Guild==null
+                c.Bag==null || !c.Bag.Valid() || c.Pins==null || c.Name==null || c.Guild==null
                 || !float.IsFinite(c.Position.X) || !float.IsFinite(c.Position.Y))
                 throw new InvalidDataException($"Invalid saved character {c?.Id}");
         return result;

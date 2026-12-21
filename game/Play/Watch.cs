@@ -122,8 +122,25 @@ internal partial class Overlay
         }
         if((tell || impact) && !Battle.Vines(beast) && beast.Kind!=Kind.Moth)
         {
-            bool lane=beast.Kind is Kind.Stag or Kind.Otter or Kind.Ram;
-            Hazard(lane?action.Origin:action.Goal,action.Goal,spec.Area,impact);
+            if(beast.Kind==Kind.Crab)
+                for(int s=-1;s<=1;s+=2)Hazard(ValeHunts.Claw(action,s,false),ValeHunts.Claw(action,s,true),spec.Area,impact);
+            else if(beast.Kind==Kind.Boar)
+            {
+                var path=new Vector2[ValeHunts.Stride+1];
+                for(int i=0;i<path.Length;i++)path[i]=At(ValeHunts.Bend(action,i/(float)ValeHunts.Stride));
+                DrawPolyline(path,Fade(impact?rose:gold,.61f),spec.Area*12.24f,true);
+            }
+            else if(beast.Kind==Kind.Bumble)
+            {
+                Vector2[] fan=new Vector2[22];fan[0]=At(action.Origin);
+                for(int j=0;j<=20;j++)fan[j+1]=At(action.Origin+Battle.Rotate(action.Direction,(j*.1f-1)*spec.Area)*spec.Reach);
+                DrawColoredPolygon(fan,Fade(impact?rose:gold,.43f));
+            }
+            else
+            {
+                bool lane=beast.Kind is Kind.Stag or Kind.Otter or Kind.Ram;
+                Hazard(lane?action.Origin:action.Goal,action.Goal,spec.Area,impact);
+            }
         }
         foreach(var effect in huntLesson.World.Sim.Fields)
             if(effect.Kind is FieldKind.Thorns or FieldKind.Pollen or FieldKind.Rockfall)

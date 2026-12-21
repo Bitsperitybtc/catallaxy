@@ -19,7 +19,7 @@ internal partial class Playfield : Node3D
     internal readonly Dictionary<int,Puppet> Figures=[];
     readonly RigBank bank=new();
     SpellArt effects=null!;
-    readonly Overlay ui=new();
+    readonly Overlay ui=new(){TextureFilter=CanvasItem.TextureFilterEnum.LinearWithMipmaps};
     Sound audio=null!;
     Song? regionMusic;
     internal int Focus=-1;
@@ -62,18 +62,28 @@ internal partial class Playfield : Node3D
         GetViewport().Msaa3D=Config.Quality switch {
             0=>Viewport.Msaa.Disabled,1=>Viewport.Msaa.Msaa2X,_=>Viewport.Msaa.Msaa4X};
     }
+    void ApplyPictureOptions()
+    {
+        Picture(Options.Number("--quality",Options.Has("--high") || Movie?2:Config.Quality));
+        Config.Interface=Math.Clamp(Options.Number("--ui-scale",(int)Round(Config.Interface*100)),85,115)/100f;
+        Config.Scale=Math.Clamp(Options.Number("--bar-scale",(int)Round(Config.Scale*100)),70,140)/100f;
+        if(Options.Has("--low"))Config.Reduced=true;
+        if(Options.Has("--high"))Config.Reduced=false;
+    }
     public override void _Ready()
     {
         GetTree().AutoAcceptQuit=false;
         Config=Preferences.Load();
         if(DisplayServer.GetName()!="headless")Overlay.PreparePages();
         nativePointer=DisplayServer.GetName()!="headless" && !Options.Has("--frame-log") && !Movie;
-        Picture(Options.Number("--quality",Options.Has("--high") || Movie?2:Config.Quality));
-        Config.Interface=Math.Clamp(Options.Number("--ui-scale",(int)Round(Config.Interface*100)),85,115)/100f;
-        Config.Scale=Math.Clamp(Options.Number("--bar-scale",(int)Round(Config.Scale*100)),70,140)/100f;
+        ApplyPictureOptions();
+        if(Options.Has("--menu") || Options.Has("--solo") || Options.Has("--join") || Options.Has("--country"))
+        {
+            Forest.Prime();
+            Landscape.Prime();
+            if(DisplayServer.GetName()!="headless")Song.Prime();
+        }
         if(Options.Value("--frame-log") is {Length:>0} file)meter=new(this,file);
-        if(Options.Has("--low"))Config.Reduced=true;
-        if(Options.Has("--high"))Config.Reduced=false;
         Proof=Options.Value("--proof");
         Demo=Movie || Proof!="";
         if(Options.Has("--direct"))Config.Variant=Layout.Direct;
@@ -88,13 +98,17 @@ internal partial class Playfield : Node3D
         AddChild(Lens);
         Lens.LookAt(Vector3.Zero);
         audio=new Sound(this);
+        meter?.Load("toene");
         effects=new SpellArt(this);
+        meter?.Load("effekte");
         var layer=new CanvasLayer();
         ui.Game=this;
         AddChild(layer);layer.AddChild(ui);
         ui.MouseFilter=Control.MouseFilterEnum.Ignore;
         ui.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         if(Options.Has("--menu") && !Options.Has("--chosen")){Welcome();return;}
+        if(ActiveLesson>=0 && Options.Has("--door-log"))
+            GD.Print($"LESSON_START {ActiveLesson} hero={Options.Hero} profile={SlotName}");
         if(Options.Has("--tape")){OpenTape();return;}
         if(Options.Has("--beetle")){BeginTrail();return;}
         if(Options.Has("--tent")){BeginTent();return;}
@@ -120,6 +134,7 @@ internal partial class Playfield : Node3D
         if(Options.Has("--spar"))OpenSparring();
         else if(Options.Has("--master") && CombatLesson.Supports(Options.Hero))
             Train(Options.Hero,Exercise.Master,lesson:Math.Clamp(Options.Number("--part",1)-1,0,CombatLesson.Count-1));
+        else if(Options.Has("--hunt"))Train(Options.Hero,Exercise.Hunt);
         else if(Options.Has("--chain"))Train(Kind.Kael,Exercise.Chain);
         else if(Options.Has("--guard"))Train(Kind.Kael,Exercise.Guard);
         else
@@ -210,6 +225,8 @@ internal partial class Playfield : Node3D
     }
     internal void Open(Layer panel)
     {
+        if(panel==Layer.Map)ui.BrowseArea();
+        if(panel!=Layer.Dialog)Conversation=null;
         Pad.Open(panel);WorldSlot=-1;
         if(Options.Has("--key-check"))GD.Print($"KEY_LAYER {panel}");
         if(panel!=Layer.Game){Destination=null;chasing=false;}
@@ -227,7 +244,7 @@ internal partial class Playfield : Node3D
         float best=2;
         foreach(var u in Sim.Actors)
         {
-            if(u==Hero || u.Hidden || !Sim.Sight(Hero,u))continue;
+            if(u==Hero || u.Hidden || u.Kind==Kind.Iria && u.Invulnerable || !Sim.Sight(Hero,u))continue;
             float height=u.Boss?1.69f:u.Elite?1.43f:u.Player || u.Kind==Kind.Trainer?1.04f:.77f;
             float radius=Max(u.Radius*1.14f,u.Player?.8f:.74f);
             var gap=(where-Screen(u.At,height))/(new Vector2(radius,Max(radius,height+.26f))*Zoom);
@@ -248,6 +265,8 @@ internal partial class Playfield : Node3D
     }
     public override void _UnhandledInput(InputEvent evt)
     {
+        if(ChoosingLesson){LessonKey(evt);return;}
+        if(Postcard && evt is InputEventKey{Pressed:true,Echo:false,Keycode:Key.Escape}){FinishLesson();return;}
         if(TrialPage){DrillInput(evt);return;}
         if(Singing){SingInput(evt);return;}
         if(Example!=null){ExampleInput(evt);return;}
@@ -276,7 +295,7 @@ internal partial class Playfield : Node3D
             if(m.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
             {
                 if(m.Pressed && Pad.Panel==Layer.Game)
-                    Lens.Size=Math.Clamp(Lens.Size+(m.ButtonIndex==MouseButton.WheelUp?-1.5f:1.5f),7,31);
+                    Magnify(m.ButtonIndex==MouseButton.WheelUp?-1.5f:1.5f);
                 return;
             }
             code=Mouse(m.ButtonIndex);down=m.Pressed;shift=m.ShiftPressed;
@@ -319,6 +338,8 @@ internal partial class Playfield : Node3D
         }
         if(code=="MouseLeft" && ally==null && ui.Click(Pointer))return;
         if(evt is InputEventMouseButton && button==Button.Move && Pad.Panel==Layer.Game && Pad.Aiming==Slot.None && ui.OverUi(Pointer))return;
+        if(evt is InputEventMouseButton && (button==Button.Move || code=="MouseLeft" && ally==null) &&
+            OnlineMode && !ui.OverUi(Pointer) && HoverHost() is {} home){Speak(home);return;}
         if(Pad.Panel is Layer.Menu or Layer.Chat)return;
         if(Room!=null && Pad.Keys.TrainingKey(code,shift,evt is InputEventKey{CtrlPressed:true}) && TrainingShortcut(code))return;
         var before=Pad.Panel;
@@ -433,7 +454,7 @@ internal partial class Playfield : Node3D
         if(searching && Destination!=null && Pad.Aiming==Slot.None)Acquire();
         if(chasing)
         {
-            if(Sim.Live(chaseId,out var target) && Sim.Sight(Hero,target))
+            if(Sim.Live(chaseId,out var target) && !(target.Kind==Kind.Iria && target.Invulnerable) && Sim.Sight(Hero,target))
             {
                 var d=target.At-Hero.At;
                 float reach=Hero.Kit!.Reach+(Hero.Kind==Kind.Kael && Hero.Empowered>Time?.77f:0);
@@ -446,7 +467,7 @@ internal partial class Playfield : Node3D
             else chasing=false;
         }
         if(move==default && Destination is V point)move=Steering(point);
-        if(Destination==null)searching=false;
+        if(Destination==null){searching=false;Approaching=LakeKey.None;}
         var order=Pad.Next(move,cursor,auto,chasing?chaseId:Focus);
         // Space while point-and-clicking always dodges towards the pointer.
         // A running destination never counts as a held movement key.
@@ -460,16 +481,28 @@ internal partial class Playfield : Node3D
     {
         if(stopping>0)
         {
+            // Draining cell meshes during native Mono shutdown can leave
+            // queued instance bindings. Let the finalizers run and pump
+            // deferred frees while the scene tree is still alive.
+            if(stopping==9 && Land!=null)GC.Collect();
             if(stopping==1)GetTree().Quit();else stopping--;
             return;
         }
+        if(startingJourney){PrepareArrival();return;}
         meter?.BeginStep();
         Clock++;
+        if(Clock==1 && ActiveLesson>=0 && Options.Has("--door-log"))
+        {
+            string mode=Postcard?"Stroll":Singing?"Choir":crossingClass!=null?"Bridge":breach!=null?"Breach":
+                Example!=null?"Aim":Steps!=null?"Step":Room?.Mode.ToString()??"Missing";
+            GD.Print($"LESSON_READY {ActiveLesson} {mode} role={Hero.Kind} saved={Options.Value("--return-kind")} slot={SlotName}");
+        }
         // Battle ticks are integral. Scaling the engine delta alone would
         // still advance this exercise 60 times a second.
         if(LessonSlow && (Room?.Chain!=null || Room?.Course!=null || Room?.Duel!=null) && Clock%2==0)return;
         if(tapeScreen){Cinema();return;}
         if(AtDoor){WelcomeStep();return;}
+        if(ChoosingLesson){ui.QueueRedraw();return;}
         if(Options.Has("--card-check")){CardSamples();return;}
         if(Options.Has("--book-check")){InspectBook();return;}
         if(Options.Has("--books")){BookSamples();return;}
@@ -530,11 +563,12 @@ internal partial class Playfield : Node3D
 
     internal void Present(bool reset)
     {
-        meter?.BeginPaint();
+        meter?.BeginPaint();meter?.Section("ansicht");
         if(Land!=null && DisplayServer.GetName()!="headless")
         {
             regionMusic??=new Song(this);
             regionMusic.Visit(Hero,Time);
+            meter?.Section("klang");
         }
         float focus=Room!=null?.63f:1;
         var center=Clearing.Ground(Hero.At*focus,1.09f);
@@ -542,6 +576,12 @@ internal partial class Playfield : Node3D
         if(Replay!=null)center=Clearing.Ground((Replay.West.At+Replay.East.At)*.5f,1.1f);
         if(Demo && Room!=null)center=Clearing.Ground((Hero.At+Room.Rival.At)*.5f,1.1f);
         if(study!=null)center=Clearing.Ground(Options.Has("--macro")?study.Subject.At:V.Lerp(Hero.At,study.Subject.At,.41f),1.25f);
+        if(study!=null && Options.Has("--hunt-film"))
+        {
+            float view=Mathf.SmoothStep(62,159,Clock);
+            Lens.Size=Mathf.Lerp(5.36f,14.3f,view)+Mathf.SmoothStep(288,518,Clock)*4.65f;
+            center=Clearing.Ground(V.Lerp(study.Subject.At,Hero.At,.524f*view),1.346f-.21f*view);
+        }
         if(homeFilm && !InMatch && Options.Has("--close"))
             center=Clearing.Ground(Landscape.Council+new V(2.38f,2.2f),1.35f);
         if(Singing)center=Clearing.Ground(new(-8.63f,-1.47f),1.25f);
@@ -553,9 +593,11 @@ internal partial class Playfield : Node3D
             Lens.Size=Mathf.Lerp(22.5f,4.7f,t);
             center=center.Lerp(Clearing.Ground(Windshift.Den,1.05f),t);
         }
+        RoomCamera(ref center,reset);
         var pos=center+Lens.Basis.Z*48;
         Lens.Position=reset || Lens.Position.DistanceSquaredTo(pos)>100?pos:Lens.Position.Lerp(pos,.21f);
         SoundReply();
+        PocketSound(reset);
         if(Hero.Kind==Kind.Liora && Hero.Peak>0 && Hero.DrawFrom>0 && Hero.Peak!=lastAnchor)
         {
             lastAnchor=Hero.Peak;
@@ -574,7 +616,7 @@ internal partial class Playfield : Node3D
                 if(Options.Has("--cues"))GD.Print($"CUE {Time} event={Time} Sera {(choir?Slot.R:Slot.None)} Timing Baton focus=True");
             }
         }
-        SiegeSound();
+        SiegeSound();meter?.Section("kamera");
         audio.Background(dangerUntil>Time);
         Shake*=.745f;
         int fanVoice=-1,splitVoice=-1;
@@ -685,6 +727,14 @@ internal partial class Playfield : Node3D
                     Spark.Service when author?.Kind==Kind.Kael && flash.Amount==(int)Service.Span=>Cue.Cables,
                     Spark.Service when Province.Zone(flash.At)==Region.Foundry=>Cue.Turn,
                     Spark.Windup when author?.Kind==Kind.Founder=>flash.Slot==Slot.R?Cue.Toll:Cue.Stone,
+                    Spark.Windup when author?.Kind==Kind.Bumble=>Cue.Nectar,
+                    Spark.Burst when author?.Kind==Kind.Bumble=>Cue.Sneeze,
+                    Spark.Windup when author?.Kind==Kind.Boar=>Cue.Trot,
+                    Spark.Burst when author?.Kind==Kind.Boar=>Cue.Basket,
+                    Spark.Windup when author?.Kind==Kind.Crab=>Cue.Rattle,
+                    Spark.Burst when author?.Kind==Kind.Crab=>Cue.Snapper,
+                    Spark.Windup when author?.Kind==Kind.Heron=>Cue.Bobber,
+                    Spark.Burst when author?.Kind==Kind.Heron=>Cue.Harpoon,
                     Spark.Windup when author?.Kind==Kind.Newt=>Cue.Hiss,
                     Spark.Burst when author?.Kind==Kind.Founder=>Cue.Smith,
                     Spark.Windup when author?.Kind==Kind.Moth=>Cue.Lullaby,
@@ -756,6 +806,8 @@ internal partial class Playfield : Node3D
         feedback.RemoveAll(f=>Time-f.Tick>51);
         foreach(var u in Sim.Actors)
         {
+            // The bell carp is already swimming in the lake before it becomes a target.
+            if(u.Kind==Kind.Iria && Lake.Below(Hero.At))continue;
             if(u.Hidden || V.DistanceSquared(u.At,Hero.At)>45*45)
             {
                 if(Figures.TryGetValue(u.Id,out var away))away.Parent.Visible=false;
@@ -766,11 +818,12 @@ internal partial class Playfield : Node3D
                 puppet?.Parent.QueueFree();
                 Figures[u.Id]=puppet=new Puppet(this,bank,u.Kind);
             }
-            if(u.Player && Land!=null)Land.Seat(puppet,u,View?.People.Whale);
+            if((u.Player || u.Kind==Kind.Lynx) && Land!=null)Land.Seat(puppet,u,View?.People.Whale);
             puppet.Parent.Visible=!u.Hidden && (u==Hero || Sim.Sight(Hero,u) || (u.Hp==0 && Time-u.LostAt<105));
             if(!puppet.Parent.Visible)continue;
             puppet.Body?.Emblem(!InMatch || View?.People.Arena?.Fort==null?0:u==Hero?1:u.Side==Hero.Side?2:3);
             var info=View?.People.Players.FirstOrDefault(x=>x.Id==u.Id);
+            if(u.Player)puppet.FollowWith(info,u,Time,InMatch || Riding || V.DistanceSquared(u.At,Hero.At)>22*22);
             var gesture=info==null || info.Gesture==Gesture.None ||
                 info.Gesture==Gesture.Song && info.Beat>Time?"":info.Gesture.ToString();
             int poseAge=Math.Max(0,Time-(info?.EmoteTick??0));
@@ -784,7 +837,7 @@ internal partial class Playfield : Node3D
                 gesture,poseAge,V.DistanceSquared(u.At,Hero.At)>19*19);
         }
         effects.Show(this);
-        ui.QueueRedraw();meter?.EndPaint();
+        ui.QueueRedraw();meter?.Section("figuren");meter?.EndPaint();
     }
 
     void Capture()

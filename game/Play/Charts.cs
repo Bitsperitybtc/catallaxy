@@ -9,7 +9,7 @@ namespace Catallaxy.Play;
 
 internal partial class Overlay
 {
-    internal Chart Paper=>Chart.Map(Me.At,Game.InMatch?Game.View!.People.Arena!.Mode:WarMode.Peace);
+    internal Chart Paper=>InVale?districtTab==1?Chart.City:Chart.Vale:Chart.Map(Me.At,Game.InMatch?Game.View!.People.Arena!.Mode:WarMode.Peace);
     static V Pair(Vector2 v)=>new(v.X,v.Y);
     static Vector2 ScreenPoint(V v)=>new(v.X,v.Y);
     Vector2 Plot(V v)=>ScreenPoint(Paper.Plot(v));
@@ -17,8 +17,34 @@ internal partial class Overlay
     {
         var at=Pair(MenuPosition(Game.Pointer));
         spot=Paper.Read(at);
-        return mapTab==0 && Paper.Valid(at,Me.At,Sim.Ground as Province);
+        return (mapTab==0 || InVale) && Paper.Valid(at,Me.At,Sim.Ground as Province);
     }
+    Seam? mapLanding;
+    void ForestRoad()
+    {
+        if(!Lake.Surface(Me.At) || Game.InMatch)return;
+        // The small return sign stays off the road so a free pin on the
+        // road still marks the actual ground under the cursor.
+        foreach(var exit in Province.Atlas.Exits(Bellvale.Map.Id))
+        {
+            if(Province.Atlas.At(exit.B)?.Map!=Paper)continue;
+            var at=Plot(exit.B);
+            bool visit=mapLanding==exit;
+            var tone=visit?mint:pale;
+            var label=new Vector2(at.X-43,486);
+            Line(at+Vector2.Down*11,label+Vector2.Up*17,Fade(tone,.64f));
+            DrawCircle(at,8,ink);
+            DrawArc(at,8.5f,0,Tau,22,tone,1.73f,true);
+            Line(at+Vector2.Left*3.5f,at+new Vector2(1.7f,-3.6f),tone,1.7f);
+            Line(at+Vector2.Left*3.5f,at+new Vector2(1.7f,3.6f),tone,1.7f);
+            Btn(label.X-73,label.Y-16,146,32,"‹  Glockenauen",()=>
+            {
+                mapLanding=null;
+                Locate(Array.Find(Bellvale.Places,p=>p.At==exit.A).Id);
+            },visit,15);
+        }
+    }
+
     void Cartouche(Snapshot scene)
     {
         var zone=Province.Zone(Me.At);
@@ -26,7 +52,7 @@ internal partial class Overlay
             zone==Region.Foundry?"Aufzug im Westen   ·   Amboss im Osten":
             zone==Region.Keep?"An der Hohen Pforte geht es zurück zum Pass":
             scene.You.Data.Visited.Count==1?"Ein Wegstein":scene.You.Data.Visited.Count+" Wegsteine";
-        LabelAt("Du   ·   "+Province.Name(zone)+"    /    "+info,209,603,18,gold,false,0,590);
+        LabelAt("Du   ·   "+Province.Name(Me.At)+"    /    "+info,209,603,18,gold,false,0,590);
         if(MapTarget(out var world))
         {
             var at=Plot(world);
@@ -34,18 +60,24 @@ internal partial class Overlay
             Line(at+Vector2.Down*10,at+Vector2.Up*10,white);
         }
         LabelAt(Keys.Label(Button.Ping)+(Game.InMatch?"   Signal setzen":"   Ort markieren")+"    ·    "+Keys.Label(Button.Map)+"   Schließen",1234,603,16,muted,false,-1);
+        MapCompany(scene);
+    }
+
+    void MapCompany(Snapshot scene)
+    {
+        bool Fits(V p)=>Chart.SamePage(Me.At,p) && Paper.OnPaper(Paper.Plot(p));
         foreach(var pin in scene.You.Data.Pins)
-            if(Chart.SamePage(Me.At,pin))Diamond(Plot(pin),7,berry);
+            if(Fits(pin))Diamond(Plot(pin),7,berry);
         foreach(var pin in scene.You.Markers)
         {
-            if(!Chart.SamePage(Me.At,pin.At))continue;
+            if(!Fits(pin.At))continue;
             var a=Plot(pin.At);Diamond(a,13,aqua);
             TextAt(pin.Label,a+Vector2.Up*18,16,aqua,false,1,142,true);
         }
         int group=scene.People.Players.First(x=>x.Id==Me.Id).Group;
         foreach(var a in scene.People.Players)
         {
-            if(a.Id==Me.Id || !Sim.Live(a.Id,out var actor) || !Chart.SamePage(Me.At,actor.At))continue;
+            if(a.Id==Me.Id || !Sim.Live(a.Id,out var actor) || !Fits(actor.At))continue;
             if(Game.InMatch?actor.Side!=Me.Side:group<0 || a.Group!=group)continue;
             var point=Plot(actor.At);
             bool squad=Game.InMatch && scene.People.Arena?.Fort!=null && a.Group==group;
@@ -54,7 +86,7 @@ internal partial class Overlay
             if(squad)DrawArc(point,7,0,Tau,22,gold,1.75f,true);
             if(point.DistanceTo(Cursor)<19)TextAt(actor.Name,point+Vector2.Up*18,17,mint,false,1,163,true);
         }
-        Diamond(Plot(Me.At),13,gold);Diamond(Plot(Me.At),6,ink);
+        if(Fits(Me.At)){Diamond(Plot(Me.At),13,gold);Diamond(Plot(Me.At),6,ink);}
     }
 
     void FurnaceMap(Snapshot view)

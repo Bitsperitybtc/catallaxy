@@ -11,7 +11,7 @@ public sealed partial class Realm
     static Service Of(Player p,int slot)=>(Service)((int)p.Body.Kind*3+slot);
     public bool Landing(V where)
     {
-        if(!Province.Open(where) || Province.Zone(where) is Region.Keep or Region.Foundry)return false;
+        if(!Province.Open(where) || Province.Zone(where) is Region.Keep or Region.Foundry or Region.Lake)return false;
         foreach(var v in Sim.Actors)
             if(v.Alive && (v.Wild || v.Elite || v.Boss) && V.DistanceSquared(v.At,where)<(v.Elite||v.Boss?v.InCombat(Time)?324:111:20))
                 return false;
@@ -21,6 +21,7 @@ public sealed partial class Realm
     void BeginService(Player p,Request r)
     {
         var u=p.Body;
+        if(Lake.Below(u.At) && p.Body.Kind==Kind.Iven){p.Say(Time,"Der Rückweg führt zum Schacht oder zum Überlauf");return;}
         if(InFurnace(p) && (p.Body.Kind==Kind.Iven || Dungeon!.Active))
         {p.Say(Time,"Der Rückweg führt hier über den Förderkorb");return;}
         if(!Peace(p) || p.Casting!=null || p.Request.Index is <0 or >2)
@@ -178,7 +179,7 @@ public sealed partial class Realm
 
     bool Travel(Player p,V at)
     {
-        if(InFurnace(p) || !Landing(at) || !Peace(p)){p.Say(Time,"Am Ziel ist es zu gefährlich");return false;}
+        if(InFurnace(p) || Lake.Below(p.Body.At) || !Landing(at) || !Peace(p)){p.Say(Time,"Am Ziel ist es zu gefährlich");return false;}
         var u=p.Body;
         Sim.Emit(Spark.Service,u,u.At,at-u.At,(int)Service.Portal);
         u.At=at;u.Prev=at;u.Input=default;u.Queue=null;u.LinkEnd=0;

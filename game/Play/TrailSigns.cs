@@ -15,8 +15,8 @@ internal partial class Overlay
         foreach(var animal in Species.All.Keys)
         {
             if(!Realm.Trackable(animal) || !p.Data.Bestiary.TryGetValue(animal,out var page) || page.Seen<=0)continue;
-            int x=451+count%2*276,y=235+count/2*61;
-            Btn(x,y,262,52,Catalog.Name(animal),()=>Game.Send(new(Verb.Service,(int)animal,0)),false,17);
+            int x=451+count%2*276,y=221+count/2*47;
+            Btn(x,y,262,41,Catalog.Name(animal),()=>Game.Send(new(Verb.Service,(int)animal,0)),false,17);
             count++;
         }
         if(count==0)
@@ -36,7 +36,7 @@ internal partial class Overlay
         switch(o.Kind)
         {
             case Service.Hunt:
-                Explain($"{Province.Name(Province.Zone(o.Goal))}   ·   etwa {V.Distance(Me.At,o.Goal):0} m");
+                Explain($"{Province.Name(o.Goal)}   ·   etwa {V.Distance(Me.At,o.Goal):0} m");
                 Explain(p.RouteEnd>Now?"Ersetzt den bisherigen Wegweiser.":"Die Fährte endet, wenn die Jagd beginnt.",425);
                 break;
             case Service.Lure:

@@ -31,7 +31,7 @@ public sealed partial class Province
 public sealed partial class Realm
 {
     public const int ScoutFlight=135,ScoutWatch=1200,StudyLength=720;
-    public static bool Trackable(Kind animal)=>animal is >=Kind.Moss and <=Kind.Ram or Kind.Willow or Kind.Matriarch;
+    public static bool Trackable(Kind animal)=>animal is >=Kind.Moss and <=Kind.Ram or Kind.Willow or Kind.Matriarch || ValeHunts.Local(animal);
     bool Unoccupied(Unit v)=>v.Alive && Trackable(v.Kind) && v.Target<0 && !v.InCombat(Time) &&
         v.DecoyEnd<=Time && v.Action.Ready && (v.Invisible<=Time || v.Revealed>Time);
     bool ValidPrey(Unit caller,Unit v,Service kind)=>Unoccupied(v) && Sim.Sight(caller,v) &&

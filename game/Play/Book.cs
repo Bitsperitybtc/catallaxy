@@ -67,7 +67,7 @@ internal partial class Overlay
         Button.Move=>"Laufen",Button.Stop=>"Stopp",Button.Travel=>"Weltrad",Button.Use=>"Benutzen",
         Button.Service1=>"Welt 1",Button.Service2=>"Welt 2",Button.Service3=>"Welt 3",Button.Profile=>"Profil",
         Button.Book=>"Buch",Button.Map=>"Karte",Button.Social=>"Gruppe",Button.Beckon=>"Winken",
-        Button.AttackMove=>"Angriffslauf",Button.Sit=>"Sitzen", Button.Point=>"Zeigen",Button.Pose=>"Pose",Button.Guide=>"Bestiarium",Button.Match=>"Gefechte",_=>button.ToString()
+        Button.AttackMove=>"Angriffslauf",Button.Sit=>"Sitzen", Button.Point=>"Zeigen",Button.Pose=>"Pose",Button.Pouch=>"Fundbeutel",Button.Guide=>"Bestiarium",Button.Match=>"Gefechte",_=>button.ToString()
     };
     void Settings()
     {
@@ -107,7 +107,7 @@ internal partial class Overlay
             LabelAt("Die Welt läuft bei geöffneten Menüs weiter.",934,662,14,muted,false,1,405);
             if(Game.BackAvailable)
             {
-                Btn(730,610,204,41,"Zur Auswahl",Game.ReturnFromGame);
+                Btn(730,610,204,41,Game.ActiveLesson>=0?"Zu den Übungen":"Zur Auswahl",Game.ReturnFromGame);
                 Btn(945,610,195,41,"Spiel verlassen",()=>{Config.Save();Game.CloseGame();});
                 LabelAt(Game.OnlineMode && Options.Has("--solo")?"Beim Verlassen endet die lokale Welt.":"Schließen speichert deine Einstellungen.",734,685,15,muted,false,0,408);
             }
