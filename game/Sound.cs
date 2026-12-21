@@ -1,0 +1,326 @@
+using Godot;
+using System;
+using static System.MathF;
+
+namespace Catallaxy;
+
+// Short, locally synthesized effects. Voices overlap, even on multi-target hits.
+public sealed class Sound
+{
+    const int Rate=24000;
+    readonly AudioStreamWav[] clips = new AudioStreamWav[Enum.GetValues<Cue>().Length];
+    readonly AudioStreamPlayer[] voices=new AudioStreamPlayer[20];
+    readonly float[] levels=new float[8];
+    readonly int[] windups=new int[20];
+    float distance=1;
+    int next,front,signals;
+    public void Background(bool urgent)
+    {
+        float gain=Mathf.MoveToward(distance,urgent?.30f:1,urgent?.19f:.04f);
+        if(gain==distance)return;
+        distance=gain;
+        for(int i=0;i<8;i++)
+            if(voices[i].Playing)voices[i].VolumeDb=-13+Mathf.LinearToDb(Max(levels[i]*distance,.00001f));
+    }
+
+    public Sound(Node parent)
+    {
+        foreach(var cue in Enum.GetValues<Cue>()) clips[(int)cue]=Make(cue);
+        for(int i=0;i<voices.Length;i++)
+        {
+            voices[i]=new AudioStreamPlayer {VolumeDb=-13};
+            parent.AddChild(voices[i]);
+        }
+    }
+
+    public void Stop()
+    {
+        foreach(var voice in voices){voice.Stop();voice.Stream=null;}
+    }
+    public void CancelWindup(int person)
+    {
+        for(int i=0;i<voices.Length;i++)
+            if(windups[i]==person+1){voices[i].Stop();windups[i]=0;}
+    }
+    public void Play(Cue cue,float gain=1f,bool priority=false,int caster=-1)
+    {
+        // Keep personal contacts and objective signals audible when a large
+        // area cast produces many responses on the same simulation step.
+        int index=cue is >=Cue.Timber and <=Cue.Hold?16+(signals++&3):priority?8+(front++&7):next++&7;
+        windups[index]=caster+1;
+        var voice=voices[index];
+        if(index<8){levels[index]=gain;gain*=distance;}
+        voice.VolumeDb=-13+Mathf.LinearToDb(Mathf.Max(gain,.00001f));
+        voice.Stream=clips[(int)cue];
+        voice.Play();
+    }
+
+    // Offline reference for measuring whether a real mixed recording
+    // contains each contact at the frame where it happened.
+    internal static void ExportCues(string folder)
+    {
+        System.IO.Directory.CreateDirectory(folder);
+        foreach(var cue in Enum.GetValues<Cue>())
+        {
+            using var wave=Make(cue);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,$"{cue}.{Rate}.s16le"),wave.Data);
+        }
+        GD.Print($"CUES_OK rate={Rate} count={Enum.GetValues<Cue>().Length}");
+    }
+
+    static AudioStreamWav Make(Cue cue)
+    {
+        float duration=cue switch{
+            Cue.Wingbeats=>.764f,
+            Cue.Baton=>.136f,Cue.Breath=>.239f,Cue.Choir=>.496f,Cue.Magnolia=>.614f,Cue.Chandelier=>.718f,
+            Cue.Bronze=>.772f,Cue.Peal=>.56f,Cue.Overtone=>.38f,Cue.Measure=>.31f,Cue.Answer=>.271f,
+            Cue.ChoirBass=>.97f,Cue.StrikeBell=>.36f,Cue.Vow=>.41f,Cue.Cantor=>.388f,Cue.Antiphon=>.46f,
+            Cue.Pilgrim=>.339f,Cue.Benediction=>.55f,Cue.Rest=>.53f,Cue.Release=>.56f,Cue.Discord=>.45f,
+            Cue.Quartz=>.27f,Cue.Stylus=>.44f,Cue.Prism=>.49f,Cue.Rain=>.29f,Cue.Reserve=>.39f,Cue.Echo=>.32f,
+            Cue.String=>.54f,Cue.Spool=>.47f,Cue.Gemlock=>.53f,Cue.Gather=>.45f,Cue.Glass=>.61f,Cue.Descent=>.44f,
+            Cue.Tide=>.81f,Cue.Helix=>.43f,Cue.Dome=>1.03f,Cue.Breaking=>.369f,Cue.Rift=>.43f,
+            Cue.Pin=>.32f,Cue.Cross=>.6f,Cue.Vault=>.44f,Cue.Vane=>.76f,Cue.Flock=>.49f,
+            Cue.Sweep=>.21f,Cue.Reap=>.239f,Cue.Upstroke=>.33f,Cue.Pierce=>.28f,
+            Cue.Rebound=>.415f,Cue.Windlass=>.31f,Cue.Inlay=>.41f,Cue.Uphold=>.48f,Cue.Backlash=>.364f,
+            Cue.Riven=>.88f,Cue.Splinter=>.76f,Cue.Banner=>.64f,Cue.Fetters=>.71f,Cue.Brace=>.32f,Cue.Strafe=>.23f,
+            Cue.Loose=>.38f,Cue.Loop=>.34f,Cue.Bearing=>.28f,Cue.Bird=>.63f,
+            Cue.Cables=>.786f,Cue.Fracture=>.34f,Cue.Clasp=>.26f,Cue.RuneRise=>.81f,Cue.RuneFall=>1.15f,Cue.Draw=>.754f,
+            Cue.FirstBell=>.614f,Cue.Plate=>.41f,Cue.Veil=>.52f,Cue.Signal=>.53f,
+            Cue.Timber=>.52f,Cue.Breach=>1.51f,Cue.Pulley=>.46f,Cue.Beacon=>.837f,
+            Cue.Summons=>1.46f,Cue.Coda or Cue.Hold=>3.16f,
+            Cue.Twin=>.74f,Cue.Whistle=>.52f,Cue.Rotor=>.88f,Cue.Blowoff=>.713f,Cue.Barrage=>.85f,Cue.Ebony=>.74f,Cue.Fold or Cue.Buckler=>.41f,Cue.Toll=>1.62f,Cue.Smith=>.934f,Cue.Hiss or Cue.Turn=>.53f,Cue.Lullaby=>1.15f,Cue.Horn or Cue.Stone=>.68f,Cue.Avalanche=>.94f,Cue.Cadence=>1.01f,Cue.Gale or Cue.Chime=>.71f,Cue.Win=>1.35f,Cue.Cast or Cue.Awaken or Cue.Parry=>.55f,Cue.Slam=>.36f,_=>.23f};
+        int total=(int)(Rate*duration);
+        var samples=new byte[total*2];
+        var random=new Random(24);
+        float noise=0,breeze=0;
+        for(int i=0;i<total;i++)
+        {
+            float t=(float)i/Rate, u=t/duration;
+            noise=.68f*noise+.32f*(2*random.NextSingle()-1);
+            float Tone(float hz,float rate=0)=>Sin(Tau*t*(hz+t*rate/2));
+            float Bell(float start,float hz)
+            {
+                float s=t-start;
+                return s<0?0:Sin(Tau*s*hz)*Exp(-6*s)*Min(1,s*100);
+            }
+            float Lock(float first,float pitch)
+            {
+                float s=t-first;
+                return s<0?0:Min(1,s*610)*Exp(-29*s)*(.48f*Sin(Tau*pitch*s)+.29f*Sin(Tau*pitch*2.39f*s)+1.3f*noise);
+            }
+            // The hum, prime and minor third decay at different rates.
+            float Bronze(float start,float pitch)
+            {
+                float s=t-start;
+                if(s<=0)return 0;
+                float phi=Tau*s*pitch;
+                return Min(1,s*840)*(.35f*Sin(phi*.5f)*Exp(-3*s)+.47f*Sin(phi)*Exp(-4*s)+
+                    .19f*Sin(phi*1.188f)*Exp(-7*s)+.26f*Sin(phi*1.499f)*Exp(-8*s)+
+                    .21f*Sin(phi*2.013f)*Exp(-8*s)+.13f*Sin(phi*3.017f)*Exp(-18*s));
+            }
+            float Pipe(float start,float pitch,float slide=0)
+            {
+                float s=t-start;if(s<=0)return 0;
+                float phase=Tau*s*(pitch+slide*s*.5f)+.14f*Sin(35*s);
+                return Min(1,s*23)*(.55f*Sin(phase)+.201f*Sin(2*phase)+.12f*Sin(3*phase)+
+                    .11f*Sin(5*phase)+.033f*Sin(9*phase)+noise*.142f)*Exp(-1.3f*s);
+            }
+            float Flutter()
+            {
+                float whoosh=Max(0,Sin(t*Tau*5.34f));
+                float echo=Max(0,Sin((t-.089f)*Tau*6.28f))*Min(1,t*9);
+                float ripple=whoosh*whoosh+.694f*echo*echo;
+                breeze+=.115f*(noise-breeze);
+                float rush=breeze*1.263f+.421f*(noise-breeze);
+                float harmonic=Sin(Tau*(t*826-102*t*t)+.517f*Sin(t*Tau*5.34f));
+                return ripple*(rush+.043f*harmonic);
+            }
+            float sample=cue switch {
+                Cue.Wingbeats=>Flutter(),
+                Cue.Baton=>.62f*Lock(.002f,1278)+.39f*Bell(.004f,1568)+.23f*Bell(.019f,2352),
+                Cue.Breath=>.38f*Bell(.002f,1318)+.28f*Bell(.023f,1976)+.25f*Tone(764,2205)*Exp(-9*t),
+                Cue.Choir=>.81f*Pipe(0,392,162)+.42f*Pipe(.041f,587.33f,203)+.33f*Bronze(.003f,784)+
+                    (.71f*noise+.21f*Tone(186,-351))*Exp(-4*t),
+                Cue.Magnolia=>.31f*Bell(.002f,659.26f)+.37f*Bell(.06f,784)+.51f*Bell(.116f,987.76f)+
+                    .63f*Pipe(.022f,329.63f)+.31f*Pipe(.048f,392),
+                Cue.Chandelier=>.37f*Tone(152,-304)*Exp(-11*t)+.64f*Bronze(.001f,523.26f)+.59f*Pipe(.035f,392)+
+                    .49f*Pipe(.073f,659.26f)+.4f*Bell(.113f,1568)+.4f*Bell(.185f,2093)+noise*Exp(-14*t),
+                Cue.Bronze=>.84f*Bronze(.002f,587.33f)+.32f*Bronze(.041f,1174.66f)+.48f*Lock(.001f,215),
+                Cue.Peal=>.71f*Bronze(.009f,392)+.65f*Pipe(.002f,784,-413)+.23f*Tone(135,-328)*Exp(-15*t)+
+                    .41f*Bell(.062f,587.33f),
+                Cue.Overtone=>.57f*Bell(.002f,1568)+.41f*Bell(.031f,1975.53f)+.46f*Bell(.071f,2349.32f),
+                Cue.Measure=>.73f*Lock(.001f,659)+.58f*Bell(.018f,783.99f)+.33f*Tone(418,982)*Exp(-14*t),
+                Cue.Answer=>.5f*Bell(.002f,1174.66f)+.59f*Bell(.056f,1568)+.49f*Lock(.001f,1553),
+                Cue.ChoirBass=>.57f*Bronze(0,261.63f)+.62f*Pipe(.001f,130.81f)+.48f*Pipe(.058f,196)+
+                    .41f*Pipe(.117f,329.63f)+.34f*Pipe(.18f,523.26f)+.31f*Tone(81,-152)*Exp(-11*t),
+                Cue.StrikeBell=>.53f*Lock(0,188)+.63f*Bronze(.012f,123.47f)+.44f*Bell(.001f,698.46f)+
+                    noise*1.13f*Exp(-17*t),
+                Cue.Vow=>.71f*Pipe(.013f,369.99f,79)+.31f*Bell(.003f,739.98f)+.33f*Bell(.061f,1108.73f),
+                Cue.Cantor=>.69f*Bronze(.003f,493.88f)+.46f*Bell(.071f,739.98f)+.37f*Bell(.137f,987.76f),
+                Cue.Antiphon=>.71f*Pipe(0,293.66f,68)+.44f*Pipe(.041f,440,108)+.51f*Bell(.015f,1174.66f),
+                Cue.Pilgrim=>(noise*.84f+.46f*Tone(332,1450))*Sin(PI*Sqrt(u))+.42f*Lock(.002f,251)+.34f*Bell(.051f,739.98f),
+                Cue.Benediction=>.65f*Pipe(.002f,493.88f)+.44f*Pipe(.043f,739.98f)+.51f*Bell(.001f,1479.96f),
+                Cue.Rest=>.51f*Bronze(.002f,440)+.32f*Bell(.06f,659.26f)+.54f*Pipe(.07f,329.63f),
+                Cue.Release=>.66f*Bronze(.015f,220)+.43f*Tone(181,-380)*Exp(-9*t)+
+                    .54f*Pipe(.021f,523.25f,183)+noise*Exp(-6*t),
+                Cue.Discord=>.48f*Bell(.002f,932.33f)+.72f*Bronze(.033f,523.25f)+.4f*Tone(226,-441)*Exp(-11*t),
+                Cue.Cables=>Lock(.001f,426)+Lock(.033f,1041)+Lock(.1f,318)+Lock(.124f,817)+Lock(.197f,276)
+                    +Lock(.256f,162)+.47f*Bell(.019f,1491)+.406f*Bell(.258f,705),
+                Cue.Fracture=>.82f*Tone(929,-3810)*Exp(-14*t)+.64f*Bell(.029f,441)+noise*1.41f*Exp(-18*t),
+                Cue.Clasp=>Bell(.001f,924)*.89f+Bell(.052f,1847)*.81f+noise*1.23f*Exp(-23*t),
+                Cue.Quartz=>.56f*Tone(721,-2190)*Exp(-14*t)+.47f*Bell(.004f,1554)+.23f*Bell(.022f,2331)+
+                    (.96f*noise+.21f*Tone(127,1231))*Sin(PI*Sqrt(u)),
+                Cue.Stylus=>.83f*Lock(.003f,181)+.63f*Tone(111,-274)*Exp(-17*t)+
+                    .43f*Bell(.017f,622.25f)+.28f*Bell(.043f,934)+.22f*Bell(.091f,1866.5f),
+                Cue.Prism=>.32f*Bell(.003f,466)+.35f*Bell(.051f,699)+.4f*Bell(.103f,932)+
+                    .31f*Tone(221,517)*Exp(-8*t),
+                Cue.Rain=>.44f*Bell(0,1864)+.41f*Bell(.023f,1555)+.28f*Bell(.064f,1244)+.93f*noise*Exp(-14*t),
+                Cue.Reserve=>.58f*Bell(0,932.32f)+.64f*Bell(.034f,1396.91f)+.49f*Bell(.076f,1864.65f)+.18f*noise,
+                Cue.Echo=>.74f*Lock(.003f,554)+.47f*Tone(1432,-4981)*Exp(-12*t)+
+                    .46f*Bell(.017f,932)+.33f*Bell(.069f,1244)+.79f*noise*Sin(u*PI),
+                Cue.String=>.33f*Tone(233,-63)+.28f*Tone(351,-88)+.48f*Bell(.001f,466)+
+                    .29f*Bell(.043f,1864)+.42f*Lock(.008f,572)+.32f*noise,
+                Cue.Spool=>.31f*Tone(351,520)*Sin(PI*u)+.31f*Tone(233,778)+.81f*Lock(.001f,1028)+
+                    .42f*Bell(.034f,933)+.35f*Bell(.081f,1241),
+                Cue.Gemlock=>.83f*Lock(.002f,254)+.67f*Lock(.041f,451)+.48f*Tone(78,-56)*Exp(-9*t)+
+                    .43f*Bell(.018f,698.46f)+.29f*Bell(.055f,932)+.24f*Bell(.094f,1396),
+                Cue.Gather=>.49f*Bell(.006f,349.23f)+.41f*Bell(.071f,466)+.32f*Tone(83,103)+
+                    (.73f*noise+.26f*Tone(443,354))*Sin(PI*u*.81f),
+                Cue.Glass=>.66f*Lock(.012f,142)+.56f*Tone(121,-289)*Exp(-7*t)+.56f*Tone(57,-29)*Exp(-6*t)+
+                    .84f*noise*Exp(-9*t)+.446f*Bell(.026f,933)+.25f*Bell(.089f,1554),
+                Cue.Descent=>.34f*Tone(814,-1495)+.43f*Tone(611,-1083)+.21f*Tone(315,-490)+
+                    (noise+.16f*Tone(1311,-2130))*(.32f+u*1.41f),
+                Cue.Tide=>.63f*Tone(163,-218)*Exp(-7*t)+.41f*Bell(.037f,311.13f)+
+                    (1.38f*noise+.24f*Tone(94,-13))*(.71f+.39f*Sin(t*21)),
+                Cue.Helix=>.34f*Bell(0,523)+.27f*Bell(.02f,784)+.43f*Tone(107,201)*Exp(-6*t)+
+                    1.15f*noise*(.51f+.49f*Sin(t*61)),
+                Cue.Dome=>.59f*Bell(.007f,466.16f)+.42f*Bell(.077f,698.46f)+.37f*Bell(.18f,932.32f)+
+                    .36f*Tone(233.08f)*Sin(PI*Sqrt(u))+.25f*Tone(349.23f)*Sin(PI*Sqrt(u)),
+                Cue.Breaking=>.53f*Lock(.004f,951)+.37f*Tone(344,1704)+.87f*noise*(1+.58f*Sin(t*47)),
+                Cue.Rift=>.32f*Bell(.007f,1554)+.37f*Bell(.084f,466)+
+                    (.41f*Tone(941,-6651)+1.4f*noise)*Exp(-9*t)+.37f*Lock(.075f,124),
+                Cue.RuneRise=>.61f*Bell(.004f,311)+.51f*Bell(.086f,466)+.29f*Tone(110,225)+
+                    (.18f*noise+.38f*Tone(435,-542))*(1+u*1.25f),
+                Cue.RuneFall=>.85f*Tone(118,-244)*Exp(-5.3f*t)+.64f*Tone(63,-20)*Exp(-2.2f*t)+
+                    noise*1.62f*Exp(-3.13f*t)+.55f*Bell(.074f,941)+.29f*Bell(.145f,1554),
+                Cue.Draw=>.18f*Tone(455,847)+.27f*Tone(673,1290)+noise*(.56f+u*.88f)+.41f*Bell(.078f,1370),
+                Cue.FirstBell=>.55f*Bell(.000f,392)+.47f*Bell(.118f,493.88f)+.81f*Bell(.239f,587.33f),
+                Cue.Plate=>.51f*Tone(274,-387)+.82f*Bell(0,512)+.58f*Bell(.099f,341)+noise*.86f,
+                Cue.Veil=>.32f*Tone(830,-1440)+.21f*Tone(865,-1470)+noise*1.19f*Sin(PI*Sqrt(u)),
+                Cue.Signal=>.68f*Tone(753,815)*(.72f+.28f*Cos(t*Tau*5))+.29f*Bell(.161f,1661)+noise*.18f,
+                Cue.Timber=>.54f*Tone(109,-122)*Exp(-14*t)+.36f*Bell(.019f,194)+noise*.73f*Exp(-7*t)+.168f*Bell(.108f,773),
+                Cue.Breach=>.819f*Tone(84,-116)*Exp(-6*t)+.52f*Tone(61,-32)*Exp(-2.51f*t)+noise*(1.17f*Exp(-9*t)+
+                    .613f*Pow(.5f+.5f*Cos(71*t),3))+.65f*Bell(.046f,132)+.394f*Bell(.238f,327)+.31f*Bell(.35f,1578),
+                Cue.Pulley=>.428f*Tone(185,295)*Exp(-15*t)+.531f*Bell(.015f,623)+.355f*Bell(.102f,1324)+noise*.43f*Pow(Cos(37*t),2),
+                Cue.Beacon=>.517f*Bell(0,440)+.4f*Bell(.045f,880)+.58f*Bell(.154f,659.3f)+.29f*Bell(.177f,1318.6f),
+                Cue.Summons=>.52f*Bell(.018f,174.61f)+.48f*Bell(.086f,349.23f)+.62f*Bell(.273f,261.63f)+.42f*Bell(.321f,523.25f),
+                Cue.Coda or Cue.Hold=>.24f*(Tone(110)+Tone(220)+Tone(260.4f)+.67f*Tone(443.6f))*Exp(-2.39f*t)+
+                    .58f*Bell(.026f,440)+.76f*Bell(.437f,cue==Cue.Coda?659.25f:349.23f)+
+                    .57f*Bell(.715f,cue==Cue.Coda?880:293.66f)+.84f*Bell(1.1f,cue==Cue.Coda?987.77f:220)+
+                    .38f*Bell(1.59f,440)+.49f*Bell(1.631f,880),
+                Cue.Whistle=>.312f*Tone(973,310)*Exp(-14*t)+.398f*Bell(.085f,1452)+.32f*Bell(.119f,1468)+.065f*noise,
+                Cue.Twin=>.33f*Tone(91,-74)*Exp(-4*t)+.75f*noise*Exp(-7*t)+.53f*Bell(.031f,587)+.32f*Bell(.109f,881)+.244f*Bell(.192f,1175),
+                Cue.Claw=>.81f*noise*Exp(-16*t)+.36f*Tone(223,-834)+.28f*Tone(407,-1718)*Exp(-10*t),
+                Cue.Latch=>.55f*noise*Pow(.5f+.5f*Cos(t*89),3)+.49f*Bell(.007f,325)+.272f*Bell(.121f,972),
+                Cue.Muzzle=>.56f*Tone(374,-2048)*Exp(-16*t)+1.2f*noise*Exp(-14*t)+.32f*Bell(.016f,469),
+                Cue.Rotor=>noise*.61f*Pow(.5f+.5f*Cos(Tau*t*(5+t*13)),2)+.44f*Tone(86,230)+.16f*Tone(250,629),
+                Cue.Blowoff=>.49f*Tone(163,-76)*Exp(-11*t)+.26f*Bell(.172f,334)+noise*(.34f+.95f*Exp(-5*t)),
+                Cue.Barrage=>.48f*Tone(96,-41)*Exp(-3*t)+noise*.73f*Pow(.5f+.5f*Cos(t*75),4)+
+                    .55f*Bell(.004f,196)+.5f*Bell(.081f,294)+.47f*Bell(.165f,392)+.33f*Bell(.168f,587),
+                Cue.Buckler=>.43f*Bell(0,231)+.26f*Bell(.009f,645)+.32f*Tone(400,-939)*Exp(-13*t)+noise*Exp(-21*t),
+                Cue.Crescent=>.86f*noise*Pow(.5f+.5f*Cos(71*t),1.4f)+.29f*Tone(1570,-4600)+.38f*Bell(.016f,470),
+                Cue.Fold=>.48f*noise+.28f*Tone(238,1787)+.33f*Tone(1500,-2413)+.24f*Bell(.035f,1175),
+                Cue.Ebony=>.25f*Tone(971,-1281)+.46f*Tone(125,-107)*Exp(-3*t)+.64f*noise*Exp(-9*t)+
+                    .37f*Bell(.037f,1479)+.52f*Bell(.091f,740)+.59f*Bell(.124f,311),
+                Cue.Smith=>.47f*Bell(.004f,195)+.52f*Bell(.016f,393)+.28f*Bell(.011f,880)+.377f*Tone(79,-54)+noise*Exp(-18*t),
+                Cue.Toll=>.47f*Tone(147)+.27f*Tone(148)+.19f*Tone(355)+.24f*Bell(.02f,586)+.17f*Tone(884)+noise*.31f*Exp(-13*t),
+                Cue.Turn=>noise*Pow(.5f+.5f*Cos(t*66),2)+.55f*Bell(.122f,864)+.23f*Tone(181,377),
+                Cue.Hiss=>noise*.82f+.39f*Tone(1108,-1364)*Exp(-8*t),
+                Cue.Lullaby=>.52f*Bell(.004f,1760)+.42f*Bell(.12f,1175)+.57f*Bell(.25f,880)+
+                    (.35f*Tone(587,-33)+.14f*Tone(590,-35))*(.8f-.18f*Cos(13*PI*u)),
+                Cue.Stone=>(.74f*noise+.38f*Tone(133,-96))*Pow(.5f+.5f*Cos(6*PI*u),2)+.32f*Bell(.12f,622),
+                Cue.Horn=>.48f*Tone(222,-77)+.31f*Tone(444,-154)+.23f*Tone(667,-231)+noise*.31f,
+                Cue.Avalanche=>noise*.85f+.49f*Tone(73,-27)+Tone(157,-66)*.37f*Sin(22*t),
+                Cue.Pin=>.42f*Lock(.001f,746)+.31f*Bell(.029f,1319)+.23f*Bell(.066f,1976),
+                Cue.Cross=>1.15f*noise*Exp(-23*t)+.64f*Tone(161,-854)*Exp(-18*t)+Lock(.011f,329)*.76f+
+                    .37f*Bell(.017f,659)+.36f*Bell(.047f,988)+.43f*Bell(.078f,1319)+.19f*Bell(.134f,1976),
+                Cue.Vault=>noise*(.78f-.29f*Cos(15*t))+.22f*Tone(190,1551)*Exp(-7*t)+Lock(.204f,144)*.94f,
+                Cue.Vane=>.31f*noise*(1+.44f*Sin(74*t))+.41f*Bell(.008f,392)+.38f*Bell(.077f,588)+.18f*Bell(.173f,784),
+                Cue.Flock=>1.06f*noise*(.57f+.38f*Cos(t*172))+.57f*Lock(.002f,437)+
+                    .57f*Lock(.024f,659)+.62f*Lock(.041f,825)+.42f*Lock(.059f,1108),
+                Cue.Loose=>.81f*Tone(384,-2260)*Exp(-17*t)+1.4f*noise*Exp(-11*t)+
+                    .29f*Bell(.009f,988)+.18f*Bell(.023f,1480)+.21f*Tone(124,918)*Exp(-16*t),
+                Cue.Loop=>Lock(.001f,770)+.83f*Lock(.047f,1159)+.84f*noise*Exp(-8*t)+.42f*Tone(141,2011)*Exp(-9*t),
+                Cue.Bearing=>.47f*Bell(.001f,1175)+.46f*Bell(.021f,880)+Lock(.016f,294)*.54f,
+                Cue.Bird=>.24f*noise*(1+.5f*Sin(t*46))+.33f*Tone(1613,1617)*Exp(-8*t)+.24f*Bell(.113f,2217),
+                // Low displaced air and the ringing tang share a shorter attack on the
+                // way back. The third cut rises, the narrow fourth keeps a high whistle.
+                Cue.Sweep=>noise*(1.71f-.66f*Cos(u*12))+.33f*Tone(261,-2105)*Exp(-18*t)
+                    +.22f*Bell(.019f,1149)+.09f*Tone(1520,-6114),
+                Cue.Reap=>noise*(1.02f+.8f*Sin(u*13))+.31f*Tone(171,912)*Exp(-26*t)
+                    +.34f*Tone(1272,-6863)*Exp(-9*t)+.18f*Bell(.032f,764),
+                Cue.Upstroke=>noise*1.52f+.47f*Tone(101,1231)*Exp(-12*t)+.2f*Bell(.014f,480)
+                    +.16f*Tone(731,2172)+Lock(.033f,132)*.31f,
+                Cue.Pierce=>noise*2.35f*Exp(-21*t)+.42f*Tone(621,5433)*Exp(-16*t)+
+                    .49f*Bell(.008f,1512)+.18f*Bell(.018f,2161),
+                Cue.Rebound=>.51f*Lock(.001f,514)+.44f*Bell(.024f,752)+.33f*Bell(.049f,1126)
+                    +.29f*Tone(305,3112)*Exp(-12*t)+.78f*noise*Sin(t*46),
+                Cue.Windlass=>.74f*Lock(.001f,473)+.8f*Lock(.044f,703)+.77f*Lock(.078f,867)
+                    +.61f*Lock(.129f,1331)+.31f*Tone(92,1857)+noise*(.67f+.23f*Sin(t*117)),
+                Cue.Inlay=>.64f*Bell(.001f,1175)+.46f*Bell(.016f,1760)+.33f*Bell(.058f,2349)+
+                    .24f*Tone(1565,-277)*Exp(-12*t),
+                Cue.Uphold=>.45f*Bell(.003f,293)+.43f*Bell(.086f,440)+.32f*Bell(.159f,587)+
+                    (.29f*Tone(66,327)+.17f*Tone(146,837)+1.62f*noise)*Sin(PI*u*.81f),
+                Cue.Backlash=>.53f*Lock(.004f,641)+.38f*Bell(.001f,1610)+.33f*Tone(824,-2183)*Exp(-11*t)+
+                    1.21f*noise*(.67f+.49f*Cos(t*165)),
+                Cue.Riven=>.68f*Tone(139,-716)*Exp(-18*t)+.71f*Tone(60,-55)*Exp(-6*t)+
+                    .17f*Tone(98,-73)*Exp(-3*t)+noise*1.32f*Exp(-9*t)+.38f*Bell(.021f,293)+
+                    .54f*Lock(.045f,110)+.39f*Lock(.151f,201)+.31f*Lock(.258f,302)+.27f*Lock(.303f,590),
+                Cue.Splinter=>.52f*Tone(85,-173)*Exp(-7*t)+.42f*Tone(179,-1490)*Exp(-19*t)+
+                    noise*1.58f*Exp(-14*t)+.42f*Lock(.05f,197)+.43f*Lock(.122f,329)+.32f*Lock(.174f,493)
+                    +.34f*Bell(.011f,880)+.24f*Bell(.045f,1322)+.19f*Bell(.121f,1976),
+                Cue.Banner=>.72f*Lock(.003f,214)+.36f*Tone(119,176)*Exp(-11*t)+.46f*Bell(.04f,623)+.41f*Bell(.12f,933),
+                Cue.Fetters=>.74f*Lock(.001f,1152)+.69f*Lock(.055f,659)+.46f*Lock(.135f,572)
+                    +.74f*Lock(.233f,1072)+.41f*Tone(324,-1260)*Exp(-17*t),
+                Cue.Brace=>.78f*Lock(.003f,212)+.63f*Lock(.032f,319)+.43f*Tone(71,-193)*Exp(-10*t),
+                Cue.Strafe=>1.15f*noise*(.74f+.54f*Cos(t*81))+.33f*Tone(141,2011)*Exp(-15*t),
+                Cue.Bow=>.46f*Tone(505,-1850)*Exp(-18*t)+.64f*noise+.23f*Bell(.019f,1047),
+                Cue.Gale=>noise*.86f*(1-u)+.36f*Tone(693,-1004)+.42f*Tone(154,682)*Exp(-9*t),
+                Cue.Chime=>.41f*Bell(0,659)+.64f*Bell(.031f,988)+.28f*Bell(.066f,1318),
+                Cue.Cadence=>.63f*Bell(0,523)+.44f*Bell(.009f,1047)+.39f*Bell(.01f,1568)+
+                    (.18f*Tone(392)+.18f*Tone(659)+.16f*Tone(784))*Sin(PI*Sqrt(u)),
+                Cue.Footsteps=>noise*Exp(-21*t)+.36f*Tone(132,-225)*Exp(-33*t),
+                Cue.Hush=>noise*.78f*Exp(-9*t)+Tone(849,-1707)*.23f,
+                Cue.Parry=>Bell(0,1110)+.7f*Bell(.029f,1662)+.55f*Bell(.09f,2220)+noise*.3f,
+                Cue.Awaken=>.75f*Bell(0,392)+.65f*Bell(.07f,588)+.48f*Bell(.16f,784)+Tone(85,90)*.29f,
+                Cue.Slip=>noise*2.15f*Sin(PI*u)*Exp(-6*t)+.21f*Tone(640,-2490)*Exp(-17*t),
+                Cue.Sand=>noise*1.4f*Exp(-34*t)+Lock(.031f,227)*.42f+.18f*Tone(97,-194)*Exp(-41*t),
+                Cue.Shell=>.46f*Bell(.004f,782)+.57f*Bell(.026f,1282)+.32f*Bell(.017f,261)+.72f*noise*Exp(-42*t),
+                Cue.Heart=>.33f*Bell(.001f,523)+.24f*Bell(.063f,784)+.34f*Tone(329,253)*Exp(-11*t),
+                Cue.Crack=>.64f*Tone(132,-620)*Exp(-21*t)+.61f*Tone(72,-168)*Exp(-17*t)+
+                    noise*2.26f*Exp(-26*t)+Lock(.018f,317)*.37f+Lock(.047f,417)*.23f,
+                Cue.Anchor=>.36f*(Tone(1244,240)+.42f*Tone(1865,-390))*Exp(-21*t)+.18f*noise*Exp(-78*t)
+                    +.34f*Tone(831,-140)*Exp(-29*t),
+                Cue.Feint=>noise*.64f*Exp(-46*t)+.32f*Tone(365,-1320)*Exp(-29*t)+.25f*Tone(117,-456)*Exp(-31*t),
+                Cue.Unready=>(.48f*Tone(286,-1040)+.38f*Tone(442,-1690))*Exp(-14*t)+.18f*noise*Exp(-60*t),
+                Cue.StepOrder=>noise*.82f*Exp(-61*t)+.39f*Tone(567,-1150)*Exp(-72*t)+.37f*Tone(219,-415)*Exp(-38*t),
+                Cue.Challenge=>.57f*Bell(.004f,1109)*Exp(-9*t)+.52f*Tone(285,-1810)*Exp(-22*t)+noise*.47f*Exp(-25*t),
+                Cue.Warn=>.48f*Tone(214,-357)+noise*.26f,
+                Cue.Tether=>Bell(0,1360)+Bell(.045f,1180)+noise*.66f,
+                Cue.Slash=>noise*Sin(PI*Sqrt(u))*1.6f+.13f*Tone(1100,-3600),
+                Cue.Hit=>.52f*Tone(370,-1560)*Exp(-21*t)+noise*.56f+.26f*Tone(1240),
+                Cue.Dash=>noise+.24f*Tone(170,1270),
+                Cue.Cast=>.5f*Bell(0,784)+.46f*Bell(.06f,1175)+.35f*Tone(392,1880),
+                Cue.Hurt=>.5f*Tone(164,-480)+noise,
+                Cue.Slam=>noise+.66f*Tone(101,-212),
+                Cue.Down=>.5f*Tone(590,-1890)+.26f*Tone(785,-2300),
+                _=>.58f*(Bell(0,523)+Bell(.12f,659)+Bell(.25f,784)+Bell(.42f,1047))
+            };
+            float envelope=Min(1,t*260)*Pow(1-u,cue is Cue.Win or Cue.Hold or Cue.Coda?.55f:1.75f);
+            short value=(short)(Math.Clamp(sample*envelope,-1,1)*30000);
+            samples[i*2]=(byte)value;
+            samples[i*2+1]=(byte)(value>>8);
+        }
+        return new AudioStreamWav {Format=AudioStreamWav.FormatEnum.Format16Bits,MixRate=Rate,Data=samples};
+    }
+}

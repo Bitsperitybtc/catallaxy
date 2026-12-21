@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export DOTNET_ROOT="$PWD/.tools/dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+export PATH="$DOTNET_ROOT:$PATH" DOTNET_CLI_HOME="$PWD/.tools/home" NUGET_PACKAGES="$PWD/.tools/packages"
+godot="$PWD/.tools/godot/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64"
+if [[ ! -x "$godot" || ! -x "$DOTNET_ROOT/dotnet" ]]; then
+    echo "Run ./setup.sh first." >&2; exit 1
+fi
+case ${1:-menu} in
+  test)
+    dotnet run -c Release --project tests
+    dotnet build game -v:q
+    log=$(mktemp)
+    trap 'rm -f -- "$log"' EXIT
+    "$godot" --headless --path game --quit-after 3 2>&1 | tee "$log"
+    grep -q '^CATALLAXY_MENU_READY' "$log"
+    "$godot" --headless --path game --quit-after 3 -- --legacy 2>&1 | tee -a "$log"
+    grep -q '^CATALLAXY_READY' "$log"
+    "$godot" --headless --path game --fixed-fps 60 --quit-after 690 -- --compare --verify-kael 2>&1 | tee -a "$log"
+    grep -q '^KAEL_MOTION_OK' "$log"
+    "$godot" --headless --path game --fixed-fps 60 --quit-after 80 -- --train --ui-test 2>&1 | tee -a "$log"
+    grep -q "^INPUT_SCENE_OK" "$log"
+    "$godot" --headless --path game --fixed-fps 60 --quit-after 80 -- --gallery --motions 2>&1 | tee -a "$log"
+    grep -q '^MOTIONS_OK count=8' "$log"
+    if grep -q 'ERROR:' "$log"; then exit 1; fi ;;
+  build)
+    dotnet build game
+    dotnet build server -c Release -v:q ;;
+  auswertung)
+    shift; exec python3 tests/bedienung.py "$@" ;;
+  duell)
+    shift
+    if [[ $# -gt 0 && $1 != --* ]]; then hero=$1;shift;else hero=Kael;fi
+    if [[ $# -gt 0 && $1 != --* ]]; then enemy=$1;shift;elif [[ "$hero" == Liora ]];then enemy=Kael;else enemy=Liora;fi
+    exec ./catallaxy train --spar --hero "$hero" --enemy "$enemy" "$@" ;;
+  meister)
+    shift
+    if [[ $# -gt 0 && $1 != --* ]]; then hero=$1;shift;else hero=Liora;fi
+    exec ./catallaxy train --master --hero "$hero" "$@" ;;
+  schritt)
+    shift
+    if [[ $# -gt 0 && $1 != --* ]]; then hero=$1;shift;else hero=Liora;fi
+    exec ./catallaxy train --footwork --hero "$hero" "$@" ;;
+  kombi)
+    shift
+    exec ./catallaxy train --chain "$@" ;;
+  versuch)
+    shift
+    seat=1
+    if [[ $# -gt 0 && $1 != --* ]]; then seat=$1;shift;fi
+    if [[ ! $seat =~ ^[1-8]$ ]]; then echo "Für die Testreihe eine Kennung von 1 bis 8 wählen." >&2;exit 2;fi
+    exec ./catallaxy train --guard --series "$seat" "$@" ;;
+  trial)
+    case ${2:-ref} in
+      a|A) trial=direct ;;
+      b|B) trial=shift ;;
+      ref) trial=reference ;;
+      *) echo "./catallaxy trial [ref|a|b] [--wasd|--mouse]" >&2; exit 2 ;;
+    esac
+    shift
+    if [[ $# -gt 0 ]]; then shift; fi
+    exec ./catallaxy train --guard "--$trial" "$@" ;;
+  zauber)
+    shift
+    hero=Kael
+    if [[ $# -gt 0 && $1 != --* ]]; then hero=$1;shift;fi
+    dotnet build game -v:q
+    exec "$godot" --path game -- --train --signature --hero "$hero" "$@" ;;
+  steg)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --catwalk "$@" ;;
+  dorf)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --sights --hero Liora --stroll --season 0 --postcard "$@" ;;
+  chor)
+    shift
+    flags=(--sing)
+    if [[ ${1:-} == --film ]]; then shift;flags=(); fi
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --choir "${flags[@]}" "$@" ;;
+  lesetest)
+    shift
+    seat=1
+    if [[ $# -gt 0 && $1 != --* ]];then seat=$1;shift;fi
+    if [[ ! $seat =~ ^[1-8]$ ]];then echo "Für die Testreihe eine Kennung von 1 bis 8 wählen." >&2;exit 2;fi
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --breach --passage "$seat" "$@" ;;
+  gasse)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --breach --read "$@" ;;
+  heimkehr)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --homecoming "$@" ;;
+  sturm)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --country --siege-show --seed 157 --flip --assault 1 --seat 6 --expect 5296 "$@" ;;
+  siege)
+    shift; exec ./catallaxy solo --siege "$@" ;;
+  replay)
+    shift
+    tape=aktuell
+    if [[ $# -gt 0 && $1 != --* ]]; then
+      if [[ ! -f "$1" ]]; then echo "Aufzeichnung fehlt   $1" >&2; exit 2; fi
+      tape=$(realpath "$1")
+      shift
+    fi
+    dotnet build game -v:q
+    exec "$godot" --path game -- --train --tape "$tape" "$@" ;;
+  messen)
+    shift
+    dotnet build game -v:q
+    export CATALLAXY_GODOT="$godot"
+    exec python3 tests/frames.py "$@" ;;
+  balance)
+    shift; exec bash tests/balance.sh "$@" ;;
+  hilfe-test)
+    exec dotnet run --project tests -c Release -- --help-route ;;
+  load)
+    shift
+    dotnet build server -c Release -v:q
+    dotnet build tests -c Release -v:q
+    exec python3 tests/load.py "$@" ;;
+  network)
+    shift
+    exec dotnet run --project tests -c Release -- --network "$@" ;;
+  host)
+    shift
+    dotnet build server -c Release -v:q
+    exec dotnet server/bin/Release/net10.0/Server.dll "$@" ;;
+  menu|train|gallery|join|solo)
+    action=${1:-menu}
+    if [[ $# -gt 0 ]]; then shift; fi
+    dotnet build game -v:q
+    if [[ $action == solo || $action == menu ]]; then dotnet build server -c Release -v:q; fi
+    exec "$godot" --path game -- "--$action" "$@" ;;
+  compare)
+    dotnet build game -v:q
+    shift
+    exec "$godot" --path game "$@" -- --compare ;;
+  legacy)
+    shift
+    dotnet build game -v:q
+    exec "$godot" --path game -- --legacy "$@" ;;
+  play|preview|editor)
+    action=${1:-play}
+    if [[ $# -gt 0 ]]; then shift; fi
+    dotnet build game -v:q
+    if [[ $action != preview ]]; then dotnet build server -c Release -v:q; fi
+    if [[ $action == editor ]]; then exec "$godot" --editor --path game "$@"; fi
+    if [[ $action == preview ]]; then
+      mkdir -p captures
+      exec "$godot" --path game --audio-driver Dummy --fixed-fps 60 "$@" -- --capture "$PWD/captures"
+    fi
+    exec "$godot" --path game "$@" ;;
+  *) echo "Usage: ./catallaxy [menu|play|legacy|test|preview|editor|build|compare|train|gallery|host|join|solo|siege|sturm|heimkehr|gasse|lesetest|network|load|hilfe-test|trial|versuch|auswertung|balance|replay|messen|zauber|dorf|chor|steg|kombi|schritt|meister|duell]" >&2; exit 2 ;;
+esac

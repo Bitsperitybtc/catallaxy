@@ -1,0 +1,9 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <RootNamespace>Catallaxy</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="../sim/**/*.cs" /></ItemGroup>
+</Project>

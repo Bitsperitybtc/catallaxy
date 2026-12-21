@@ -1,0 +1,9 @@
+.tools/
+.godot/
+bin/
+obj/
+captures/
+*.user
+
+__pycache__/
+*.blend[0-9]

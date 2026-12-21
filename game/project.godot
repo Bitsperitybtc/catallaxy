@@ -1,0 +1,24 @@
+config_version=5
+[application]
+config/name="Catallaxy"
+boot_splash/bg_color=Color(0.0352941, 0.0941176, 0.152941, 1)
+boot_splash/image="res://emblem/Splash.png"
+boot_splash/fullsize=false
+config/icon="res://emblem/Icon.png"
+run/main_scene="res://Clearing.tscn"
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=810
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+[dotnet]
+project/assembly_name="Catallaxy"
+[physics]
+common/physics_ticks_per_second=60
+[rendering]
+renderer/rendering_method="mobile"
+rendering_device/fallback_to_opengl3=true
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
