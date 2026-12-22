@@ -35,64 +35,6 @@ internal partial class Overlay
         Line(p+new Vector2(-7,-1)*factor,p+new Vector2(-2,4)*factor,tone,2.7f*factor);
         Line(p+new Vector2(-2,4)*factor,p+new Vector2(8,-6)*factor,tone,2.7f*factor);
     }
-    void CardStamp(float x,string caption,bool selected)
-    {
-        float w=Length(caption,15)+(selected?46:32);
-        var r=new Rect2(x,206,w,28);
-        Box(r,selected?gold:Fade(ink,.91f),selected?pale:border,5);
-        if(selected)TickMark(new(x+17,220),ink,.89f);
-        LabelAt(caption,x+(selected?34:16),220,15,selected?ink:gold);
-    }
-    void StyleCards()
-    {
-        for(int p=0;p<3;p++)
-        {
-            int path=p;float x=144+388*p;
-            var target=Study.Choose(page,p);
-            var pair=Mastery.Suggest(p,Math.Max(1,Budget));
-            bool active=Budget>0 && page==target;
-            bool complete=pair.First==target.First && pair.Second==target.Second && Budget>0;
-            var r=new Rect2(x,194,376,325);
-            bool over=r.HasPoint(Cursor);
-            var edge=active?gold:over?pale:new Color("42606c");
-            Box(r,active?new("183a43"):over?new("193642"):new("102534"),edge,5,active?2.45f:over?1.9f:1.15f);
-            Chapter(new Rect2(x+3,197,370,135),path,active||over?1:.81f);
-            Line(new(x+3,333),new(x+373,333),edge);
-            if(active)CardStamp(x+11,opened==page && Study.NewArts(page)==0?"Aktiv":"Gewählt",true);
-            else if(Budget==0)CardStamp(x+11,"Ab Stufe 2",false);
-            else if(!complete)CardStamp(x+11,"Nur Talente",false);
-            else if(over)CardStamp(x+11,"Auswählen",false);
-            var design=FieldNotes.Path(Me.Kind,p);
-            LabelAt(Kit.Paths[p].Name,x+188,355,23,active?gold:pale,true,1,333);
-            string goal=target[p]==4?design.Goal:"Ausbauziel   ·   "+design.Goal;
-            LabelAt(goal,x+188,380,17,active?mint:aqua,false,1,347);
-            var copy=Bound(target[p]==4?design.Mastery:design.Opening);
-            int size=17;
-            while(Rows(copy,342,size).Length>3 && size>14)size--;
-            var lines=Rows(copy,342,size);
-            CheckInk($"style {p} rows {lines.Length}",lines.Length<=3);
-            Prose(lines,x+188,427-(lines.Length-1)*10.25f,size,white,20.5f,1);
-            Line(new(x+14,466),new(x+362,466),Fade(edge,.45f),1);
-            if(!complete && Budget!=0)
-            {
-                LabelAt("Du behältst deine beiden Techniken.",x+188,492,16,muted,false,1,335);
-            }
-            else
-            {
-                for(int k=0;k<2;k++)
-                {
-                    int id=4+p*2+k;
-                    float left=x+17+k*177;
-                    ArtTile(new(left+15,492),29,id,edge);
-                    LabelAt(Kit.Skills[id].Name,left+39,492,16,active?pale:muted,false,0,131);
-                }
-            }
-            if(Budget>0)Register(r,()=>{
-                MarkDraft(target,complete?"":"Die Talente wechseln. Das zugehörige Technikpaar ist noch nicht frei.");
-                SelectPath(path);selectedArt=page.First;
-            });
-        }
-    }
 
     void PlannedKeys()
     {
@@ -157,7 +99,7 @@ internal partial class Overlay
         if(id>=4 && id<10 && ArtId(slot,opened)!=id && Study.Knows(ArtId(slot,opened)-4))
             technique="Ersetzt "+Kit.SkillAt(slot,opened).Name+" auf "+Keys.Label((Button)slot);
         var how=Rows(Bound(s.Action),594,18);
-        var use=Rows(Bound(FieldNotes.Drill(Me.Kind,page,id)),594);
+        var use=Rows(Bound(FieldNotes.Drill(Me.Kind,page,slot==Slot.Dodge?-1:id)),594);
         float h=127+how.Length*22+use.Length*21+(technique==""?0:29);
         float top=528-h;
         CheckInk($"hover {slot}",top>175);

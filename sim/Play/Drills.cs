@@ -69,16 +69,16 @@ public static partial class FieldNotes
             "Warte auf die Fessel. Ziele auf deinen Freund oder direkt auf dich."
         ],
         [
-            "Wechsle die Seite mit E. Triff mit Q aus einem anderen Winkel.",
-            "Lege den Schatten außer Reichweite des Gegners. Tausche mit E.",
-            "Lass einen Gegner ausholen. Tausche mit dem Schatten hinter ihm.",
-            "Lade Fokus von beiden Seiten. Warte vor dem Angriff die Rolle ab.",
-            "Triff die Flanke. Wechsle die Seite und nutze erneut Q.",
-            "Wirf die Klinge, bevor der Gegner seinen Heilkreis erreicht.",
-            "Trenne einen Fernkämpfer vom Ziel. Tausche hinter dem Rauch mit E.",
-            "Laufe geradeaus und springe seitlich, während die Kopie weiterläuft.",
-            "Lege den Treffer auf das Gerät. Nutze die Pause zum Vorstoß.",
-            "Spanne den Draht quer über den Rückweg und warte seitlich davon."
+            "Wirf beide Klingen und rufe sie mit derselben Taste zurück. Steh so, dass das Ziel auf dem Rückweg liegt.",
+            "Schick den Schatten hinter das Ziel. Wirf die Klinge, beide treffen aus zwei Richtungen. Dann tausche.",
+            "Ziele auf eine Wand und halte den Zeiger danach dorthin, wo du landen willst. Wirf im Flug die Klinge.",
+            "Fülle den Mond mit drei verschiedenen Treffern. Beende es unter der roten Marke am Lebensbalken.",
+            "Bleibe dicht am Ziel und folge ihm mit dem Zeiger. Mit einer Wand dahinter hält der letzte Hieb es fest.",
+            "Umlaufe dein Ziel im Nebel. Der erste Hieb springt hin und trifft kritisch.",
+            "Lege die Kuppel zwischen dich und die Schützen. Kämpfe mit einem Gegner allein darin.",
+            "Warte auf das Ausholen und drücke erst dann. Danach stehst du hinter dem Angreifer.",
+            "Warte, bis dein Gegner einen Schild oder seinen wichtigsten Skill nutzt. Dann stiehl beides.",
+            "Vergifte deine Klingen, staple das Gift am ersten Gegner und wirf die Klinge durch ihn auf den nächsten."
         ],
         [
             "Schicke den Luchs mit W voraus. Triff dieselbe Beute mit dem Speer.",
@@ -103,13 +103,27 @@ public static partial class FieldNotes
             "Warte auf den Nahkämpfer. Stoße ihn in das Schussfeld der Wacht.",
             "Gehe in Deckung. Bleibe bis zum Ende der Kühlung stehen.",
             "Lenke einen Pfeil von der Wacht ab und richte sie dann mit E neu aus."
+        ],
+        [
+            "Halte die Taste und lass im hellen Feld des Balkens los. Tippe, wenn jemand zu nah steht.",
+            "Tippe auf dein Ziel und halte danach auf dieselbe Stelle. Der Nasse friert ein.",
+            "Setze den Felsen vor die Füße deines Gegners oder zwischen euch. Schiebe ihn mit dem Windstoß los.",
+            "Halte dein Ziel erst mit Frost oder Sog fest. Dann lege den Weltenklang auf die Stelle.",
+            "Triff mit Grundangriffen. Klicke dein Ziel an: Tippen schickt eine Sphäre, Halten alle.",
+            "Klicke mit den Sphären ein Ziel außer Reichweite an und springe hin. Sie fliegen bei der Ankunft los.",
+            "Klicke einen Freund an. Wer in den Teich unter ihm läuft, wird nass.",
+            "Lass die Mauer hinter deinem Gegner wachsen und stoße ihn mit dem Windstoß dagegen.",
+            "Lege die Flammen quer in den Weg einer Monstergruppe und bleibe dahinter.",
+            "Mach erst mehrere Gegner mit der Welle nass. Dann klicke einen von ihnen an.",
+            "Setze den Sog zwischen Gegner und einen Felsen. Danach trifft der Weltenklang alle auf einmal.",
+            "Warte auf den stärksten Angriff deines Gegners und schließe dich erst dann ein."
         ]
     ];
 
     public static string Drill(Kind kind,Loadout sheet,int index)
     {
-        if(index==10)return "Rolle quer durch den Angriff. Entscheide schon vorher, wo du landen willst.";
-        if((uint)index>=10 || !Catalog.Playable(kind))throw new ArgumentOutOfRangeException();
+        if(index<0)return "Rolle quer durch den Angriff. Entscheide schon vorher, wo du landen willst.";
+        if((uint)index>=exercises[(int)kind].Length || !Catalog.Playable(kind))throw new ArgumentOutOfRangeException();
         bool Has(int k)=>sheet.First==k || sheet.Second==k;
         return (kind,index) switch
         {
@@ -127,7 +141,6 @@ public static partial class FieldNotes
             (Kind.Sera,3) when sheet.B==4=>"Lenke die Mitte beim nächsten Einsatz auf einen zaubernden Gegner.",
             (Kind.Sera,3) when sheet.C==4=>"Laufe mit den Verletzten und verstärke die Schläge bei Gold mit R.",
             (Kind.Orren,3) when sheet.B==4=>"Triff die gegnerische Schutzlinie und stürme mit E durch die Bresche.",
-            (Kind.Nyra,3) when sheet.C==4=>"Lade Fokus für R. Ziele dann zwischen die Geräte der Gegenseite.",
             (Kind.Fenna,3) when sheet.B==4=>"Schicke den Luchs vor euch. Prüfe das Gelände vor dem Angriff.",
             (Kind.Fenna,3) when sheet.C==4=>"Lass den Luchs eure Stellung schützen und verteidige den Rand mit Q.",
             (Kind.Fenna,5) when sheet.A==0=>"Triff die Beute aus der Nähe. Für die Fessel brauchst du Rudel auf Stufe 1.",

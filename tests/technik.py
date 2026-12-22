@@ -44,7 +44,7 @@ def run(folder):
             images=raw/code
             images.mkdir()
             with (dest/"ablauf.log").open("w") as log:
-                sp.run([str(GODOT),"--path",str(game),"--rendering-method","mobile","--rendering-driver","vulkan",
+                sp.run([str(GODOT),"--path",str(game),"--rendering-method","forward_plus","--rendering-driver","vulkan",
                         "--fixed-fps","60","--disable-vsync","--write-movie",str(source),"--quit-after","1210",
                         "--","--train","--chain","--tech-check","--trace",str(images),"--quality","1",*flags.split()],
                        stdout=log,stderr=sp.STDOUT,check=True,timeout=390)

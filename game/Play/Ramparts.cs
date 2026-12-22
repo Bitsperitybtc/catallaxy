@@ -70,9 +70,7 @@ internal sealed partial class Landscape
                 var d=where-Citadel.Offset(u.At);
                 if(Abs(d.X)<2.13f && d.Y is >-.75f and <6.72f){hide=true;break;}
             }
-            if(hide)plant.AlphaCut=SpriteBase3D.AlphaCutMode.Disabled;
-            var col=plant.Modulate;
-            col.A=Mathf.MoveToward(col.A,hide?.09f:1,.16f);plant.Modulate=col;
+            Forest.Veil(plant,hide);
         }
         var doors=at.Y>462?Access.All:((Province)world.Sim.Ground).Doors;
         for(int i=0;i<guards.Length;i++)
@@ -212,7 +210,7 @@ internal sealed partial class Landscape
             var p=P(x,.03f,side*(39+quarry.NextSingle()*13));
             if(i%5==0)p=P(side*(81+quarry.NextSingle()*11),.02f,quarry.NextSingle()*85-42);
             if(Abs(p.X-Citadel.Water)<6.1f)continue;
-            forest.Foliage(castle,p,.813f+.728f*quarry.NextSingle(),i,false);
+            forest.Plant(castle,i%4==0?Growth.Tall:Growth.Crown,p,.813f+.5f*quarry.NextSingle(),i);
         }
         foreach(var p in new V[]{new(-67,2.9f),new(-54,-4.1f),new(-48,4.66f),new(-31,-7.16f),new(-26,6.53f),
             new(-18,-5.17f),new(-8,5.17f),new(10,-5.1f),new(17,5.21f),new(26,-5.27f),new(46,4.86f)})

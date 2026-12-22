@@ -14,7 +14,7 @@ internal partial class Overlay
         var col=steam?new Color("97eee3"):new Color("ff703c");
         if(!steam)
         {
-            Disc(f.A,f.Radius,col,.21f,f.Radius>1?2.45f:1.021f);
+            Disc(f.A,f.Radius,col,.21f);
             if(f.Radius>1)DrawPolyline(Ring(f.A,f.Radius-.12f,.044f,42,PI/2,-Tau*(f.End-Now)/(f.End-f.Start)),gold,2.4f,true);
         }
         int count=f.Radius>1?34:5;

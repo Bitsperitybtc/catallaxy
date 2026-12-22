@@ -110,7 +110,7 @@ internal partial class Playfield
             subject.Data.Experience=720;subject.Data.Learned=63;subject.Data.WorldSkills=7;
             subject.Data.Build=Hero.Build=Loadout.Template(0);
         }
-        Lens.Size=Math.Clamp(Options.Number("--survey-zoom",Options.Has("--horizon")?31:23),7,31);
+        Span=Math.Clamp(Options.Number("--survey-zoom",Options.Has("--horizon")?31:23),Near,Far);
         Land=new Landscape(this);reelFrame=Wire.Inspect(show,subject);
         int spot=Options.Number("--place",-1);
         if(Options.Has("--postcard"))Postcard=true;

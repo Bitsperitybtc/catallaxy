@@ -31,10 +31,13 @@ internal sealed partial class Landscape
             builtEdge[i]=true;used=true;
             bool spring=mid.Y< -71 && mid.X is >-61 and <93;
             bool warm=mid.X< -79 && mid.Y> -70;
-            var j=new Joinery(spring?House.Gauges:warm?House.Mill:House.Herbalist);
-            j.Headland(d.Length(),i,spring,warm,mid.Y>36);
-            var extent=V.Abs(d)*.5f+new V(7.7f);
-            WallFinish(j,mid,extent,Atan2(-d.Y,d.X),1.116f,.412f);
+            int edge=i;
+            Raise(mid,limit,()=>
+            {
+                var j=new Joinery(spring?House.Gauges:warm?House.Mill:House.Herbalist);
+                j.Headland(d.Length(),edge,spring,warm,mid.Y>36);
+                return ()=>WallFinish(j,mid,V.Abs(d)*.5f+new V(7.7f),Atan2(-d.Y,d.X),1.116f,.412f);
+            });
         }
     }
 }

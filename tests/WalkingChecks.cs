@@ -48,7 +48,7 @@ internal static partial class Checks
         Test(route.End.X<Citadel.Gate-1.23f,"the gate remains shut");
         Travel("Mahlstrom",new(-48,369),new(-30,370),WarMode.Siege,Access.All);
         Travel("Trainer",new(-9,368),new(10,368),WarMode.Bridge);
-        Travel("Duell",new(0,360),new(21,375),WarMode.Duel,Access.All,true);
+        Travel("Duell",new(0,360),new(31,385),WarMode.Duel,Access.All,true);
 
         // Independent clicks across every bank. Use collision and velocity
         // from the real world, with no teleport to an ideal corner.

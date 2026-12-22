@@ -67,7 +67,7 @@ internal sealed partial class Landscape
         {
             var a=Origin(stone.Stop);
             if(V.DistanceSquared(a,world.Hero.At)>1200)continue;
-            float z=world.Zoom;
+            float z=world.ScaleAt(a);
             var crystal=world.Screen(stone.Star.Position);
             var delta=(mouse-crystal)/z;
             bool lens=delta.X*delta.X+.754f*delta.Y*delta.Y<.598f*.598f;

@@ -1,4 +1,4 @@
-"""The dawn herald and the crescent dancer. Facing -Y, the weapons rest upright."""
+"""The dawn herald. Facing -Y, the weapons rest upright."""
 from math import sin,cos,tau,pi,sqrt
 from sculpt import (m,V,X,Y,Z,loft,joint,grid,relief,tube,layered,gem,face,bead,cutstone,
     ring,fang,limbs,ribbons,base_coat,INK,NAVY,STEEL,SILVER,GOLD,EDGE,CLARET,RED,LEATHER,TEAL,
@@ -10,12 +10,7 @@ ramps={
         '0a1422 1d2c3b 455673','12203c 1c4779 3780aa','192038 456581 a2c1cd','364864 84a8b7 f3fff7',
         '5c301c d78831 ffdf74','905123 f1c057 fff7be','401120 91242a e7652d','722039 ef5c14 ffcd47',
         '311f2b 63393e a76c52','083e70 11bfe0 dbffff','f98024 ffd147 fffff5','07131c 0d131e 28323e',
-        '143347 19678b 1ccebf','788995 efe9d7 fffffb','351427 8b4526 dd9853','622438 b9593d f1a86e'],
-    'Nyra':[
-        '0c0d29 201935 4f4068','180f32 402458 793e9d','352248 765c8e e2a8d1','55476e b092e7 fffff9',
-        '662446 d76d6c ffe6ac','953045 ff9981 fffac6','3e0f3a 9a1d5e fd53af','791356 f3338b ff90c0',
-        '191235 291852 683c99','194082 66d8ff f8fffa','bb3cce e39dfb fff8ff','070619 080a21 191631',
-        '251439 49387a 906fd9','7663a1 dac7f2 ffffff','50234e a44956 faa165','943957 e29083 ffd6ba']
+        '143347 19678b 1ccebf','788995 efe9d7 fffffb','351427 8b4526 dd9853','622438 b9593d f1a86e']
 }
 
 def lion():
@@ -114,78 +109,3 @@ def orren():
             [.063,.082,.067,.002],RED if i%3 else CLARET,10)
     ribbons(BLUE,GOLD,.217,.998)
     lion();spear()
-def crescent(b,o,r,body,edge,arc=1.99,angle=0):
-    p=V(o)
-    def orbit(i,f):
-        t=i/16
-        a=angle+(t-.5)*arc*pi
-        return p+V((sin(a),-.02*sin(pi*t),cos(a)))*r*(1-f*sin(pi*t)**.86)
-    grid(b,[[orbit(i,f) for f in [0,.124,.324,.43]] for i in range(17)],layered(edge,body,edge),smooth=False)
-    tube(b,[orbit(i,0) for i in range(17)],.011,edge,6,Y)
-
-def sickle(s):
-    b='Weapon'+('L' if s>0 else 'R')
-    p=V((.601*s,-.193,1.104))
-    tube(b,[p+Z*z for z in (-.31,-.23,-.202,.202,.24)],[.016,.063,.045,.045,.082],layered(GOLD,TEAL,NAVY,GOLD))
-    for sign in (-1,1):
-        fang(b,p+Z*.143,(.196*sign,0,.112),.059,SILVER,EDGE)
-    for k in range(5):ring(b,p+Z*(.063*k-.156),X,Y,.043,.043,.014,RED,12)
-    # Thick-to-thin hooked daggers with a separate spine and polished cutting edge.
-    def point(t,x,y=0):
-        width=.106*(1+.226*sin(pi*t))*(1-t**4.5)
-        return p+V((s*(.154*sin(pi*t)-.435*t**4.23+width*x),width*y,.196+t*.974+.057*t*abs(x)))
-    for y in (1,-1):
-        grid(b,[[point(i/17,x,y*(.45 if x==0 else .109 if abs(x)<1 else 0)) for x in (-1,-.62,0,.69,1)] for i in range(18)],
-            lambda j,i:(WHITE,SILVER,BLUE,TEAL)[i],flip=s*y<0,smooth=False)
-        tube(b,[point(i/17,.09,y*.508) for i in range(8)],.011,GOLD,6)
-    gem(b,p+Z*.238-Y*.079,.065,.132,inner=RED)
-    for i in (0,1):ring(b,p-Z*(.311+.087*i),X,Z,.048,.077,.014,EDGE,13)
-    cutstone(b,p-Z*.514,.041,.117,TEAL,GLOW)
-
-def nyra():
-    face(WHITE,SILVER,RED,3)
-    fitted(NAVY,RED)
-    for s,side in ((1,'L'),(-1,'R')):
-        limbs(s,CLARET)
-        # Divided short mantle. Silk on two five-link chains.
-        def point(u,v):
-            angle=.037+1.335*u+.11*v
-            r=.315+.352*v+.033*sin(12*u+4*v)
-            return V((s*(r*sin(angle)+.131*v),r*cos(angle)+.53*v,1.863-.74*v+.122*u-.116*sin(pi*u*3)*v*v))
-        def weight(i,j):
-            f=max(0,min(4,i/4-.5))
-            return {'Silk'+side+str(k):max(0,1-abs(f-k)) for k in range(5)}
-        grid(weight,[[point(j/19,i/20) for j in range(20)] for i in range(21)],
-            lambda i,j:EDGE if i in (14,19) or j in (0,18) else RED if i in (16,17) else INK if i<4 else NAVY,flip=s<0)
-        for k in (3,10,16):cutstone('Silk'+side+'4',point(k/19,1),.039,.094,RED,TEAL)
-        loft('Arm'+side,(s*.409,0,1.611),[(-.137,.128,.131),(-.082,.175,.177),(.011,.183,.199),(.117,.165,.173)],
-             layered(GOLD,INK,BLUE),12)
-        for i in range(3):
-            fang('Shoulder'+side,(s*(.252+.066*i),-.021,1.799-.034*i),(.176*s,.176,.217-.032*i),
-                 .078,STEEL if i==0 else CLARET,SILVER)
-        sickle(s)
-    # Asymmetric moon ornaments and hood around a visible face.
-    b='Helm'
-    for s in (-1,1):
-        tube(b,[(s*.239,-.203,2.088),(s*.197,-.233,2.014),(s*.085,-.284,1.974),(0,-.294,1.967)],
-             [.027,.05,.061,.041],CLARET,9,Z)
-        tube(b,[(s*.136,.079,2.318),(s*.179,.041,2.422),(s*.323,-.07,2.623),(s*.397,-.098,2.791)],
-            [.09,.125,.095,.006],layered(NAVY,BLUE,INK),9)
-        fang(b,(.194*s,-.086,2.389),(.153*s,-.079,.311),.077,CLARET,RED)
-        gem(b,(s*.304,-.128,2.466),.051,.095,inner=TEAL)
-        for k in range(3):
-            bead(b,(s*.282,-.065,2.123-.071*k),.034 if k!=2 else .057,GOLD if k<2 else TEAL,8)
-    crescent(b,(.161,-.317,2.325),.132,GOLD,EDGE,1.48,-.77)
-    bead(b,(.158,-.334,2.368),.047,RED,8)
-    for i in range(3):
-        loft('Neck',(0,.0,1.847+.039*i),[(-.049,.239,.242),(-.024,.29,.269),(.036,.265,.252),(.066,.196,.163)],
-             layered(GOLD if i==0 else CLARET,RED if i==1 else NAVY,CLARET),20,
-             lambda j,t,p:p+Z*(.042*sin(2*t+i)-.111*max(0,cos(t))))
-    # Two tapered tails swing from a large tie behind the hood.
-    bead(b,(0,.301,2.298),(.148,.121,.133),RED)
-    for s in (1,-1):
-        for j in range(4):
-            path=[V((s*(.058+.237*sin(.51*a)),.204+a*.177,2.313+.104*sin(a*1.12)-.146*a)) for a in (j,j+.5,j+1)]
-            tube('Tail'+str(j),path,[.106-j*.012,.113-.018*j,.094-.014*j if j<3 else .003],
-                 SILVER if s==1 else WHITE,8)
-            tube('Tail'+str(j),[p+Z*.062 for p in path],[.053,.046,.006 if j==3 else .04],TEAL if s==1 else RED,8)

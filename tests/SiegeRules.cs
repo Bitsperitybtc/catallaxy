@@ -21,7 +21,9 @@ internal static partial class Checks
         Test(land.CanStand(nyra.At) && !land.CanStand(inside),"edge of southern watchtower");
         nyra.Input=new(default,inside,Slot.W);
         sim.Advance();
-        Test(nyra.Action.Ready && sim.Owned(nyra,FieldKind.Shadow)==null,"no anchor inside stone");
+        for(int i=0;i<12;i++)sim.Advance();
+        Test(sim.Owned(nyra,FieldKind.Shadow) is {} near && land.CanStand(near.A),"no anchor inside stone");
+        nyra.Timers[(int)Slot.W]=0;nyra.AltEnd=0;
         nyra.Input=new(default,nyra.At+V.UnitX,Slot.W);
         for(int i=0;i<20;i++)sim.Advance();
         Test(sim.Owned(nyra,FieldKind.Shadow)!=null,"clear ground still valid");

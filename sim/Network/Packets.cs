@@ -37,8 +37,8 @@ public static partial class Wire
 {
     // Lake paths and the timing of all four beats are shared by spectators
     // and players. The new Dive command must name the current expedition.
-    public const int Version=16;
-    const int StateVersion=10;
+    public const int Version=20;
+    const int StateVersion=17;
     public const int Port=42670;
     public const int Interval=3;
     public const int FlashTicks=12;
@@ -50,9 +50,14 @@ public static partial class Wire
     static V Point(this BinaryReader r)=>new(r.ReadSingle(),r.ReadSingle());
     static void Write(this BinaryWriter w,Loadout k)
     {
-        w.Write(k.A);w.Write(k.B);w.Write(k.C);w.Write(k.First);w.Write(k.Second);
+        w.Write(k.A);w.Write(k.B);w.Write(k.C);w.Write(k.First);w.Write(k.Second);w.Write(k.Sheet);
+        if(k.Sheet){w.Write(k.Ranks);w.Write(k.Stats);w.Write(k.Bar);}
     }
-    static Loadout Kit(this BinaryReader r)=>new(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+    static Loadout Kit(this BinaryReader r)
+    {
+        var kit=new Loadout(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+        return r.ReadBoolean()?kit with {Ranks=r.ReadUInt64(),Stats=r.ReadUInt64(),Bar=r.ReadUInt32()}:kit;
+    }
 
     public static byte[] Submit(Message m,long arena=0)
     {
@@ -60,7 +65,7 @@ public static partial class Wire
         using var w=new BinaryWriter(buffer,Encoding.UTF8,true);
         var c=m.Command;
         w.Write(arena);w.Write(c.Number);w.Write(c.Move);w.Write(c.Aim);
-        w.Write((byte)c.Cast);w.Write(c.Attack);w.Write(c.Selected);w.Write((byte)c.Charge);w.Write(c.Drawing);w.Write((byte)c.Edge);
+        w.Write((byte)c.Cast);w.Write(c.Attack);w.Write(c.Selected);w.Write((byte)c.Charge);w.Write((byte)c.Held);w.Write((byte)c.Edge);w.Write(c.Turned);
         var q=m.Request;
         w.Write((byte)q.Verb);
         if(q.Verb!=Verb.None)
@@ -75,7 +80,7 @@ public static partial class Wire
         using var r=new BinaryReader(new MemoryStream(data,false));
         arena=r.ReadInt64();
         int seq=r.ReadInt32();
-        var c=new Order(r.Point(),r.Point(),(Slot)r.ReadByte(),r.ReadBoolean(),seq,r.ReadInt32(),r.ReadByte(),r.ReadBoolean(),(InputEdge)r.ReadByte());
+        var c=new Order(r.Point(),r.Point(),(Slot)r.ReadByte(),r.ReadBoolean(),seq,r.ReadInt32(),r.ReadByte(),(Slot)r.ReadByte(),(InputEdge)r.ReadByte(),r.ReadBoolean());
         var verb=(Verb)r.ReadByte();
         var q=verb==Verb.None?default:new Request(verb,r.ReadInt64(),r.ReadInt32(),r.Point(),r.Kit(),r.ReadString());
         if(!c.Finite || seq<=0 || !Enum.IsDefined(verb) || !float.IsFinite(q.Aim.LengthSquared()))
@@ -101,6 +106,7 @@ public static partial class Wire
         w.Write(u.Empowered);w.Write(u.Parry);w.Write(u.Catch);w.Write(u.Guard);w.Write(u.Shield);
         w.Write(u.Stunned);w.Write(u.Rooted);w.Write(u.Slow);w.Write(u.Quick);w.Write(u.Safe);
         w.Write(u.Revealed);w.Write(u.Invisible);w.Write(u.MarkEnd);w.Write(u.AltEnd);w.Write(u.Split);
+        w.Write(u.Wet);w.Write(u.WetFrom);w.Write(u.ChillEnd);w.Write(u.Chill);w.Write(u.Frozen);
         w.Write(u.Injured);w.Write(u.Blind);w.Write(u.Muted);w.Write(u.Formation);
         if(u.Pet || u.Player)
         {
@@ -109,7 +115,7 @@ public static partial class Wire
         }
         if(u.Player)
         {
-            w.Write(u.DrawFrom);w.Write(u.Peak);w.Write(u.Glide);w.Write(u.ChainTime);w.Write(u.ChainStep);
+            w.Write(u.Drift);w.Write(u.DrawFrom);w.Write(u.Peak);w.Write(u.Glide);w.Write(u.ChainTime);w.Write(u.ChainStep);
             w.Write(u.SongBeat);w.Write(u.BeatEnd);w.Write(u.QuietUntil);
             w.Write(u.FlankId);w.Write(u.FlankEnd);w.Write(u.RetreatUntil);w.Write(u.NoPush);w.Write(u.Immune);
             if(u.Kind==Kind.Kael)
@@ -118,6 +124,11 @@ public static partial class Wire
                 w.Write(u.StepWindow);w.Write(u.StepUntil);w.Write(u.StepAxis);
             }
             if(u.Kind==Kind.Sera){w.Write(u.DirectedBeat);w.Write(u.StrongBeat);}
+            if(u.Kind==Kind.Nyra)
+            {
+                w.Write(u.CritMeter);w.Write(u.FleeMeter);w.Write(u.Ambush);w.Write(u.Hush);w.Write(u.Coated);w.Write(u.LinkAt);w.Write(u.Souls);
+            }
+            if(u.Kind==Kind.Thessa){w.Write(u.CritMeter);w.Write(u.FleeMeter);w.Write((byte)u.Holding);w.Write(u.OrbCount);w.Write(u.OrbFirst);w.Write(u.OrbRow);w.Write((byte)u.Attuned);w.Write(u.WishTarget);w.Write(u.WishEnd);w.Write(u.Stones);w.Write(u.StonesEnd);w.Write(u.Well);w.Write(u.Eager);}
             if(u.Kind==Kind.Iven){w.Write(u.StoneRefill);w.Write(u.TagEnd);}
             var a1=u.LastAttempt;
             w.Write(a1.Number);w.Write(a1.Arrived);w.Write(a1.Allowed);w.Write(a1.Started);
@@ -137,7 +148,7 @@ public static partial class Wire
         u.Owner=r.ReadInt32();u.Target=r.ReadInt32();u.Contact=r.ReadInt32();u.LastHit=r.ReadInt32();
         u.LostAt=r.ReadInt32();u.Slayer=r.ReadInt32();
         u.Gauge=r.ReadSingle();u.TravelBoost=r.ReadSingle();u.Stride=r.ReadSingle();u.NoticeScale=r.ReadSingle();
-        if(u.Player)for(int i=0;i<9;i++)u.Timers[i]=r.ReadInt32();
+        if(u.Player)for(int i=0;i<u.Timers.Length;i++)u.Timers[i]=r.ReadInt32();
         var slot=(Slot)r.ReadByte();
         if(slot!=Slot.None)
             u.Action=new() {Slot=slot,Step=(ActionStep)r.ReadByte(),Start=r.ReadInt32(),Impact=r.ReadInt32(),
@@ -147,6 +158,7 @@ public static partial class Wire
         u.Empowered=r.ReadInt32();u.Parry=r.ReadInt32();u.Catch=r.ReadInt32();u.Guard=r.ReadInt32();u.Shield=r.ReadInt32();
         u.Stunned=r.ReadInt32();u.Rooted=r.ReadInt32();u.Slow=r.ReadInt32();u.Quick=r.ReadInt32();u.Safe=r.ReadInt32();
         u.Revealed=r.ReadInt32();u.Invisible=r.ReadInt32();u.MarkEnd=r.ReadInt32();u.AltEnd=r.ReadInt32();u.Split=r.ReadBoolean();
+        u.Wet=r.ReadInt32();u.WetFrom=r.ReadInt32();u.ChillEnd=r.ReadInt32();u.Chill=r.ReadByte();u.Frozen=r.ReadInt32();
         u.Injured=r.ReadInt32();u.Blind=r.ReadInt32();u.Muted=r.ReadInt32();u.Formation=r.ReadInt32();
         if(u.Pet || u.Player)
         {
@@ -155,7 +167,7 @@ public static partial class Wire
             u.SnareGuard=r.ReadInt32();u.Anchor=r.Point();u.Bearing=r.Point();u.Course=r.Point();u.SpawnTick=r.ReadInt32();
         }
         if(!u.Player)return;
-        u.DrawFrom=r.ReadInt32();u.Peak=r.ReadInt32();u.Glide=r.ReadInt32();u.ChainTime=r.ReadInt32();u.ChainStep=r.ReadInt32();
+        u.Drift=r.Point();u.DrawFrom=r.ReadInt32();u.Peak=r.ReadInt32();u.Glide=r.ReadInt32();u.ChainTime=r.ReadInt32();u.ChainStep=r.ReadInt32();
         u.SongBeat=r.ReadInt32();u.BeatEnd=r.ReadInt32();u.QuietUntil=r.ReadInt32();
         u.FlankId=r.ReadInt32();u.FlankEnd=r.ReadInt32();u.RetreatUntil=r.ReadInt32();u.NoPush=r.ReadInt32();u.Immune=r.ReadInt32();
         if(u.Kind==Kind.Kael)
@@ -164,6 +176,12 @@ public static partial class Wire
             u.StepWindow=r.ReadInt32();u.StepUntil=r.ReadInt32();u.StepAxis=r.Point();
         }
         if(u.Kind==Kind.Sera){u.DirectedBeat=r.ReadInt32();u.StrongBeat=r.ReadInt32();}
+        if(u.Kind==Kind.Nyra)
+        {
+            u.CritMeter=r.ReadSingle();u.FleeMeter=r.ReadSingle();
+            u.Ambush=r.ReadInt32();u.Hush=r.ReadInt32();u.Coated=r.ReadInt32();u.LinkAt=r.Point();u.Souls=r.ReadByte();
+        }
+        if(u.Kind==Kind.Thessa){u.CritMeter=r.ReadSingle();u.FleeMeter=r.ReadSingle();u.Holding=(Slot)r.ReadByte();u.OrbCount=r.ReadByte();u.OrbFirst=r.ReadByte();u.OrbRow=r.ReadUInt16();u.Attuned=(Element)r.ReadByte();u.WishTarget=r.ReadInt32();u.WishEnd=r.ReadInt32();u.Stones=r.ReadByte();u.StonesEnd=r.ReadInt32();u.Well=r.ReadInt32();u.Eager=r.ReadBoolean();}
         if(u.Kind==Kind.Iven){u.StoneRefill=r.ReadInt32();u.TagEnd=r.ReadInt32();}
         u.LastAttempt=new(r.ReadInt32(),r.ReadInt32(),r.ReadInt32(),r.ReadInt32(),(Slot)r.ReadByte(),
             r.Point(),r.ReadInt32(),(Outcome)r.ReadByte());
@@ -182,8 +200,8 @@ public static partial class Wire
         {
             w.Write((byte)f.Kind);w.Write((byte)f.Source);w.Write(f.Id);w.Write(f.Owner);w.Write(f.Born);w.Write(f.Start);w.Write(f.End);
             w.Write(f.Power);w.Write(f.A);w.Write(f.B);w.Write(f.Move);w.Write(f.Radius);w.Write(f.Health);
-            w.Write(f.Silenced);w.Write(f.Exposed);w.Write(f.Target);w.Write(f.Flipped);
-            if(f.Kind==FieldKind.Crossing)
+            w.Write(f.Silenced);w.Write(f.Exposed);w.Write(f.Target);w.Write(f.Flipped);w.Write(f.Critical);w.Write(f.Sort);
+            if(f.Kind is FieldKind.Crossing or FieldKind.Current)
             {
                 w.Write(f.Seen.Count);
                 foreach(int id in f.Seen)w.Write(id);
@@ -193,7 +211,7 @@ public static partial class Wire
         foreach(var s in sim.Shots)
         {
             w.Write((byte)s.Kind);w.Write((byte)s.Source);w.Write(s.Id);w.Write(s.Owner);w.Write(s.At);w.Write(s.Velocity);
-            w.Write(s.Radius);w.Write(s.Power);w.Write(s.Child);w.Write(s.Start);w.Write(s.End);
+            w.Write(s.Radius);w.Write(s.Power);w.Write(s.Child);w.Write(s.Critical);w.Write(s.Target);w.Write(s.Start);w.Write(s.End);w.Write((byte)s.Bounces);
         }
         w.Write(pulses.Count);
         foreach(var e in pulses)
@@ -227,14 +245,14 @@ public static partial class Wire
             sim.Fields.Add(new(){Kind=(FieldKind)r.ReadByte(),Source=(Slot)r.ReadByte(),Id=r.ReadInt32(),Owner=r.ReadInt32(),
                 Born=r.ReadInt32(),Start=r.ReadInt32(),End=r.ReadInt32(),Power=r.ReadInt32(),A=r.Point(),B=r.Point(),
                 Move=r.Point(),Radius=r.ReadSingle(),Health=r.ReadInt32(),Silenced=r.ReadInt32(),Exposed=r.ReadInt32(),
-                Target=r.ReadInt32(),Flipped=r.ReadBoolean()});
+                Target=r.ReadInt32(),Flipped=r.ReadBoolean(),Critical=r.ReadBoolean(),Sort=r.ReadByte()});
             var field=sim.Fields[^1];
-            if(field.Kind==FieldKind.Crossing)
+            if(field.Kind is FieldKind.Crossing or FieldKind.Current)
                 for(int n=r.ReadInt32();n>0;n--)field.Seen.Add(r.ReadInt32());
         }
         for(int i=r.ReadInt32();i>0;i--)
             sim.Shots.Add(new(){Kind=(ShotKind)r.ReadByte(),Source=(Slot)r.ReadByte(),Id=r.ReadInt32(),Owner=r.ReadInt32(),At=r.Point(),
-                Velocity=r.Point(),Radius=r.ReadSingle(),Power=r.ReadInt32(),Child=r.ReadBoolean(),Start=r.ReadInt32(),End=r.ReadInt32()});
+                Velocity=r.Point(),Radius=r.ReadSingle(),Power=r.ReadInt32(),Child=r.ReadBoolean(),Critical=r.ReadBoolean(),Target=r.ReadInt32(),Start=r.ReadInt32(),End=r.ReadInt32(),Bounces=r.ReadByte()});
         for(int i=r.ReadInt32();i>0;i--)
             sim.Events.Add(new(r.ReadInt32(),(Spark)r.ReadByte(),r.ReadInt32(),r.ReadInt32(),
                 r.Point(),r.Point(),r.ReadInt32(),(Slot)r.ReadByte(),r.ReadInt32()));

@@ -87,7 +87,7 @@ internal partial class Playfield
     void Acquire()
     {
         if(!Hero.Alive || Destination==null)return;
-        float reach=Hero.Kit!.Reach+(Hero.Kind==Kind.Kael && Hero.Empowered>Time?.77f:0);
+        float reach=Battle.SwingReach(Hero,Time);
         if(AttackSearch.Pick(Sim,Hero,Destination.Value,reach) is not Unit victim)return;
         chaseId=victim.Id;chasing=true;searching=false;
         Destination=null;
@@ -158,9 +158,8 @@ internal partial class Overlay
         bool over=OverUi(Game.Pointer);
         if(Game.AttackRange)
         {
-            float reach=Me.Kit!.Reach+(Me.Kind==Kind.Kael && Me.Empowered>Now?.77f:0);
-            Disc(Me.At,reach,Fade(ink,.78f),0,3.8f);
-            Disc(Me.At,reach,Fade(gold,.84f),.029f,1.43f);
+            float reach=Battle.SwingReach(Me,Now);
+            Disc(Me.At,reach,Fade(gold,.84f),.029f);
         }
         if(!over && Game.Focus>=0 && Game.Focus!=Game.Victim && Sim.Live(Game.Focus,out var hover))
             PickRing(hover,false);
@@ -259,11 +258,11 @@ internal partial class Overlay
             Triangle(tip,b-right,b+right,pearlBlue);
         }
         if(!locked || !foe)return;
-        var reach=Me.Kit!.Reach+(Me.Kind==Kind.Kael && Me.Empowered>Now?.77f:0);
+        var reach=Battle.SwingReach(Me,Now);
         var towards=target.At-Me.At;
         if(towards.LengthSquared()>reach*reach)return;
         int waiting=Math.Max(0,Me.Timers[(int)Slot.Basic]-Now);
-        float span=1-Math.Clamp(waiting/(float)Me.Kit.Interval,0,1);
+        float span=1-Math.Clamp(waiting/(Me.Build.Sheet?Me.Traits.Interval:Me.Kit!.Interval),0,1);
         var line=Ring(target.At,radius+.18f,.077f,32,PI*.21f,PI*.58f);
         DrawPolyline(line,Fade(ink,.8f),4.4f,true);
         if(span>.05f)DrawPolyline(Ring(target.At,radius+.18f,.077f,32,PI*.21f,PI*.58f*span),

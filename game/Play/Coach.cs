@@ -18,7 +18,6 @@ internal sealed partial class Landscape
         Dress(track.Sleepers(world,high),at,false,.46f);
         var window=Dress(train.Coach(world,high),at,false,.113f);
         faces.Add(new(window,at,.733f));
-        Pixels.Shadow(world,treeShadow,Clearing.Ground(at),4.63f);
     }
 }
 internal sealed partial class Joinery

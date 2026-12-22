@@ -12,7 +12,7 @@ internal static class WindPath
     {
         if(u.DrawFrom<=0 || u.Action is not {Slot:Slot.E,Step:ActionStep.First} a)return null;
         return u.Gauge>=100 && (now>=a.Impact-4 || u.Peak>0 && now-u.Peak>=8) || now>=a.End-3 ?
-            new(default,target,Slot.Q):new(default,target,Drawing:true);
+            new(default,target,Slot.Q):new(default,target,Held:Slot.Q);
     }
 
     internal static V Sidestep(V axis,V edge,V incoming,float distance)

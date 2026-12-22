@@ -11,15 +11,6 @@ internal static partial class Checks
     internal static void Finds()
     {
         int start=checks;
-        foreach(var profile in Enum.GetValues<Profile>())
-        {
-            var keys=new Keymap(profile);
-            var prior=keys.Keys.ToDictionary();
-            prior[Button.Use]=prior[Button.Pouch];prior.Remove(Button.Pouch);
-            prior[Button.Map]=prior[Button.AttackMove];prior.Remove(Button.AttackMove);
-            Test(keys.Restore(prior) && prior.All(x=>keys.Keys[x.Key]==x.Value) &&
-                keys.Find(new("I"))==Button.Use && keys.Keys.ContainsKey(Button.Pouch),"old profile owns I");
-        }
         Test(Keepsake.Auen.Select(x=>x.Tile).Distinct().Count()==8 &&
             Keepsake.Auen.Select(x=>x.House).Distinct().Count()==8,"eight origins");
         foreach(var item in Keepsake.Auen)

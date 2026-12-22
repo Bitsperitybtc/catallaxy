@@ -72,7 +72,7 @@ internal sealed partial class Landscape
             sun.ShadowOpacity=.79f-.04f*evening;
             sun.LightColor=new Color("fff0d3").Lerp(new Color("ffbf7e"),evening);
             sky.AmbientLightColor=new Color("cbd8ff").Lerp(new Color("d591b5"),evening);
-            ground.SetShaderParameter("dusk",evening*.74f);
+            ground.SetShaderParameter("dusk",evening*.74f);forest.Hour("twilight",evening);
         }
         Candlelight();
         bool light=evening>.005f && !world.Config.Reduced && V.DistanceSquared(p,Dock)<30*30;

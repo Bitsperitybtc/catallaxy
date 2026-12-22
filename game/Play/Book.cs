@@ -40,7 +40,7 @@ internal partial class Overlay
             Box(new(point-new Vector2(102,26),new Vector2(204,52)),ink,active?gold:muted,9);
             bool locked=Game.View?.You.Data is Character data && Mastery.Missing(data,i);
             var col=locked?muted:active?gold:white;
-            ArtTile(point+Vector2.Left*76,38,11+i,col,locked?.39f:1);
+            ArtTile(point+Vector2.Left*76,38,Services+i,col,locked?.39f:1);
             TextAt(Me.Kit!.Travel[i].Name,point+Vector2.Right*17,20,col,true,1,152);
             if(locked)TextAt("Wegprobe   ·   Stufe "+(i+1),point+Vector2.Down*42,15,pale,false,1,175,true);
         }
@@ -62,7 +62,7 @@ internal partial class Overlay
     }
     internal static string ActionName(Button button)=>button switch {
         Button.Q=>"Klasse 1",Button.W=>"Klasse 2",Button.E=>"Klasse 3",Button.R=>"Signatur",
-        Button.D=>"Technik 1",Button.F=>"Technik 2",Button.Dodge=>"Ausweichen",Button.Basic=>"Angriff",
+        Button.D=>"Technik 1",Button.F=>"Technik 2",Button.A=>"Technik 3",Button.S=>"Technik 4",Button.Dodge=>"Ausweichen",Button.Basic=>"Angriff",
         Button.Up=>"Vor",Button.Down=>"Zurück",Button.Left=>"Links",Button.Right=>"Rechts",
         Button.Move=>"Laufen",Button.Stop=>"Stopp",Button.Travel=>"Weltrad",Button.Use=>"Benutzen",
         Button.Service1=>"Welt 1",Button.Service2=>"Welt 2",Button.Service3=>"Welt 3",Button.Profile=>"Profil",
@@ -100,8 +100,8 @@ internal partial class Overlay
             Btn(942,449,198,40,"Chat ausblenden",()=>Config.NoChat=!Config.NoChat,Config.NoChat);
             Slider("Menüs",509,Config.Interface,x=>Config.Interface=Round(x,2),.85f,1.15f,.05f);
             Slider("Leiste",556,Config.Scale,x=>Config.Scale=Round(x,2),.8f,1.3f);
-            string quality=Config.Quality switch {0=>"Aus",1=>"Mittel   ·   2×",_=>"Hoch   ·   4×"};
-            Btn(267,599,367,42,"Kantenglättung   ·   "+quality,()=>Game.Picture((Config.Quality+1)%3));
+            string quality=Config.Quality switch {0=>"Einfach",1=>"Mittel",_=>"Hoch"};
+            Btn(267,599,367,42,"Grafik   ·   "+quality,()=>Game.Picture((Config.Quality+1)%3));
             string pointer=Config.CursorPixels==0?"Auto   ·   "+Game.CursorSize:Config.CursorPixels.ToString();
             Btn(267,653,367,42,"Mauszeiger   ·   "+pointer+" px",Game.ResizeCursor);
             LabelAt("Die Welt läuft bei geöffneten Menüs weiter.",934,662,14,muted,false,1,405);

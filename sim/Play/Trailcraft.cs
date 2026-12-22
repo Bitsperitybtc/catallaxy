@@ -128,7 +128,7 @@ public sealed partial class Realm
                 var kit=r.Build;
                 if(!WorkshopHere(o.At) || !WorkshopHere(p.Body.At) || !Terrain.Visible(o.At,p.Body.At))
                 {p.Say(Time,"Die Werkstatt ist nicht mehr sicher");return false;}
-                if(kit==p.Data.Build || !kit.Valid(p.Data.Budget,p.Data.Learned) || !p.Data.Pages.Contains(kit))
+                if(kit==p.Data.Build || !(p.Data.Sheeted?p.Data.Fits(kit):kit.Valid(p.Data.Budget,p.Data.Learned)) || !p.Data.Pages.Contains(kit))
                 {p.Say(Time,"Wähle ein anderes gespeichertes Talentblatt");return false;}
                 EquipPage(p,kit);
                 p.Say(Time,"Ausbildung gewechselt   ·   "+FieldNotes.Summary(p.Body.Kind,kit));return true;
@@ -212,14 +212,14 @@ public sealed partial class Realm
     void EquipPage(Player p,Loadout kit)
     {
         var d=p.Data;
-        if(d.Build!=kit && d.Build.Valid(d.Budget,d.Learned) && d.Build.Points>0)
+        if(d.Build!=kit && (d.Sheeted?d.Fits(d.Build) && Sheet.Spent(d.Build)>0:d.Build.Valid(d.Budget,d.Learned) && d.Build.Points>0))
         {
             d.Pages.Remove(d.Build);
             d.Pages.Remove(kit);
             d.Pages.Insert(0,d.Build);
             if(d.Pages.Count>3)d.Pages.RemoveRange(3,d.Pages.Count-3);
         }
-        d.Build=p.Body.Build=kit;p.Body.Queue=null;Dirty=true;
+        Battle.Rearrange(p.Body,kit);d.Build=kit;p.Body.Queue=null;Dirty=true;
     }
     void EndBoost(Player p)
     {

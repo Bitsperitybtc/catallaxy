@@ -11,19 +11,14 @@ public sealed partial class Battle
     {
         if(!Enemies(u,v) || v.Safe>Now || v.Immune>Now || v.Invulnerable || v.Boss || v.Guard>Now)return false;
         if(v.ControlReset<=Now)v.ControlHits=0;
-        int duration=Math.Max(3,(v.Elite?ticks/2:ticks)>>v.ControlHits);
+        int duration=Math.Max(3,(int)((v.Elite?ticks/2:ticks)*(1-v.Traits.Tenacity))>>v.ControlHits);
         v.ControlReset=Now+200;
         if(++v.ControlHits>=3)v.Immune=Now+duration+100;
         if(root)v.Rooted=Math.Max(v.Rooted,Now+duration);
         else
         {
             v.Stunned=Math.Max(v.Stunned,Now+duration);
-            if(v.Kind==Kind.Sera && v.Action.Slot==Slot.R)EndSinging(v);
-            v.Action=default;
-            if(v.Queue is Waiting next)
-            {
-                Report(v,next.Order,next.Tick,next.Earliest,Outcome.Interrupted);v.Queue=null;
-            }
+            Interrupt(v);
         }
         v.Contact=u.Contact=Now;
         u.Stats.Controls+=duration;
@@ -31,12 +26,46 @@ public sealed partial class Battle
         return true;
     }
 
-    public bool Push(Unit u,Unit v,V delta)
+    void Interrupt(Unit v)
     {
-        if(v.NoPush>Now || !Disable(u,v,8))return false;
-        v.At=Ground.Path(v,v.At,v.At+delta);
+        if(v.Kind==Kind.Sera && v.Action.Slot==Slot.R)EndSinging(v);
+        v.Action=default;
+        if(v.Queue is not Waiting next)return;
+        Report(v,next.Order,next.Tick,next.Earliest,Outcome.Interrupted);v.Queue=null;
+    }
+
+    // Three grades of control. A shove breaks what somebody is doing and moves
+    // them, cold takes their speed in steps, and only what really holds a
+    // figure counts towards the break above. Repeated shoves lose their reach
+    // instead, so nobody is juggled across the field.
+    public const int ShoveMemory=120,ShoveStagger=8;
+    public bool Swayed(Unit u,Unit v)=>Enemies(u,v) && !v.Boss && !v.Invulnerable && v.Safe<=Now && v.Immune<=Now && v.Guard<=Now && v.NoPush<=Now;
+    public bool Push(Unit u,Unit v,V delta,int stagger=ShoveStagger)
+    {
+        if(!Swayed(u,v))return false;
+        if(v.ShoveReset<=Now)v.ShoveHits=0;
+        v.ShoveReset=Now+ShoveMemory;
+        if(stagger>0 && v.Jolt<=Now)
+        {
+            v.Jolt=Now+ShoveMemory;
+            v.Stunned=Math.Max(v.Stunned,Now+Math.Max(3,(int)(stagger*(1-v.Traits.Tenacity))));
+            Interrupt(v);
+            Emit(Spark.Stagger,v,v.At,v.Face,stagger,u.Id,Source(u));
+        }
+        delta*=(v.Elite?.5f:1)/(1<<Math.Min(v.ShoveHits++,3));
+        v.Contact=u.Contact=Now;u.Stats.Controls+=stagger;
+        v.At=Walk(v,v.At,v.At+delta);
         Emit(Spark.Lunge,v,v.At,delta);
         return true;
+    }
+    // Cold comes in three steps of fifteen per cent.
+    public const int ChillSteps=3;
+    void Chill(Unit u,Unit v,int steps,int duration)
+    {
+        if(!Enemies(u,v) || v.Safe>Now || v.Invulnerable || v.Immune>Now)return;
+        if(v.ChillEnd<=Now)v.Chill=0;
+        v.Chill=(byte)Math.Min(ChillSteps,v.Chill+steps);
+        v.ChillEnd=Now+duration;v.Contact=u.Contact=Now;
     }
     public void Protect(Unit u,Unit v,int amount,int duration)
     {
@@ -103,6 +132,8 @@ public sealed partial class Battle
             return false;
         }
         v.Contact=from.Contact=Now;
+        if(Riposte(v,from))return false;
+        if(Eludes(from,v))return false;
         // A rune may turn the shot behind a shield while the caster stays
         // in front. Resolve armour, guard and recoil on the incoming ray.
         V incoming=flight is {} ray?v.At-Normal(ray,from.Face)*4:source;
@@ -124,7 +155,8 @@ public sealed partial class Battle
             else if(Exposed(v,incoming))damage=damage*3/2;
         }
         if(v.Kind==Kind.Crab && ValeHunts.Seam(v,incoming))damage=damage*4/3;
-        damage=ContestPower(from,v,damage);
+        damage=Break(from,v,ContestPower(from,v,damage));
+        if(v.Traits.Defence>0)damage=Math.Max(1,(int)(damage*(1-v.Traits.Defence)));
         if(v.Guard>Now)
         {
             if(v.Kind==Kind.Kael)Seal(v,GuardSeal);
@@ -149,11 +181,11 @@ public sealed partial class Battle
         v.Hp-=lost;v.LastHit=Now;v.Stats.Received+=lost;from.Stats.Damage+=lost;
         if(from.Pet && Live(from.Owner,out var handler))handler.Stats.Damage+=lost;
         if(from.Kind is Kind.Fenna or Kind.Lynx)Affinity(from,v);
-        v.Invisible=0;v.Slayer=from.Id;
+        if(v.Kind==Kind.Nyra)Flicker(v,22);else v.Invisible=0;
+        v.Slayer=from.Id;
         if(!v.Player)v.Target=from.Id;
         if(from.Kind==Kind.Orren && from.Action.Slot==Slot.Basic)
         {from.FlankId=v.Id;from.FlankEnd=Now+213;}
-        if(from.Kind==Kind.Nyra)Angles(from,v);
         Emit(Spark.Contact,from,v.At,Normal(v.At-incoming,v.Face),lost,v.Id,Source(from),phase);
         Damaged?.Invoke(from,v,lost);
         if(v.Hp==0)
@@ -167,6 +199,7 @@ public sealed partial class Battle
             else Depart(v);
             v.Input=default;v.Action=default;v.Queue=null;v.Parry=v.Safe=v.Guard=0;
             Emit(Spark.Fall,v,v.At,v.Face,lost,from.Id);
+            Reap(from,v);
             // Expire in place so a kill while traversing fields never invalidates an iterator.
             foreach(var f in Fields)if(f.Owner==v.Id)f.End=Now;
             foreach(var pet in Actors)if(pet.Owner==v.Id)pet.Hidden=true;
@@ -175,6 +208,8 @@ public sealed partial class Battle
     }
     void BasicHit(Unit u)
     {
+        if(u.Kind==Kind.Nyra){NightStrike(u);return;}
+        if(u.Kind==Kind.Thessa){Mote(u);return;}
         var kit=u.Kit!;
         if(kit.Reach>4)
         {
@@ -182,7 +217,7 @@ public sealed partial class Battle
             return;
         }
         int damage=kit.Attack;
-        var reach=kit.Reach+(u.Kind==Kind.Kael && u.Empowered>Now?.77f:0);
+        var reach=SwingReach(u,Now);
         Unit? target=null;float best=float.MaxValue;
         foreach(var v in Actors)
         {
@@ -242,7 +277,7 @@ public sealed partial class Battle
         var dir=Normal(v.At-u.At,u.Face);u.Face=dir;
         if(V.Distance(u.At,v.At)>6.25f)
         {
-            if(u.Rooted<=Now)u.At=Ground.Path(u,u.At,u.At+dir*(u.Pace(Now)/Hz));
+            if(u.Rooted<=Now)Stalk(u,dir*(u.Pace(Now)/Hz));
             return;
         }
         int windup=25+(u.Clock++*17+u.Id*3)%23;

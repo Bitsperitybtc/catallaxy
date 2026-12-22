@@ -114,6 +114,7 @@ internal partial class Overlay : Control
 
     public override void _Draw()
     {
+        Ground?.Begin(Config.Reduced);
         clicked=false;buttons.Clear();hint=null;travelHover=-1;combatHover=Slot.None;
         if(Game.ChoosingLesson){Lessons();return;}
         if(Game.AtDoor){if(Options.Has("--imprint"))Imprint();else FrontPage();return;}
@@ -142,7 +143,7 @@ internal partial class Overlay : Control
         Battlefield();
         OrdersOnGround();ShowThresholds();
         if(Game.study==null || !Options.Has("--hunt-film") || Game.Clock>=121)Tags();
-        ImpactWords();
+        ElementHints();ImpactWords();NightWords();ElementWords();
         if(Game.TrialPage){DrillPanel();return;}
         if(Game.Room!=null)PracticeHUD();
         if(Game.Replay!=null)FilmStrip(Game.Replay);
@@ -260,12 +261,12 @@ internal partial class Overlay : Control
             string Fn(int n)=>Keys.Shortcut("F"+n);
             LabelAt($"{Fn(1)}   Klasse     {Fn(2)}   Jagd     {Fn(3)}   Parade",1260,43,16,pale,false,1,282);
             LabelAt($"{Fn(4)}   Belegung     {Fn(5)}   Zurücksetzen",1260,72,16,muted,false,1,282);
-            LabelAt($"{Keys.Label(Button.Book)}   Talentbuch    ·    Esc   Optionen",1260,99,16,muted,false,1,282);
+            LabelAt($"{Keys.Label(Button.Book)}   {(Me.Build.Sheet?"Skills":"Talentbuch")}    ·    Esc   Optionen",1260,99,16,muted,false,1,282);
             LabelAt($"{Fn(7)}   Konter"+(room.Mode==Exercise.Free?$"     {Fn(8)}   Schritt":""),1260,127,16,gold,false,1,282);
         }
     }
     static string Problem(Outcome o)=>o switch {
-        Outcome.NoPower=>"100 Momentum erforderlich",
+        Outcome.NoPower=>"Dafür fehlt Kraft",Outcome.Unlearned=>"Noch nicht gelernt",
         Outcome.NoTarget=>"Kein passendes Ziel in Reichweite",Outcome.Locked=>"Noch gebunden",Outcome.Cooldown=>"Noch nicht bereit",
         Outcome.Consent=>"Warte auf Zustimmung",Outcome.Expired=>"Zeitfenster abgelaufen",Outcome.Dead=>"Kampfunfähig",
         Outcome.MissingPet=>"Dein Begleiter fehlt",Outcome.Overheat=>"Überhitzt   ·   auskühlen lassen",Outcome.Gap=>"Kein freier Weg oder zu wenig Platz",
@@ -307,6 +308,7 @@ internal partial class Overlay : Control
             if(!u.Pet || Game.Focus==u.Id)TextAt(u.Name,p+new Vector2(0,-17),15,Game.Focus==u.Id?gold:white,false,1,152,true);
             Meter(new(start,new(w,7)),u.Hp/(float)u.MaxHp,c.Darkened(.16f));
             LostHealth(u,start,w,7);
+            if(enemy)VerdictNotch(u,start,w,7);
             for(int j=1;j<5;j++)Line(start+new Vector2(w*j/5,0),start+new Vector2(w*j/5,7),ink,1);
             if(u.Shield>0)Meter(new(start+Vector2.Up*5,new(w,2)),u.Shield/(u.MaxHp*.2f),aqua);
             if(Config.Symbols)
@@ -317,7 +319,7 @@ internal partial class Overlay : Control
             }
             if(statusVisible)
             {
-                string status=u.Stunned>Now?"Betäubt":u.Kind==Kind.Kael && u.Guard>Now?"Standfest":u.Rooted>Now?"Gebunden":u.Blind>Now?"Geblendet":u.Injured>Now?"Wunde":u.Immune>Now?"Standhaft":u.Revealed>Now?"Entdeckt":"Gezeichnet";
+                string status=u.Frozen>Now?"Eingefroren":u.Stunned>Now?"Betäubt":u.Kind==Kind.Kael && u.Guard>Now?"Standfest":u.Rooted>Now?"Gebunden":u.Blind>Now?"Geblendet":u.Injured>Now?"Wunde":u.Immune>Now?"Standhaft":u.Revealed>Now?"Entdeckt":"Gezeichnet";
                 TextAt(status,p+new Vector2(0,16),13,pale,false,1,120,true);
             }
         }
@@ -330,11 +332,11 @@ internal partial class Overlay : Control
         var anchor=new Vector2(720,790);
         using var zoom=PlaceAt(anchor,s);
         var spot=Cursor;
-        if(Pad.Panel==Layer.Game)Shield(new(-259,-104,518,105));
-        Box(new(-259,-104,518,105),Fade(ink,.96f),border,12,1.8f);
-        LabelAt(Me.Name,-240,-84,17,pale,true,0,96);
-        Meter(new(-127,-91,233,10),Me.Hp/(float)Me.MaxHp,mint.Darkened(.25f));
-        LabelAt($"{Me.Hp} / {Me.MaxHp}",237,-85,16,white,false,-1);
+        if(Pad.Panel==Layer.Game)Shield(new(-Wing,-104,2*Wing,105));
+        Box(new(-Wing,-104,2*Wing,105),Fade(ink,.96f),border,12,1.8f);
+        LabelAt(Me.Name,19-Wing,-84,17,pale,true,0,96);
+        Meter(new(-127,-91,Wing-26,10),Me.Hp/(float)Me.MaxHp,mint.Darkened(.25f));
+        LabelAt($"{Me.Hp} / {Me.MaxHp}",Wing-22,Me.Build.Sheet?-91:-85,Me.Build.Sheet?15:16,white,false,-1);
         if(Me.Kind==Kind.Kael)
             SwordBar();
         else if(Me.Kind==Kind.Liora)
@@ -344,8 +346,10 @@ internal partial class Overlay : Control
                 for(int j=0;j<3-Me.ChainStep;j++)Diamond(new(-242+j*13,-69),5,mint);
         }
         else if(Me.Kind==Kind.Sera)CantorBar();
-        else if(Me.Kind is Kind.Orren or Kind.Nyra)
-            Meter(new(-127,-76,233,4),Me.Gauge/100,Me.Kind==Kind.Nyra?lilac:skyBlue);
+        else if(Me.Kind==Kind.Nyra)NightBar();
+        else if(Me.Kind==Kind.Thessa)NightBar();
+        else if(Me.Kind==Kind.Orren)
+            Meter(new(-127,-76,233,4),Me.Gauge/100,skyBlue);
         else if(Me.Kind is Kind.Fenna or Kind.Tamo)
         {
             var pet=Sim.Follower(Me);
@@ -357,9 +361,9 @@ internal partial class Overlay : Control
             if(!cat)for(int i=0;i<Me.Supply;i++)Diamond(new Vector2(137+12*i,-77),4,mint);
         }
         else if(Me.Kind==Kind.Iven)LoomBar();
-        for(int i=1;i<=7;i++)
+        foreach(var slot in BarKeys)
         {
-            var slot=(Slot)i;
+            int i=(int)slot;
             bool tech=slot is Slot.D or Slot.F;
             bool adjust=slot==Slot.R && Battle.CanReaim(Me,Now);
             bool conducting=slot==Slot.R && Me.Kind==Kind.Sera && Battle.NextPulse(Me,Now+1)>0;
@@ -368,13 +372,14 @@ internal partial class Overlay : Control
             float x=SlotX(slot);
             var place=new Rect2(x-28,-65,56,56);
             bool hover=place.HasPoint(spot);
-            bool disabled=tech && (Keys.Variant==Layout.Reference || !Game.InMatch && Game.View?.You.Data is Character ability && (ability.Learned&(1<<Me.Build.Technique(slot)))==0);
+            bool disabled=Me.Build.Sheet?slot!=Slot.Dodge && Battle.Skilled(Me,slot)==Art.None:tech && (Keys.Variant==Layout.Reference || !Game.InMatch && Game.View?.You.Data is Character ability && (ability.Learned&(1<<Me.Build.Technique(slot)))==0);
             if(hover){hint=skill;combatHover=slot;}
-            var hue=i switch {1=>gold,2=>mint,3=>aqua,4=>new Color("ff9960"),5=>cold,6=>new Color("e195d3"),_=>white};
+            var hue=SkillTone(slot);
             if(next!=ActionStep.First)hue=mint;
             var p=new Vector2(x,-41);
             Box(place,new Color("153143"),hover?white:next!=ActionStep.First?mint:Fade(hue,.6f),7,1.45f);
-            Painting(Me.Kind,ArtId(slot,Me.Build),place.Grow(-1.5f),disabled?.28f:1);
+            if(disabled && Me.Build.Sheet)Box(place.Grow(-8),Fade(ink,.5f),Fade(muted,.35f),5,1);
+            else Painting(Me.Kind,ArtId(slot,Me.Build),place.Grow(-1.5f),disabled?.28f:1);
             int cd=next==ActionStep.Follow?0:Me.Timers[i]-Now;
             if(Me.Kind==Kind.Iven && slot==Slot.R && next==ActionStep.Follow &&
                Sim.Owned(Me,FieldKind.Dome) is {} dome)cd=dome.Born+36-Now;
@@ -388,7 +393,7 @@ internal partial class Overlay : Control
             if(Me.Kind==Kind.Iven && !disabled)LoomSlot(slot,p,next);
             if(next!=ActionStep.First)
             {
-                int remaining=slot==Slot.Q?Me.Window-Now:Me.Kind==Kind.Nyra && slot==Slot.E?Me.Action.Impact-Now:Me.Kind is Kind.Liora or Kind.Nyra?Me.AltEnd-Now:Me.LinkEnd-Now;
+                int remaining=Me.Kind==Kind.Nyra?NightLeft(slot):slot==Slot.Q?Me.Window-Now:Me.Kind is Kind.Liora or Kind.Thessa?Me.AltEnd-Now:Me.LinkEnd-Now;
                 if(Me.Kind==Kind.Kael)SwordWindow(slot,p);
                 else if(Me.Kind==Kind.Sera)CantorWindow(slot,p);
                 else if(adjust)
@@ -400,7 +405,8 @@ internal partial class Overlay : Control
                 Diamond(p+new Vector2(20,-15),5,mint);
             }
             SlotSignal(slot,place,disabled,cd);
-            Binding(new(x,-11),Keys.Label((Button)i),disabled?muted:next!=ActionStep.First?mint:white,57);
+            if(Me.Build.Sheet && slot!=Slot.Dodge)RankMark(slot,place);
+            Binding(new(x,-11),Keys.Label((Button)slot),disabled?muted:next!=ActionStep.First?mint:white,57);
         }
         WorldRow();
     }
@@ -434,11 +440,13 @@ internal partial class Overlay : Control
                 for(int j=-1;j<2;j++){Stroke(-12,j*8,j==0?11:4,j*8);}Stroke(5,-6,12,0);Stroke(5,6,12,0);break;
             case 4 when kind==Kind.Orren:
                 for(int j=-2;j<3;j++){int h=13-2*Math.Abs(j);Stroke(6*j,-h,6*j,h);}break;
+            case 1 when kind==Kind.Thessa:
+                for(int j=0;j<4;j++)Diamond(p+Vector2.Up.Rotated(Tau*j/4)*9,6,c);Diamond(p,4,pale);break;
             case 1 when kind==Kind.Nyra:CurvedKnife(p,14,-.59f,c,1);break;
             case 2 when kind==Kind.Nyra:
-                Diamond(p+new Vector2(-6,1),12,c);Diamond(p+new Vector2(7,-3),10,pale);break;
+                for(int j=-1;j<=1;j++)Diamond(p+new Vector2(j*9,-Math.Abs(j)*3),9,j==0?pale:c);break;
             case 3 when kind==Kind.Nyra:
-                Stroke(-12,-5,12,-5);Stroke(12,-5,5,-11);Stroke(12,5,-12,5);Stroke(-12,5,-5,11);break;
+                Stroke(-13,-13,-13,13);Stroke(-12,8,10,-9);Stroke(10,-9,1,-9);Stroke(10,-9,9,0);break;
             case 4 when kind==Kind.Nyra:CurvedKnife(p,15,2,c,1);Diamond(p+new Vector2(2,1),7,pale);break;
             case 1 when kind==Kind.Liora:
                 Stroke(-14,12,12,-13);Stroke(-11,5,-11,11);Stroke(11,-12,4,-12);Stroke(11,-12,11,-4);

@@ -19,14 +19,16 @@ internal static partial class Checks
         {
             var kind=(Kind)k;
             var sheet=Loadout.Template(path) with {First=(byte)i,Second=(byte)((i+1)%6)};
+            if(Catalog.Sheeted(kind))sheet=Sheet.Veteran(kind);
             var sim=new Battle();
             var u=sim.Spawn(kind,1,default,sheet);
             for(Slot slot=Slot.Q;slot<=Slot.Dodge;slot++)
             {
+                if(slot is Slot.A or Slot.S && !sheet.Sheet)continue;
                 var baseSkill=sim.Description(u,slot,ActionStep.First);
                 var skill=FieldNotes.Reading(u,slot,ActionStep.First,baseSkill);
                 Test((skill with{Name=baseSkill.Name,Action=baseSkill.Action,Counter=baseSkill.Counter})==baseSkill,"descriptive changes only");
-                int index=slot==Slot.Dodge?10:slot>=Slot.D?4+sheet.Technique(slot):(int)slot-1;
+                int index=slot==Slot.Dodge?-1:sheet.Sheet?(int)sheet.On(slot):slot>=Slot.D?4+sheet.Technique(slot):(int)slot-1;
                 string idea=FieldNotes.Drill(kind,sheet,index);
                 Test(idea.Length>16 && skill.Action.Length>=10 && skill.Counter.Length>5,kind+" "+slot+" instruction");
                 Test(!FieldNotes.Range(skill).StartsWith("0 m",StringComparison.Ordinal),"no zero range");

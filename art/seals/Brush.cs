@@ -22,11 +22,25 @@ internal sealed partial class Brush
         ['P']=["220d33","941157","ff427b","ffcfca","ffec82"],
         ['S']=["0c1a28","285579","85c3e7","fffcdf","ffad3f"],
         ['A']=["19112f","51307d","f99156","fff394","efacff"],
+        ['N']=["0c0a2a","30207c","8b67ff","ece1ff","ffe7a0"],
+        ['L']=["160a2e","5a1f86","d06bff","ffe0fb","8ef4ff"],
+        ['D']=["060912","1b2a47","5676ad","dce8ff","e2404e"],
+        ['E']=["0c0710","3a1420","b02a3a","ffd9d2","dce8ff"],
         ['M']=["180e35","741757","ff7caf","fff2a1","9cf7ff"]
     };
+    // Columns 0-15 are the techniques, 10 is the roll of a class without a
+    // sheet, the last three are the services of the road.
     static readonly string[] pigments=[
-        "RSCFRBCYVRFJFS", "CCVBVCJBSVCYJB", "JGYBFCPJBSGCBJ","MYCFJPVBAJYFMM",
-        "YSBFCFGRJCBSJS","VBCPAPVJYBBVPA","GJYFGPJSJSGYJA","FRBYRCJFSCFYJB"];
+        "RSCFRBCYVRF.....JFS",
+        "CCVBVCJBSVC.....YJB",
+        "JGYBFCPJBSG.....CBJ",
+        "MYCFJPVBAJY.....FMM",
+        "YSBFCFGRJCB.....SJS",
+        "DDDEDDDDEGDDED..VPA",
+        "GJYFGPJSJSG.....YJA",
+        "FRBYRCJFSCF.....YJB",
+        "FCYSBJCSRBJCFCJYGCS"];
+    public static bool Used(int row,int column)=>pigments[row][column]!='.';
     Random rng=null!;
     string PaintBase(string value)=>value.StartsWith('#')?value:"#"+value;
     public string Paint(int row,int column,int size)
@@ -43,8 +57,9 @@ internal sealed partial class Brush
         canvas.Append($"""<radialGradient id="air"><stop stop-color="{White}"/><stop offset=".24" stop-color="{light}" stop-opacity=".85"/><stop offset=".56" stop-color="{color}" stop-opacity=".53"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>""");
         canvas.Append("""</defs><rect width="100" height="100" fill="url(#sky)"/>""");
         Ground(column);
-        if(column==10)Dash(row);
-        else if(column>10)Service(row,column-11);
+        if(column>=16)Service(row,column-16);
+        else if(row==8)Thessa(column);
+        else if(column==10 && row!=5)Dash(row);
         else switch(row)
         {
             case 0:Kael(column);break;
@@ -55,6 +70,7 @@ internal sealed partial class Brush
             case 5:Nyra(column);break;
             case 6:Fenna(column);break;
             case 7:Tamo(column);break;
+
         }
         Scatter(15,true);
         return canvas.Append("</svg>").ToString();

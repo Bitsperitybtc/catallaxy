@@ -85,7 +85,7 @@ internal partial class Overlay
             foreach(var basin in CloudSong.Hollows)
                 if(OnScreen(basin))
                 {
-                    Disc(basin,2.44f,mint,.121f,1.74f);
+                    Disc(basin,2.44f,mint,.121f);
                     TextAt("Windschutz",Point(basin+new V(0,2.92f),.1f),16,pale,false,1,154,true);
                 }
             WindTrail(phase);

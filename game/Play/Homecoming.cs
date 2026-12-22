@@ -54,7 +54,7 @@ internal partial class Playfield
         reelFrame=Wire.Inspect(show!,subject!);
         Land!.SetupArena(InMatch?WarMode.Siege:WarMode.Peace);
         Land.Visit(Hero.At,Time);
-        if(Options.Has("--close"))Lens.Size=InMatch?17:14.5f;
+        if(Options.Has("--close"))Span=InMatch?17:14.5f;
         Present(reset);
     }
 

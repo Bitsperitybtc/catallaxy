@@ -87,7 +87,7 @@ internal partial class Overlay
             var end=start+dir*Game.Zoom*1.14f*Sqrt(t);
             Line(end-dir*8*fall,end,Fade(j%3==0?gold:aqua,fall),1+fall);
         }
-        Disc(e.At,.69f+1.64f*t,Fade(gold,.84f*fall*fall),0,1.6f);
+        Disc(e.At,.69f+1.64f*t,Fade(gold,.84f*fall*fall),0);
     }
 
     void SpellBreak(Vector2 p,int age,bool local)

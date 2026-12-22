@@ -77,20 +77,6 @@ public static partial class Catalog
             "Q richtet den Stoß nach deiner Position aus.",
             "Schaden am Schutzpartner trifft ausschließlich ihn."
         ],
-        [Kind.Nyra]=[
-            "Ein Seitenwechsel lädt Fokus ohne bleibende Marke.",
-            "Q trifft das markierte Ziel einmal.",
-            "Der Gegner kann sich nach dem Rückenangriff unbemerkt entfernen.",
-            "R trifft alle im Kreis. Ein Fehlschlag lässt E unverändert.",
-            "Ein neuer Schemen wartet still am gewählten Punkt.",
-            "Der begonnene Tausch wird immer ausgeführt.",
-            "Ein gegnerischer Treffer zerstört den Schatten.",
-            "Es gibt einen Anker und eine längere Tauschreichweite.",
-            "Q wirkt neben Fallen wie auf offenem Boden.",
-            "Der Schemen verrät keine versteckten Fallen.",
-            "Beim Tausch bleibt am Abflugort nur der Schatten.",
-            "R konzentriert sich auf Schaden an getroffenen Gegnern."
-        ],
         [Kind.Fenna]=[
             "Der Speer trifft ohne Jagdmarke.",
             "Dein Luchs läuft auf direktem Weg zur Flanke.",

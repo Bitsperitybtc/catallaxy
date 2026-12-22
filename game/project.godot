@@ -18,7 +18,7 @@ project/assembly_name="Catallaxy"
 [physics]
 common/physics_ticks_per_second=60
 [rendering]
-renderer/rendering_method="mobile"
+renderer/rendering_method="forward_plus"
 rendering_device/fallback_to_opengl3=true
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096

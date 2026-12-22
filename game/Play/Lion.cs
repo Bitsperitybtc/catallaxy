@@ -76,12 +76,14 @@ internal sealed partial class SpellArt
             }
             var owner=sim.Actors[f.Owner];var cast=owner.Action;
             var model=apparitions[ghosts];var echo=echoes[ghosts++];
-            bool fold=cast is {Slot:Slot.E,Landed:false} && cast.Target==f.Id;
+            // The shade throws together with her.
+            bool twin=f.Kind==FieldKind.Shadow && cast.Slot==Slot.Q && !cast.Ready && cast.Step!=ActionStep.Follow;
             echo.At=f.A;echo.Face=Battle.Normal(f.Move,owner.Face);
-            echo.Action=fold?cast:default;
+            if(twin)echo.Face=Battle.Normal(cast.Goal-f.A,echo.Face);
+            echo.Action=twin?cast:default;
             model.Parent.Visible=true;
             model.Update(echo,now,false);
-            var k=fold?1-Mathf.SmoothStep(0,14,now-cast.Start):Mathf.SmoothStep(-2,8,now-f.Born);
+            var k=Mathf.SmoothStep(-2,8,now-f.Born)*Mathf.SmoothStep(-4,20,f.End-now);
             model.Body!.Intensity(.36f+.6f*k);
         }
         for(int i=tiles;i<lines.Count;i++)lines[i].Visible=false;

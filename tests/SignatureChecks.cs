@@ -37,9 +37,9 @@ internal static partial class Checks
                 +$"hits={j.Contacts} LP={j.Hero.Hp}/{j.Archer.Hp} patient={j.Patient?.Hp} {string.Join(" ",events)}");
             Check(attacks==2 && basic==2,$"Angriff {attacks}, Kontakt {basic}");
             Check(casts==1 && shot==j.Shot+5,$"Zauber {casts}, Abschuss {shot} statt {j.Shot+5}");
-            Check(!counter?j.Interrupted==0:j.Interrupted>Signature.Cast && j.Interrupted<(j.Hero.Kind==Kind.Sera?j.Planned+42:j.Planned),
+            Check(!counter?j.Interrupted==0:j.Interrupted>Signature.Cast && j.Interrupted<(j.Hero.Kind is Kind.Sera or Kind.Nyra?j.Planned+42:j.Planned),
                 $"Unterbrechung {j.Interrupted}");
-            Check(j.Released==(!counter || j.Hero.Kind==Kind.Sera?j.Planned:0),$"Ausführung {j.Released}");
+            Check(j.Released==(!counter || j.Hero.Kind is Kind.Sera or Kind.Nyra?j.Planned:0),$"Ausführung {j.Released}");
         }
         // Same arrow, different command for the companion. Whoever was
         // struck has to lose their own part of the joint attack only.

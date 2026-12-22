@@ -37,8 +37,7 @@ internal partial class Overlay
             var a=fish.At;
             float size=fish.Radius;
             bool pointed=Game.Focus==fish.Id;
-            Disc(a,size+.141f,Fade(ink,.94f),0,4.1f);
-            Disc(a,size+.136f,pointed?pale:gold,.048f,pointed?3.11f:1.83f);
+            Disc(a,size+.136f,pointed?pale:gold,.048f);
             for(int i=0;i<4;i++)
             {
                 var u=Battle.Rotate(V.UnitY,PI*i*.5f+.334f);
@@ -117,7 +116,7 @@ internal partial class Overlay
             if(hover || walking || nearby)
             {
                 show=true;
-                Disc(at,k==LakeKey.Rope?.631f:1.02f,Fade(color,.91f),.058f,2);
+                Disc(at,k==LakeKey.Rope?.631f:1.02f,Fade(color,.91f),.058f);
                 string button=Keys.Label(Button.Move);
                 string use=nearby?Keys.Label(Button.Use):button=="RMB"?"Rechtsklick":button;
                 string action=busy?"Nach dem Kampf":Lake.Hint(k,v,d);

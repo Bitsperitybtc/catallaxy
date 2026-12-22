@@ -234,7 +234,15 @@ def build(name):
         import workshop
         m.ramps=workshop.ramps[name]
         maker=getattr(workshop,name.lower())
-    elif name in ('Orren','Nyra'):
+    elif name=='Nyra':
+        import night
+        m.make_atlas=night.atlas
+        maker=night.nyra
+    elif name=='Thessa':
+        import thessa
+        m.make_atlas=thessa.atlas
+        maker=thessa.thessa
+    elif name=='Orren':
         import moon
         m.ramps=moon.ramps[name]
         maker=getattr(moon,name.lower())

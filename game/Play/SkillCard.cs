@@ -84,7 +84,7 @@ internal partial class Overlay
             string key=Keys.Label(Me.Build.First==5?Button.D:Button.F);
             return $"Lege mit {key} den Kreis zwischen euch. Ziehe das Ziel über den Rand und triff mit {Keys.Label(Button.Q)}.";
         }
-        return Bound(FieldNotes.Drill(Me.Kind,Me.Build,index));
+        return Bound(FieldNotes.Drill(Me.Kind,Me.Build,slot==Slot.Dodge?-1:index));
     }
 
     void Tooltip(Skill raw)

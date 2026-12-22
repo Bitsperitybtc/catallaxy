@@ -32,7 +32,7 @@ public sealed class Character
     public V Position {get;set;}
     public Stone Home {get;set;}
     public int Contact {get;set;}=-1000;
-    public int[] Timers {get;set;}=new int[9];
+    public int[] Timers {get;set;}=new int[(int)Slot.Basic+1];
     public int[] Services {get;set;}=new int[3];
     public int Blessing {get;set;}
     public int BrewUntil {get;set;}
@@ -59,10 +59,23 @@ public sealed class Character
     public int Form {get;set;}
     [JsonIgnore] public int Level=>Progress.Rank(Experience);
     [JsonIgnore] public int Budget=>Level-1;
+    // A class with a sheet grows by base and job level. The eight world ranks
+    // still open services and roads for everybody.
+    [JsonIgnore] public bool Sheeted=>Catalog.Sheeted(Kind);
+    [JsonIgnore] public int BaseLevel=>Sheet.Base(Experience);
+    [JsonIgnore] public int JobLevel=>Sheet.Job(Experience);
+    public bool Fits(Loadout kit)=>Sheeted?Sheet.Belongs(kit,Kind) && Sheet.Valid(kit,BaseLevel,JobLevel):!kit.Sheet && kit.Valid(Budget);
+    // First day of a class with a sheet.
+    public void OpenSheet()
+    {
+        if(!Sheeted)return;
+        Build=Sheet.Novice(Kind);Versus=Sheet.Veteran(Kind);Learned=63;
+    }
 }
 public static class Progress
 {
     public static ReadOnlySpan<int> Steps=>[0,30,85,155,250,375,525,720];
+    public static int Cap(Kind kind)=>Catalog.Sheeted(kind)?Sheet.XpCap:Steps[^1];
     public static int Rank(int xp)
     {
         for(int i=Steps.Length-1;i>0;i--)if(xp>=Steps[i])return i+1;
@@ -262,8 +275,8 @@ public sealed class Archive : IDisposable
         if(result.Heroes==null || result.Stories==null || result.Guilds==null)
             throw new InvalidDataException("Missing world records");
         foreach(var c in result.Heroes.Values)
-            if(c==null || !Catalog.Playable(c.Kind) || !c.Build.Valid(c.Budget) || !c.Versus.Valid() ||
-                c.Timers is not {Length:9} || c.Services is not {Length:3} || !Enum.IsDefined(c.Home) ||
+            if(c==null || !Catalog.Playable(c.Kind) || !c.Fits(c.Build) || !c.Versus.Valid() ||
+                c.Timers is not {Length:(int)Slot.Basic+1} || c.Services is not {Length:3} || !Enum.IsDefined(c.Home) ||
                 c.Visited==null || c.Pages==null || c.Bestiary==null || c.Memories==null || c.Records==null ||
                 c.Bag==null || !c.Bag.Valid() || c.Pins==null || c.Name==null || c.Guild==null
                 || !float.IsFinite(c.Position.X) || !float.IsFinite(c.Position.Y))

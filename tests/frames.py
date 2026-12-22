@@ -27,7 +27,7 @@ def run(args, target):
     target.mkdir(parents=True, exist_ok=True)
     godot = os.environ["CATALLAXY_GODOT"]
     cmd = [godot, "--path", "game", "--resolution", "1920x1080", "--position", "0,0",
-           "--rendering-method", "mobile", "--rendering-driver", "vulkan",
+           "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
            "--audio-driver", "Dummy"]
     if not args.sync:
         cmd += ["--disable-vsync"]
@@ -133,7 +133,7 @@ def report(target):
     for name,_,_,_,s in shots:
         lines.append(f"| {name} | {s['count']} | {fmt(s['fps'])} | {fmt(s['low'])} | {fmt(s['worst'])} | {fmt(s['buffers'])} |")
     complete = {n for _,n,_,_,_ in shots} == set(SCENES)
-    real = "vulkan mobile" in adapter and not any(k in adapter.lower() for k in ("llvmpipe","lavapipe","swiftshader"))
+    real = "vulkan forward_plus" in adapter and not any(k in adapter.lower() for k in ("llvmpipe","lavapipe","swiftshader"))
     if not complete or not real:
         verdict="Teilprüfung. Vollständige Reihe oder Hardwarebeschleunigung fehlt."
     elif failed:

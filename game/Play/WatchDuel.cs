@@ -38,7 +38,7 @@ internal partial class Playfield
             Slowdown=Math.Clamp(Options.Number("--slow",1),1,4);
             Second=Options.Has("--east");
             Land=new Landscape(this);Land.SetupArena(WarMode.Duel);
-            Lens.Size=20;
+            Span=20;
             Review(tape,0);
             GD.Print($"CATALLAXY_TAPE_READY {test.West.Kind} / {test.East.Kind} ticks={test.Sim.Now} changes={tape.Changes.Count} checks={tape.Samples.Count}");
         }
@@ -159,9 +159,8 @@ internal partial class Overlay
             LabelAt(u.Name,x+16,42,21,pale,true,0,140);
             LabelAt($"{u.Hp} / {u.MaxHp}",x+269,42,17,hue,false,-1);
             Meter(new(x+2,61,267,5),u.Hp/(float)u.MaxHp,hue);
-            int k=u.Build.A==4?0:u.Build.B==4?1:2;
             string state=u.Stunned>Now?"Betäubt":u.Rooted>Now?"Gefesselt":
-                u.Action.Ready?u.DrawFrom>0?"Spannen":u.Kit!.Paths[k].Name:Sim.Description(u,u.Action.Slot,u.Action.Step).Name;
+                u.Action.Ready?u.DrawFrom>0?"Spannen":"Bereit":Sim.Description(u,u.Action.Slot,u.Action.Step).Name;
             LabelAt(state,x,82,15,white,false,0,171);
             LabelAt(start.Style==Approach.Press?"Druck":"Abwarten",x+269,82,14,muted,false,-1);
         }

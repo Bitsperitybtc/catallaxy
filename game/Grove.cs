@@ -15,21 +15,18 @@ public class Grove
     static float Path(float x) => Mathf.Lerp(2.45f+.55f*Sin(x*.38f),
         .45f - x*.27f + 1.05f*Sin(x*.5f+2.6f),Mathf.SmoothStep(-9,-5,x));
 
+    internal readonly Daylight? Air;
     internal Grove(){}
     public Grove(Node3D root)
     {
         var sun=new DirectionalLight3D {
-            RotationDegrees=new(-48,-34,0),LightEnergy=.47f, LightColor=new("fff0d3"),
-            ShadowEnabled=true,DirectionalShadowMaxDistance=75, ShadowOpacity=.65f
+            RotationDegrees=new(-48,-34,0),LightEnergy=.54f, LightColor=new("fff0d3"),
+            ShadowEnabled=true,DirectionalShadowMaxDistance=100,LightAngularDistance=1.2f,ShadowOpacity=.92f,ShadowBias=.049f,ShadowNormalBias=.36f
         };
         root.AddChild(sun);
-        root.AddChild(new WorldEnvironment{Environment=new Godot.Environment {
-            BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new("39564a"),
-            AmbientLightSource=Godot.Environment.AmbientSource.Color,
-            AmbientLightColor=new("cbd8ff"),AmbientLightEnergy=.53f
-        }});
+        var forest=new Forest();
+        Air=new(root,forest);Air.Haze(30,new("b4d0d6"),0);
         Floor(root);
-        var forest=new Forest(root);
         Cottage(root,11.3f,-9.6f);
         Bridge(2.8f);
         for(float z=-31;z<33;z+=2.9f)
@@ -39,29 +36,35 @@ public class Grove
             if(a>-16 && a<17 && b> -15 && b<20)continue;
             if(b>4 && b<11 && a< -15 && a> -22) continue;
             if(Abs(a-Creek(b))<1.8f || Abs(b-Path(a))<2.2f)continue;
-            forest.Tree(a,b,R(.8f,1.53f));
+            Tree(a,b,R(.8f,1.3f));
         }
         foreach(var (x,z) in new[]{(-17f,-4f),(-10f,-10f),(-7f,-12f),(-3f,-13f),(3f,-13f),
             (6f,-11f),(15f,-8f),(17f,-1f),(15.5f,6f),(14f,10f),(12f,15f),(8f,18f),
             (-20.5f,12f),(-9f,15.5f),(-4f,18f),(-11f,15.8f)})
-            forest.Tree(x,z,R(.83f,1.31f));
-
-        for(int i=0;i<22000;i++)
+            Tree(x,z,R(.83f,1.2f));
+        void Tree(float x,float z,float size)=>
+            forest.Plant(root,random.Next(5)==0?Growth.Tall:Growth.Crown,P(x,0,z),size,random.Next(100));
+        for(int i=0;i<420;i++)
         {
-            float x=R(-29,29),z=R(-24,24);
-            float edge=P(x/11,0,z/9).Length();
-            if(Abs(x-Creek(z))<1.36f || Abs(z-Path(x))<1.2f || (edge<1 && R(0,1)<.68))continue;
-            var at=P(x,.012f,z);
-            var grass = new Color(random.Next(3) switch {0=>"9ab455",1=>"608548",_=>"b7be65"});
-            for(int j=-1;j<=1;j++)
-                g.Tri(at+P(-.025f,0,0),at+P(.025f,0,0),at+P(j*.095f,R(.05f,.24f),-.04f),grass,P(0,1,1));
-            if(edge>.7f && random.Next(38)==0)Flowers(at);
+            float a=R(0,Tau),d=R(38,74);
+            Tree(Cos(a)*d,Sin(a)*d,R(1,1.7f));
         }
+
+        System.Collections.Generic.List<float> blades=[],blooms=[];
+        for(int i=0;i<78000;i++)
+        {
+            float x=R(-36,36),z=R(-32,32),edge=P(x/11,0,z/9).Length();
+            if(Abs(x-Creek(z))<1.5f || Abs(z-Path(x))<R(1.1f,1.9f) || (edge<1 && R(0,1)<.35f))continue;
+            if(z<-1 && Abs(x-10.1f+(z+6.6f)*.36f)<1.1f)continue;
+            Forest.Tussock(blades,random,x,z,R(.55f,1)*(edge<1?.7f:1));
+            if(edge>.7f && i%24==0)Forest.Bloom(blooms,random,x,z,(int)(x*.2f+z*.3f));
+        }
+        forest.Lawn(root,blades,blooms);
         for(int i=0;i<280;i++)
         {
             float t=R(0,Tau), x=Cos(t)*R(11.9f,18f),z=Sin(t)*R(9.8f,16f);
             if(Abs(x-Creek(z))<1.45f || Abs(z-Path(x))<1.76f || (x>7 && x<14 && z<-5))continue;
-            forest.Bush(P(x,.02f,z),R(.25f,.93f));
+            forest.Plant(root,Growth.Bush,P(x,0,z),R(.3f,.85f),i);
         }
         for(int i=0;i<98;i++)
         {
@@ -77,50 +80,25 @@ public class Grove
         g.Build(root);
     }
 
-    // Bake a continuous mottled ground texture with worn paths and a stony streambed.
+    // A mask of worn paths and the creek. The colours are those of the meadow.
     void Floor(Node3D root)
     {
-        const int size=1792;
-        var pixels=new byte[size*size*3];
-        var noise=new float[256,256];
-        for(int j=0;j<256;j++)for(int i=0;i<256;i++)noise[i,j]=R(-1,1);
-        float N(int x,int y,int k)
-        {
-            int u=x>>k,v=y>>k;
-            float a=x/(float)(1<<k)-u,b=y/(float)(1<<k)-v;
-            float F(int i,int j)=>noise[i&255,j&255];
-            return Mathf.Lerp(Mathf.Lerp(F(u,v),F(u+1,v),a),Mathf.Lerp(F(u,v+1),F(u+1,v+1),a),b);
-        }
-        Color green=new("748e49"),sun=new("b3bf68"),shade=new("345849"),sand=new("cfae7a"),
-            soil=new("a98459"),water=new("40757a"),shallows=new("7eae96");
-        var paths=new float[size];
-        for(int x=0;x<size;x++)paths[x]=Path(x/28f-32);
+        const int size=640;
+        var mask=new byte[size*size*3];
         System.Threading.Tasks.Parallel.For(0,size,j=>
         {
-            float z=j/28f-32,creek=Creek(z);
+            float z=j/10f-32,creek=Creek(z);
             for(int i=0;i<size;i++)
             {
-                float x=i/28f-32;
-                float n=N(i,j,0)*.32f+N(i,j,2)*.4f+N(i,j,4)*.36f+N(i,j,6)*.57f;
-                float edge=Sqrt(x*x/126+z*z/84);
-                float field=.55f+n*.45f+N(i,j,7)*.38f;
-                var c=green.Lerp(sun,Math.Clamp(field,0,1));
-                c=c.Lerp(shade,Mathf.SmoothStep(.6f,1.78f,edge+n*.38f)*.9f);
-                float trail=Abs(z-paths[i]);
+                float x=i/10f-32,trail=Abs(z-Path(x));
                 if(z<-1)trail=Min(trail,Abs(x-10.1f+(z+6.6f)*.36f)+.45f);
-                float wear=1-Mathf.SmoothStep(.62f,2.1f,trail+n*.67f);
-                c=c.Lerp(sand.Lerp(soil,.21f+n*.43f),wear);
-                float bank=Abs(x-creek)+.24f*n;
-                if(bank<1.64f)c=water.Lerp(shallows,Math.Clamp(bank*.63f+n*.48f,0,1)).Lerp(c,Mathf.SmoothStep(1.13f,1.64f,bank));
-                c=Tint(c,1+n*.117f);
                 int ix=3*(j*size+i);
-                pixels[ix]=(byte)c.R8;pixels[ix+1]=(byte)c.G8;pixels[ix+2]=(byte)c.B8;
+                mask[ix]=(byte)Math.Clamp(trail*50,0,255);mask[ix+1]=(byte)Math.Clamp(Abs(x-creek)*50,0,255);
             }
         });
-        var texture=ImageTexture.CreateFromImage(Image.CreateFromData(size,size,false,Image.Format.Rgb8,pixels));
-        root.AddChild(new MeshInstance3D{Mesh=new PlaneMesh{Size=new(64,64)},MaterialOverride=new StandardMaterial3D{
-            AlbedoTexture=texture,TextureFilter=BaseMaterial3D.TextureFilterEnum.Nearest,
-            ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded}});
+        var ink=new ShaderMaterial{Shader=ResourceLoader.Load<Shader>("res://Play/yard.gdshader")};
+        ink.SetShaderParameter("mask",ImageTexture.CreateFromImage(Image.CreateFromData(size,size,false,Image.Format.Rgb8,mask)));
+        root.AddChild(new MeshInstance3D{Mesh=new PlaneMesh{Size=new(320,320)},MaterialOverride=ink,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off});
         for(int i=0;i<1900;i++)
         {
             float x=R(-28,28),z=Path(x)+R(-1.61f,1.61f);
@@ -258,9 +236,6 @@ public class Grove
             foreach(float h in new[]{.1f,.6f})g.Pole(a+Vector3.Up*h,a+Vector3.Up*(h+.1f),.36f,.36f,new Color("453747"),10);
         }
         var house=g.Build(root);
-        var shadow=Pixels.Shade();
-        Pixels.Shadow(root,shadow,P(x,.01f,z),5.45f);
-        if(!village)Pixels.Shadow(root,shadow,P(Creek(2.8f),0,2.8f),2.52f);
         house.Position=P(x,0,z);
         house.RotationDegrees=P(0,-24,0);
         house.Scale=Vector3.One*1.36f;

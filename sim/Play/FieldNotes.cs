@@ -65,10 +65,6 @@ public static partial class FieldNotes
             (Kind.Liora,Slot.R,_) when b.A==4=>"Durchdringt die ganze Reihe. Die schmale Bahn lässt sich einmal um bis zu 15° drehen.",
             (Kind.Orren,Slot.R,_) when b.A==4=>"Die Schildreihe folgt dir. Dabei läufst du mit 54 % Tempo.",
             (Kind.Orren,Slot.R,_) when b.B==4=>"Zerstört Deckung und Schilde in einem breiten Streifen und trifft Gegner auf der Bahn.",
-            (Kind.Nyra,Slot.W,ActionStep.Follow)=>"Zweiten Schatten setzen. Beide verschwinden gemeinsam mit dem ersten.",
-            (Kind.Nyra,Slot.E,ActionStep.Follow)=>"Täusche den Tausch an. Du bleibst stehen und behältst den Schatten.",
-            (Kind.Nyra,Slot.R,_) when b.A==4=>"Jage ein verwundetes Einzelziel. Ein Fehlschlag sperrt deinen Schattentausch.",
-            (Kind.Nyra,Slot.R,_) when b.C==4=>"Schaltet Geräte und Fallen im Einschlag aus. Gegen Gruppen im Wettkampf weniger Schaden.",
             (Kind.Fenna,Slot.D or Slot.F,_) when b.A<1 && b.Technique(slot)==1=>"Naher Stoß. Mit dem ersten Rang von Rudel kannst du das Ziel zusätzlich fesseln.",
             (Kind.Fenna,Slot.R,_) when b.B==4=>"Der Luchs sucht 4,6 s lang ein weites Gebiet ab. Solange ruht die Jagd.",
             (Kind.Fenna,Slot.R,_) when b.C==4=>"Der Luchs bewacht 4,6 s lang einen Ort und schützt dort die Gruppe.",
@@ -80,7 +76,6 @@ public static partial class FieldNotes
         string? name=(u.Kind,slot,step) switch
         {
             (Kind.Iven,Slot.R,ActionStep.First) when b.A==4=>"Komet",
-            (Kind.Nyra,Slot.W,ActionStep.Follow)=>"Zweiter Schemen",
             _=>null
         };
         string? counter=(u.Kind,slot,step) switch

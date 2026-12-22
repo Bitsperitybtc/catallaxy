@@ -22,6 +22,13 @@ internal sealed partial class Landscape
         var r=new Random(21833);
         float R(float a,float b)=>a+(b-a)*r.NextSingle();
         bool bridge=mode==WarMode.Bridge;
+        float side=bridge?22.5f:Court.SideLimit+.9f,end=bridge?10.3f:Court.EndLimit+1.3f;
+        if(!bridge)
+        {
+            var court=new Node3D{Position=Clearing.Ground(War.Center)};fort.AddChild(court);
+            Playfield.BuildRuins(court,Court.Walls,Court.Ponds);
+        }
+        ArenaLawn(bridge);
         if(bridge)
         {
             // A broad, unobstructed central span and curved stone abutments.
@@ -40,26 +47,44 @@ internal sealed partial class Landscape
             var cloth=s==-1?new Color("d64a3a"):new Color("438dd0");
             for(int k=-1;k<=1;k+=2)
             {
-                var baseP=Clearing.Ground(War.Center+new V(s*(bridge?16:12),k*(bridge?8:7)));
+                var baseP=Clearing.Ground(War.Center+new V(s*(bridge?16:side),k*(bridge?8:end)));
                 Tower(g,baseP,cloth);
                 for(int j=0;j<5;j++)
-                    Lamp(g,baseP+P(-s*(2.5f+j*1.72f),0,k*.73f),.63f);
+                    Lamp(g,baseP+P(-s*(2.5f+j*side*.0765f*(bridge?1:1.9f)),0,k*.73f),.63f);
                 for(int i=0;i<32;i++)
                 {
-                    var p=P(s*R(5.2f,31),0,360+k*R(10.3f,21));
-                    forest.Foliage(fort,p,R(.7f,1.23f),i,i%3==0);
+                    var p=P(s*R(5.2f,side+9),0,360+k*R(end,end+11));
+                    forest.Plant(fort,i%3==0?Growth.Bush:Growth.Crown,p,R(.7f,1.23f),i);
                 }
             }
-            var b=Clearing.Ground(War.Center+new V((bridge?22.5f:15.5f)*s,0));
-            for(int block=-10;block<=10;block++)
+            var b=Clearing.Ground(War.Center+new V(side*s,0));
+            for(int block=-(int)end;block<=(int)end;block++)
                 for(int i=0;i<5;i++)
                 {
                     var p=b+P(0,.27f+i*.53f,block+(i%2==0?.5f:0));
-                    if(i==4 && block%2==1)continue;
+                    if(i==4 && block%2!=0)continue;
                     g.Box(p,P(.91f,.506f,.96f),Tint(stone,R(.61f,1.23f)));
                 }
         }
         g.Build(fort);
+    }
+    // Grass up to the trodden lanes and the banks.
+    void ArenaLawn(bool bridge)
+    {
+        System.Collections.Generic.List<float> blades=[];var r=new Random(4711);
+        float R(float a,float b)=>a+(b-a)*r.NextSingle();
+        for(int i=0;i<62000;i++)
+        {
+            V p=new(R(-34,34),R(-25,25));
+            if(bridge){if(Abs(p.Y)<R(6.4f,9) || Abs(p.X)<5.6f || Abs(Abs(p.X)-22.5f)<.9f)continue;}
+            else
+            {
+                float ring=Abs(new V(p.X*.62f,p.Y).Length()-7.2f)-1.1f,lane=Max(Abs(p.Y)-1.5f,Abs(p.X)-22);
+                if(Min(ring,lane)<R(.5f,2.2f) || Court.Damp(p*.94f) || Barrier.Any(Court.Walls,p) || Abs(p.X)>Court.SideLimit+.3f && Abs(p.X)<Court.SideLimit+1.5f)continue;
+            }
+            Forest.Tussock(blades,r,War.Center.X+p.X,War.Center.Y+p.Y,R(.6f,1.05f));
+        }
+        forest.Lawn(fort!,blades,[]);
     }
     static void Tower(Geometry g,Vector3 foot,Color flag)
     {

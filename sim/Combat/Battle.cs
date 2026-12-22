@@ -64,9 +64,7 @@ public sealed partial class Battle
     {
         if(!b.Alive || !Ground.Visible(a.At,b.At))return false;
         if(!Enemies(a,b) || V.DistanceSquared(a.At,b.At)<2.25f)return true;
-        if(a.Blind>Now || (b.Revealed<=Now && b.Invisible>Now))return false;
-        foreach(var f in Fields)
-            if(f.Kind==FieldKind.Shroud && f.Active(Now) && Veiled(f,a.At,b.At))return false;
+        if(a.Blind>Now || (b.Revealed<=Now && b.Invisible>Now) || Veiled(a,b) || Dimmed(a,b))return false;
         return true;
     }
     public Unit? Nearest(Unit u,V aim,float radius,bool ally=false,int exclude=-1)
@@ -119,12 +117,8 @@ public sealed partial class Battle
                u.Build.Technique(slot)==3 && u.Guard>Now)return ActionStep.Follow;
         }
         if(u.Kind==Kind.Liora && slot==Slot.W && u.AltEnd>Now && Owned(u,FieldKind.Trap)!=null)return ActionStep.Follow;
-        if(u.Kind==Kind.Nyra)
-        {
-            if(slot==Slot.W && u.Build.B==4 && u.AltEnd>Now && Owned(u,FieldKind.Shadow)!=null)return ActionStep.Follow;
-            if(slot==Slot.E && u.Build.B>=2 && u.Action.Slot==Slot.E && !u.Action.Landed &&
-                u.Action.Step!=ActionStep.Follow && Now<u.Action.Impact)return ActionStep.Follow;
-        }
+        if(u.Kind==Kind.Nyra)return NextNight(u,slot);
+        if(u.Kind==Kind.Thessa && (u.AltEnd>Now && Skilled(u,slot)==Art.Gale || u.Stones>0 && Skilled(u,slot)==Art.Rock))return ActionStep.Follow;
         if(u.Kind==Kind.Sera && (slot==Slot.E && u.AltEnd>Now && Owned(u,FieldKind.Resonance)!=null ||
            slot==Slot.R && Conductible(u,Now)))return ActionStep.Follow;
         if(u.Kind==Kind.Iven && (slot==Slot.E && u.AltEnd>Now && Pair(u,out _,out _) ||
@@ -132,10 +126,37 @@ public sealed partial class Battle
             slot==Slot.R && Owned(u,FieldKind.Dome)!=null))return ActionStep.Follow;
         return ActionStep.First;
     }
+    // How long an early press is kept. Nyra chains short casts, so her window
+    // spans a whole dash and no input inside it is thrown away.
+    public static int Grace(Kind kind)=>Catalog.Sheeted(kind)?NightBuffer:Buffer;
     public int ReadyAt(Unit u,Slot slot,bool reactive,ActionStep step)
     {
         var a=u.Action;
         int available=Math.Max(u.Stunned,Now);
+        if(Catalog.Sheeted(u.Kind))
+        {
+            if(!a.Ready)
+            {
+                var art=Casting(u);
+                bool hook=u.Kind==Kind.Nyra && Skilled(u,slot)==Art.Hook;
+                int free=a.Slot switch
+                {
+                    Slot.Dodge=>a.Start+10,Slot.Basic when slot==Slot.Basic=>a.End,Slot.Basic=>a.Impact+1,
+                    // Every other recovery ends one tick after the blade has landed.
+                    _ when art==Art.Rift=>a.End,
+                    _ when Flying(u)=>a.Impact+1,
+                    _ when reactive && u.Kind==Kind.Nyra=>Now,
+                    _ when Dancing(u) && !hook=>a.End,
+                    // A throw is let go early by leaving on the thread.
+                    _ when hook && art==Art.Cut=>Now,
+                    _=>a.Impact+1
+                };
+                available=Math.Max(available,Math.Min(a.End,free));
+            }
+            if(step!=ActionStep.Follow || u.Kind==Kind.Nyra && Skilled(u,slot)==Art.Cut)return Math.Max(available,u.Timers[(int)slot]);
+            // A shadow has to arrive before anybody can trade places with it.
+            return u.Kind==Kind.Nyra && Skilled(u,slot)==Art.Shade && Owned(u,FieldKind.Shadow) is {} own?Math.Max(available,own.Start+2):available;
+        }
         if(u.Kind==Kind.Sera && slot==Slot.R && step==ActionStep.Follow && Conductible(u,Now))return available;
         if(a.Slot!=Slot.None)
         {
@@ -156,6 +177,8 @@ public sealed partial class Battle
     public Skill Description(Unit u,Slot slot,ActionStep step)
     {
         var spec=u.Kit!.SkillAt(slot,u.Build);
+        if(u.Kind==Kind.Nyra)return NightSkill(u,slot,step,spec);
+        if(u.Kind==Kind.Thessa)return SpellSkill(u,slot,step,spec);
         if(slot==Slot.Basic)return spec with {Reach=u.Kit.Reach,Rest=u.Kit.Interval};
         if(u.Kind==Kind.Kael)
         {
@@ -193,14 +216,6 @@ public sealed partial class Battle
         }
         if(u.Kind==Kind.Orren && slot==Slot.R && u.Build.B==4)
             return spec with {Name="Bresche",Reach=7.65f,Width=1.69f,Impact=32};
-        if(u.Kind==Kind.Nyra)
-        {
-            if(slot==Slot.R && u.Build.A==4)return spec with {Name="Letzte Sichel",Width=1.53f};
-            if(slot==Slot.R && u.Build.C==4)return spec with {Name="Sonnenfinsternis",Width=3.13f};
-            if(slot==Slot.E && step==ActionStep.Follow)return spec with
-                {Name="Finte",Impact=0,Duration=8,Reactive=true,Shape=Shape.Self};
-            if(slot==Slot.E && u.Build.B==4)return spec with {Reach=7};
-        }
         if(u.Kind==Kind.Sera)return SongSkill(u,slot,step,spec);
         return spec;
     }
@@ -217,7 +232,7 @@ public sealed partial class Battle
             cmd=w.Order;arrival=w.Tick;
             if(w is {Step:ActionStep.Follow,Order.Cast:Slot.E} && u.Kind==Kind.Kael &&
                u.LinkEnd<=Now && Now-arrival<Buffer && HookInFlight(u))return;
-            if(Now-arrival>Buffer || Next(u,cmd.Cast)!=w.Step)
+            if(Now-arrival>Grace(u.Kind) || Next(u,cmd.Cast)!=w.Step && !Catalog.Sheeted(u.Kind))
             {
                 u.Queue=null; Report(u,cmd,arrival,w.Earliest,Outcome.Expired); return;
             }
@@ -229,6 +244,13 @@ public sealed partial class Battle
         {
             u.Queue=new(cmd,arrival,Now+1,ActionStep.Follow,false);
             Report(u,cmd,arrival,Now+1,Outcome.Buffered);
+            return;
+        }
+        if(!queued && u.Kind==Kind.Thessa && Skilled(u,slot)==Art.Bolt && Owned(u,FieldKind.Current) is {} current)
+        {
+            bool free=u.Stunned<=Now;
+            if(free)Discharge(u,current);
+            Report(u,cmd,Now,Now,free?Outcome.Started:Outcome.Locked);
             return;
         }
         if(!queued && slot==Slot.R && u.Kind==Kind.Sera && u.Action.Slot==Slot.R)
@@ -254,6 +276,7 @@ public sealed partial class Battle
         {
             Report(u,cmd,Now,Now,Outcome.Locked);return;
         }
+        if(u.Kind==Kind.Nyra && Weave(u,cmd,step,spec,arrival)){u.Queue=null;return;}
         u.Queue=null;
         int allowed=ReadyAt(u,slot,spec.Reactive,step);
         bool landing=u.Kind==Kind.Kael && slot==Slot.Q && u.Action is {Slot:Slot.E,Step:ActionStep.Follow} leap &&
@@ -262,8 +285,8 @@ public sealed partial class Battle
         {
             bool secondRune=u.Kind==Kind.Iven && slot==Slot.W && u.Action.Slot==Slot.W &&
                 u.Timers[(int)slot]<=Now && Now>=u.Action.Start+7;
-            bool canWait=allowed-Now<=Buffer && u.Stunned<=Now && !queued &&
-                (u.Action.Ready || u.Action.Landed || spec.Reactive || landing || secondRune);
+            bool canWait=allowed-Now<=Grace(u.Kind) && (!queued || Catalog.Sheeted(u.Kind) && Now-arrival<Grace(u.Kind)) && (Catalog.Sheeted(u.Kind) || u.Stunned<=Now) &&
+                (Catalog.Sheeted(u.Kind) || u.Action.Ready || u.Action.Landed || spec.Reactive || landing || secondRune);
             if(canWait)u.Queue=new(cmd,arrival,allowed,step,spec.Reactive);
             Report(u,cmd,arrival,allowed,canWait?Outcome.Buffered:
                 allowed==u.Timers[(int)slot]?Outcome.Cooldown:Outcome.Locked);
@@ -282,6 +305,7 @@ public sealed partial class Battle
         if(!cmd.Finite || cmd.Cast==Slot.None)return Outcome.Invalid;
         var slot=cmd.Cast;
         if(u.Rooted>Now && Description(u,slot,step).Shape==Shape.Dash)return Outcome.Locked;
+        if(slot is Slot.A or Slot.S && !u.Build.Sheet)return Outcome.Invalid;
         int tech=slot is Slot.D or Slot.F ? u.Build.Technique(slot):-1;
         switch(u.Kind)
         {
@@ -290,7 +314,8 @@ public sealed partial class Battle
                 if(slot==Slot.E && step==ActionStep.Follow && u.Link>=0 && !Live(u.Link,out _))return Outcome.NoTarget;
                 if(tech==2)return ValidateStandard(u,cmd,step);
                 break;
-            case Kind.Nyra:return CheckNyra(u,cmd,step,tech);
+            case Kind.Nyra:return CheckNyra(u,cmd,step);
+            case Kind.Thessa:return CheckThessa(u,cmd,step);
             case Kind.Fenna:return CheckFenna(u,cmd,step,tech);
             case Kind.Tamo:return CheckTamo(u,cmd,step,tech);
             case Kind.Sera:
@@ -315,22 +340,41 @@ public sealed partial class Battle
             // committed arrow along its original line before leaving ground.
             LaunchWind(u,bow.Direction,bow.Charge,false);
         }
+        if(u.Kind==Kind.Nyra)Release(u);
         V dir=Normal(cmd.Aim-u.At,u.Face);
-        if(slot==Slot.Dodge)dir=Normal(cmd.Move,dir);
+        // Everybody rolls where they run. Thessa is thrown back by her own wind.
+        bool gust=slot==Slot.Dodge && u.Kind==Kind.Thessa;
+        if(slot==Slot.Dodge && !gust)dir=Normal(cmd.Move,dir);
         var origin=u.At;
         var goal=Limit(origin,cmd.Aim,spec.Reach);
         u.Action=new() {Slot=slot,Step=step,Target=cmd.Selected,Start=Now,Impact=Now+spec.Impact,End=Now+spec.Duration,
             Direction=dir,Origin=origin,To=origin,Goal=goal,Charge=cmd.Charge};
         if(slot==Slot.Basic && (u.Swing++&1)!=0)u.Action.Step=ActionStep.Second;
+        if(slot==Slot.Basic && u.Kind==Kind.Nyra)
+        {
+            bool pounce=u.Ambush>Now;
+            if(pounce || u.CritMeter+u.Traits.Crit>=100)u.Action.Step=pounce?ActionStep.Lunge:ActionStep.Third;
+            if(Live(cmd.Selected,out var prey) && Enemies(u,prey))
+            {
+                u.Action.Direction=dir=Normal(prey.At-origin,dir);
+                float gap=V.Distance(prey.At,origin)-1.5f;
+                if(pounce && gap>0 && gap<3 && u.Rooted<=Now)u.Action.To=Ground.Path(u,origin,origin+dir*gap);
+            }
+        }
+        if(slot==Slot.Basic && u.Kind==Kind.Thessa && Live(cmd.Selected,out var mark) && Enemies(u,mark))
+            u.Action.Direction=dir=Normal(mark.At-origin,dir);
         if(u.Kind==Kind.Orren)u.Bearing=u.Face;
-        u.Face=dir;u.LastAction=Now;u.Invisible=0;
+        u.Face=dir;u.LastAction=Now;
+        if(u.Kind!=Kind.Nyra)u.Invisible=0;else if(slot!=Slot.Dodge)Flicker(u);
+        if(slot is not (Slot.Dodge or Slot.Basic))u.LastCast=slot;
         if(slot!=Slot.Dodge && slot!=Slot.Basic)u.Contact=Now;
         if(slot!=Slot.Dodge)u.Safe=0;
         if(step!=ActionStep.Follow)u.Timers[(int)slot]=Now+spec.Rest;
         if(slot==Slot.Dodge)
         {
-            u.Action.To=Ground.Path(u,origin,origin+dir*spec.Reach);
-            u.Safe=Now+10;Emit(Spark.Dodge,u,origin,dir);
+            u.Action.To=Tread(u,origin,origin+(gust?-dir:dir)*spec.Reach);
+            u.Safe=Now+10;Emit(Spark.Dodge,u,origin,gust?-dir:dir);
+            if(gust)Gust(u,dir);
         }
         else
         {
@@ -342,6 +386,7 @@ public sealed partial class Battle
                 if(u.Kind==Kind.Sera)StartSera(u,cmd);
                 if(u.Kind==Kind.Orren)StartOrren(u,cmd);
                 if(u.Kind==Kind.Nyra)StartNyra(u,cmd);
+                if(u.Kind==Kind.Thessa)StartThessa(u,cmd);
                 if(u.Kind==Kind.Fenna)StartFenna(u,cmd);
                 if(u.Kind==Kind.Tamo)StartTamo(u,cmd);
             }
@@ -363,6 +408,7 @@ public sealed partial class Battle
             }
             u.Action=default;u.Safe=0;Emit(Spark.Step,u,u.At);return;
         }
+        if(!a.Landed && Aloft(u)){u.At=Arcing(a,Now,Leaping(u));return;}
         float t=Math.Clamp((Now-a.Start)/(float)Math.Max(1,(a.Slot==Slot.Dodge && a.Step!=ActionStep.Lunge?a.End:a.Impact)-a.Start),0,1);
         if(a.Landed && a.Slot!=Slot.Dodge)return;
         if(u.Kind is Kind.Fenna or Kind.Lynx && a.Slot==Slot.R)t=Math.Clamp((t-.58f)/.42f,0,1);
@@ -370,8 +416,10 @@ public sealed partial class Battle
         if(u.Kind is Kind.Otter or Kind.Newt)t=Math.Clamp((t-.725f)/.275f,0,1);
         if(u.Kind is Kind.Stag or Kind.Ram)t=Math.Clamp((t-.613f)/.387f,0,1);
         if(u.Kind is Kind.Moss or Kind.Matriarch)t=Math.Clamp((t-.52f)/.48f,0,1);
-        var next=V.Lerp(a.Origin,a.To,t*t*(3-2*t));
-        u.At=Ground.Path(u,u.At,next);
+        // A dash covers the same ground every tick, so its arrival can be read.
+        var next=V.Lerp(a.Origin,a.To,Catalog.Sheeted(u.Kind)?t:t*t*(3-2*t));
+        // A leaping player clears a raised wall. The charge of a beast ends there.
+        u.At=u.Player?Tread(u,u.At,next):Walk(u,u.At,next);
     }
     // A committed strike can keep its upper-body recovery and cooldown
     // while the player resumes walking. This never grants an early recast.
@@ -384,6 +432,12 @@ public sealed partial class Battle
         if(u.Kind==Kind.Sera && a.Slot is Slot.Q or Slot.W)return true;
         if(u.Kind==Kind.Kael && a is {Slot:Slot.R,Step:ActionStep.Follow,Landed:true,Target:>=0})
             return now>=a.Impact+3;
+        if(u.Kind==Kind.Nyra)return a.Slot switch
+        {
+            Slot.Basic=>a.Landed && now>a.Impact,Slot.Dodge=>false,
+            _=>!Aloft(u)
+        };
+        if(u.Kind==Kind.Thessa)return a.Landed && a.Slot!=Slot.Dodge && now>a.Impact;
         if(!a.Landed || a.Slot is Slot.Dodge or Slot.R)return false;
         if(u.Kind==Kind.Kael && a.Slot==Slot.W && a.Step!=ActionStep.Counter)return false;
         if(a.Slot==Slot.Basic)return now>a.Impact;
@@ -426,32 +480,52 @@ public sealed partial class Battle
             }
         }
         if(u.Kind==Kind.Tamo)Cool(u,cmd);
+        if(u.Kind==Kind.Thessa)Gather(u,ref cmd);
         Choose(u,cmd);
         if(u.Kind==Kind.Orren)BraceStep(u,cmd);
         if(u.Kind==Kind.Sera && u.Action.Slot==Slot.R && u.Build.C==4 && cmd.Move!=default && u.Rooted<=Now)
             u.At=Ground.Path(u,u.At,u.At+Normal(cmd.Move,u.Face)*(.72f*u.Pace(Now)/Hz));
-        if(u.Action.Slot==Slot.Basic && Now>=u.Action.Impact+4 && cmd.Move!=default)u.Action=default;
-        if(u.Free(Now) && cmd.Attack && u.Queue==null && Now>=u.Timers[(int)Slot.Basic])
+        if(u.Action.Slot==Slot.Basic && Now>=u.Action.Impact+(Catalog.Sheeted(u.Kind)?1:4) && cmd.Move!=default)u.Action=default;
+        bool facing=false;
+        if(u.Kind==Kind.Nyra && !u.Action.Ready && u.Stunned<=Now)
+        {
+            ref var a=ref u.Action;
+            // A throw keeps the blade on its line while the feet move. The
+            // dance follows the cursor. A swing follows its target.
+            var art=Casting(u);
+            facing=art is not Art.None && (Now<a.Impact+4 || art==Art.Dance);
+            if(art==Art.Dance && cmd.Aim!=default)a.Direction=Normal(cmd.Aim-u.At,a.Direction);
+            if(a.Slot==Slot.Basic && !a.Landed && Live(a.Target,out var prey) && Enemies(u,prey))
+                u.Face=a.Direction=Normal(prey.At-u.At,a.Direction);
+            if(facing)u.Face=a.Direction;
+        }
+        if((u.Free(Now) || Catalog.Sheeted(u.Kind) && u.Stunned<=Now && Loose(u)) && cmd.Attack && u.Holding==Slot.None && u.Queue==null && Now>=u.Timers[(int)Slot.Basic])
         {
             Begin(u,cmd with {Cast=Slot.Basic},Description(u,Slot.Basic,ActionStep.First),ActionStep.First);
             return;
         }
-        if(cmd.Move==default || !FreeFeet(u,Now))return;
+        if(cmd.Move==default || !FreeFeet(u,Now))
+        {
+            // Standing still does not help on somebody else's ice.
+            if(u.Drift!=default && FreeFeet(u,Now))u.At=Walk(u,u.At,u.At+Skid(u,default));
+            return;
+        }
         var walk=Normal(cmd.Move,u.Face);
-        if(u.DrawFrom<=0)u.Face=u.Kind==Kind.Orren?TurnBy(u.Face,walk,.11f):walk;
+        if(u.DrawFrom<=0 && !facing)u.Face=u.Kind==Kind.Orren?TurnBy(u.Face,walk,.11f):walk;
         if(u.Kind==Kind.Nyra)u.Course=walk;
         if(CanCrossstep(u,walk,Now))
         {
             u.StepWindow=0;u.StepUntil=Now+8;
             Emit(Spark.Crossstep,u,u.At,walk,8,-1,Slot.Q);
         }
-        V next=Walk(u,u.At,u.At+walk*StepPace(u,walk,Now)/Hz);
+        V next=Walk(u,u.At,u.At+Skid(u,walk*StepPace(u,walk,Now)/Hz));
         if(u.Kind==Kind.Kael && u.Empowered<=Now)u.Gauge=Min(100,u.Gauge+1.32f*V.Distance(next,u.At));
         if(u.Kind==Kind.Liora)
         {
             Tension(u,next);
             if(u.DrawFrom>0)u.Face=Normal(cmd.Aim-next,u.Face);
         }
+        if(u.Holding!=Slot.None)u.Face=Normal(cmd.Aim-next,u.Face);
         u.At=next;
     }
     void Resolve(Unit u)
@@ -463,6 +537,7 @@ public sealed partial class Battle
             LaunchWind(u,u.Face,a.Charge,true);
         }
         if(u.Kind==Kind.Boar && a.Step==ActionStep.Lunge && !a.Landed && u.Stunned<=Now)Gore(u);
+        if(u.Kind==Kind.Nyra && a.Landed && u.Stunned<=Now && Dancing(u))Whirl(u);
         if(a.Slot==Slot.None || a.Landed || Now<a.Impact || u.Stunned>Now)return;
         a.Landed=true;
         if(!u.Player){CreatureHit(u);return;}
@@ -476,6 +551,7 @@ public sealed partial class Battle
             case Kind.Sera:SeraHit(u);break;
             case Kind.Orren:OrrenHit(u);break;
             case Kind.Nyra:NyraHit(u);break;
+            case Kind.Thessa:ThessaHit(u);break;
             case Kind.Fenna:FennaHit(u);break;
             case Kind.Tamo:TamoHit(u);break;
         }
@@ -522,6 +598,9 @@ public sealed partial class Battle
             var u=Actors[i];
             if(!u.Alive)continue;
             Travel(u);
+            if(u.Kind==Kind.Nyra)Breathe(u);
+            if(u.Kind==Kind.Thessa)Tend(u);
+            Thaw(u);
             if(u.Player)Player(u);else CreatureStep(u);
             u.LastMove=u.Input.Move;
             u.Input=default;

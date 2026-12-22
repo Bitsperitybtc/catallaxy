@@ -10,7 +10,7 @@ public sealed partial class Battle
     int effectActor=-1;
     Slot effectSource;
     Slot Source(Unit u)=>effectActor==u.Id?effectSource:u.Action.Slot;
-    Field Make(Unit u,FieldKind kind,V a,V b,float radius,int duration,int power=0,int delay=0)
+    public Field Make(Unit u,FieldKind kind,V a,V b,float radius,int duration,int power=0,int delay=0)
     {
         var f=new Field{Kind=kind,Source=Source(u),Id=++nextEffect,Owner=u.Id,Born=Now,Start=Now+delay,End=Now+delay+duration,
             A=a,B=b,Radius=radius,Power=power};
@@ -33,6 +33,7 @@ public sealed partial class Battle
         {
             var f=Fields[i];
             if(!f.Active(Now) || !Live(f.Owner,out var caster) || !Enemies(source,caster))continue;
+            if(WallStops(f,caster,source,s))return true;
             if(StopWall(f,caster,source,s.Power,s.At-s.Velocity,s.At))return true;
             if(f.Kind==FieldKind.Footprints && f.Power>0 && !s.Pierces &&
                 LineDistance(LurePoint(f,Now),s.At-s.Velocity,s.At)<=f.Radius)
@@ -70,6 +71,7 @@ public sealed partial class Battle
                 return true;
             }
         }
+        foreach(var u in Actors)if(u.Stones>0 && Enemies(source,u) && Shielded(u,source,s))return true;
         foreach(var u in Actors)
         {
             if(!Enemies(source,u) || u.Catch<=Now || V.DistanceSquared(u.At,s.At)>2.89f)continue;
@@ -92,22 +94,38 @@ public sealed partial class Battle
         {
             var s=Shots[i];
             if(!Live(s.Owner,out var u)){Shots.RemoveAt(i);continue;}
+            if(s.Kind is ShotKind.Crescent or ShotKind.Homing)
+            {
+                effectActor=u.Id;effectSource=s.Source;
+                if(FlyBlade(u,s))Shots.Remove(s);
+                continue;
+            }
+            if(s.Kind==ShotKind.Thread)
+            {
+                effectActor=u.Id;effectSource=s.Source;
+                if(FlyThread(u,s))Shots.Remove(s);
+                continue;
+            }
             if(Now>=s.End)
             {
-                if(u.Player && s.Seen.Count==0 && s.Grazed==null && s.Kind is not (ShotKind.Fan or ShotKind.Cinder) &&
+                if(s.Kind==ShotKind.Ember){effectActor=u.Id;effectSource=s.Source;Explode(u,s,s.At);}
+                if(u.Player && s.Seen.Count==0 && s.Grazed==null && s.Kind is not (ShotKind.Fan or ShotKind.Cinder or ShotKind.Magma) &&
                    !(s.Child && s.Kind==ShotKind.Shard))
                     Emit(Spark.Miss,u,s.At,s.Velocity,0,-1,s.Source);
                 Shots.RemoveAt(i);continue;
             }
             effectActor=u.Id;effectSource=s.Source;
+            Home(s);
             var last=s.At;
             s.At+=s.Velocity;
             if(!Ground.Visible(last,s.At))
             {
                 if(u.Player && s.Kind!=ShotKind.Fan)Emit(Spark.Obstructed,u,last,s.Velocity,0,-1,s.Source);
+                if(s.Kind==ShotKind.Ember)Explode(u,s,last);
                 Shots.RemoveAt(i);continue;
             }
             if(Intercept(s,u)){Shots.RemoveAt(i);continue;}
+            if(Kindle(u,s,last)){Shots.RemoveAt(i);continue;}
             if(s.Kind==ShotKind.Shard)Refract(u,s);
             if(s.Kind==ShotKind.Bell && u.Kind==Kind.Sera)RingFlower(u,last,s.At);
             if(u.Kind==Kind.Liora && u.Build.B>=3)TriggerHunt(u,s,last);
@@ -120,13 +138,14 @@ public sealed partial class Battle
             for(int j=0;j<Actors.Count;j++)
             {
                 var v=Actors[j];
-                if(v==u || !v.Alive || s.Seen.Contains(v.Id))continue;
+                if(v==u || !v.Alive || s.Seen.Contains(v.Id) || Seeks(s) && s.Target!=v.Id)continue;
                 bool allyHook=hook && u.Build.B>=3 && s.Target==v.Id && Ally(u,v);
                 bool relay=s.Kind==ShotKind.Dart && s.Child && v.Player && Ally(u,v);
                 if(!allyHook && !relay && !Enemies(u,v))continue;
                 if(LineDistance(v.At,last,s.At)>s.Radius+Max(0,v.Radius-.48f))continue;
                 if(v.Safe>Now || v.Glide>Now && High(s))
                 {
+                    if(Seeks(s))s.End=Now+1;
                     if(!allyHook && !relay && v.Player && (v.Action.Slot==Slot.Dodge || v.Glide>Now) &&
                         (s.Grazed??=[]).Add(v.Id))
                     {
@@ -147,17 +166,17 @@ public sealed partial class Battle
                 }
                 var feather=u.Kind==Kind.Liora?CrossingShot(u,v,s):null;
                 int plus=feather==null?0:CrossBonus(v);
-                bool basic=s.Kind==ShotKind.Basic;
+                bool basic=s.Kind is ShotKind.Basic or ShotKind.Mote;
                 bool shard=s.Kind is ShotKind.Shard or ShotKind.EchoShard or ShotKind.Bell;
-                bool landed=basic?BasicDamage(u,v,s.Power+plus,true):allyHook ||
+                bool landed=basic?BasicDamage(u,v,s.Power+plus,true):s.Kind==ShotKind.Orb?OrbHit(u,v,s):s.Kind==ShotKind.Magma?Splinter(u,v,s.Power,s.Critical):
+                    s.Kind==ShotKind.Ember?Spell(u,v,Kindled(u,v,s.Power),s.Critical,last):allyHook ||
                     HitFrom(u,v,Arrival(u,s)+plus,true,true,shard?last:u.At,shard?s.At-last:null,
                         shard?s.Kind==ShotKind.EchoShard?(int)ActionStep.Follow:0:-1);
                 if(landed && feather!=null)Crosscut(u,v,s,feather);
+                if(landed && s.Kind==ShotKind.Mote)Load(u);
                 if(!basic && landed)
                 {
                     if(u.Kind==Kind.Orren && s.Kind==ShotKind.Spear && v.Alive)Disable(u,v,42,true);
-                    if(u.Kind==Kind.Nyra && s.Kind==ShotKind.Dagger && v.Alive)
-                    {v.Injured=Now+219;Emit(Spark.Alert,u,v.At,default,0,v.Id);}
                     if(hook && v.Alive)Attach(u,v.Id,v.At);
                     if(s.Kind==ShotKind.EchoShard && v.Alive)BindEcho(u,v);
                     if(u.Kind==Kind.Kael && s.Kind==ShotKind.Riposte)ChainReturn(u,v);
@@ -168,6 +187,7 @@ public sealed partial class Battle
                     if(u.Kind==Kind.Sera && v.Alive && s.Kind==ShotKind.Bell)Discord(u,v);
                 }
                 if(s.Kind==ShotKind.Shard && Contest(u) && v.Pet)continue;
+                if(s.Kind==ShotKind.Ember){if(!s.Pierces || s.Prompt)Explode(u,s,s.At);else{Sear(v);if(s.Heat>=.5f)Steam(u,s.At,1);}}
                 if(s.Prismatic)Fan(u,s,Normal(s.Velocity,u.Face));
                 if(s.Pierces)
                 {
@@ -196,7 +216,8 @@ public sealed partial class Battle
             if(u.Awake && HillEffect(u,f))continue;
             if(u.Kind==Kind.Iven && f.Kind==FieldKind.Prism)continue;
             if(u.Kind==Kind.Kael && SwordField(u,f))continue;
-            if(u.Kind==Kind.Nyra && VeilEffect(u,f))continue;
+            if(u.Kind==Kind.Nyra && NightField(u,f))continue;
+            if(u.Kind==Kind.Thessa && SpellField(u,f))continue;
             if(u.Kind==Kind.Fenna && FennaEffect(u,f))continue;
             if(u.Kind==Kind.Tamo && GearEffect(u,f))continue;
             if(f.Kind==FieldKind.Escort)

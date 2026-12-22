@@ -26,24 +26,22 @@ public static partial class Catalog
         new("Rückzug","Zeige die Richtung zur nächsten sicheren Rast.")
     ]);
 
-    static readonly Hero Nyra=new("Schattenläuferin","Angriffe aus wechselnden Winkeln laden Fokus für R.","d698fa",905,6.37f,41,29,2.46f,
+    // Numbers per rank live in the rules. These rows carry the names, the
+    // shapes for the input layer and the advice for both sides.
+    static readonly Hero Nyra=new("Schattenläuferin","Zwei Klingen, ein Schatten, ein Faden. Drei verschiedene Treffer füllen den Mond.","8fa3d8",845,6.1f,30,30,2.4f,
     [
-        new("Mondfuge","Schneide in einem weiten Bogen mit beiden Klingen.",Shape.Arc,8,21,79,2.96f,1.42f,"Zum Rücken drehen"),
-        new("Schemen","Hinterlasse am Ziel einen für beide Seiten sichtbaren Anker.",Shape.Disc,5,14,276,6.8f,.59f,"Den Schatten zerschlagen"),
-        new("Faltenschritt","Tausche mit dem Schatten nächst dem Zeiger.",Shape.Dash,13,22,166,9.5f,.69f,"Landepunkt sperren"),
-        new("Neumond","Ein Ziel und seinen Ort festlegen. Nach 0,5 s einschlagen.",Shape.Disc,30,51,699,6.36f,1.86f,"Aus der Mondsichel laufen"),
-        new("Sichelsprung","Wechsle die Seite am gewählten Gegner und schneide ihn.",Shape.Dash,12,24,226,4.87f,1.66f,"Zurückweichen oder fesseln"),
-        new("Wundzeichen","Triff einen Gegner. Halbiere die nächste Heilung.",Shape.Ray,6,17,265,7.61f,.48f,"Mit einer kleinen Heilung lösen"),
-        new("Rauchfaden","Ein Rauchstreifen blockiert für beide Seiten die direkte Sicht.",Shape.Ray,11,23,328,5.46f,2.47f,"Die Linie überqueren"),
-        new("Spiegeltritt","Springe weg. Eine Kopie läuft in der alten Richtung weiter.",Shape.Dash,10,14,252,3.6f,0,"Den hellen Fußring verfolgen",true),
-        new("Störklinge","Unterbrich ein Gerät oder eine Falle am Ziel für zwei Sekunden.",Shape.Disc,9,20,237,7.47f,1.52f,"Gerät versetzen"),
-        new("Drahtfalle","Die erste Berührung warnt und verlangsamt.",Shape.Disc,9,22,268,6.2f,1.67f,"Über den kurzen Draht springen")
+        new("Mondklinge",World.Sheet.ArtBook[0].Idea,Shape.Ray,5,15,26,6.8f,.34f,"Auf den Abpraller und den Rückweg achten"),
+        new("Schattenbild",World.Sheet.ArtBook[1].Idea,Shape.Disc,4,12,600,6.8f,.59f,"Den Schatten zerschlagen"),
+        new("Fadenhaken",World.Sheet.ArtBook[2].Idea,Shape.Ray,4,12,540,8.4f,.42f,"Quer zum Faden laufen, Wände meiden"),
+        new("Mondsturz",World.Sheet.ArtBook[3].Idea,Shape.Disc,Battle.LeapTime,Battle.LeapTime+16,1500,6,1.8f,"Aus dem Mondkreis gehen"),
+        new("Klingentanz",World.Sheet.ArtBook[4].Idea,Shape.Arc,4,30,560,2.9f,.95f,"Aus dem Wirbel gehen oder fesseln"),
+        new("Nebelgang",World.Sheet.ArtBook[5].Idea,Shape.Self,0,4,900,0,0,"Treffer lassen sie aufflackern",true),
+        new("Finsternis",World.Sheet.ArtBook[6].Idea,Shape.Disc,6,14,1260,6.5f,3.5f,"Die Kuppel sofort verlassen"),
+        new("Gegenschnitt",World.Sheet.ArtBook[7].Idea,Shape.Self,0,26,600,0,0,"Nicht angreifen, solange ihre Klingen gekreuzt sind",true),
+        new("Diebesgriff",World.Sheet.ArtBook[8].Idea,Shape.Ally,5,14,720,4.6f,.6f,"Den wichtigsten Skill nicht direkt vorher einsetzen"),
+        new("Giftklinge",World.Sheet.ArtBook[9].Idea,Shape.Self,2,8,720,0,0,"Abstand halten, bis das Gift abklingt",true)
     ],
-    [
-        Branch("Jagd","Flankenhieb markiert das Opfer","Q verbraucht die Marke für einen zweiten Schnitt","Rückentreffer lassen drei Sekunden lang sichtbare Spuren zurück","R bestraft verwundete Einzelziele. Fehlschläge sperren E"),
-        Branch("Täuschung","Der Schatten übernimmt deine letzte Laufrichtung","E nochmals vor dem Tausch antippen täuscht ihn an","Ein getroffener Schemen deckt den Angreifer auf","Zwei Anker mit gemeinsamem Ablauf, E nur noch sieben Meter"),
-        Branch("Sabotage","Q verlangsamt neben einer Falle","W spürt Geräte und Fallen im Umkreis auf","E lässt am Absprung eine verzögerte Blendzone zurück","R stört Geräte länger. Ab zwei Helden 64 % Schaden im PvP")
-    ],
+    [],
     [
         new("Schleier","Langsam gehende Reisende werden später entdeckt."),
         new("Hinterhalt erkennen","Zeige allen nahe getarnte Monster."),

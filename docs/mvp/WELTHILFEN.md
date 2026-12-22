@@ -34,6 +34,7 @@
 | Tamo · Reisekessel | Bis zu zehn Minuten 15 % schneller auf Wegen oder fester Tritt in Furten und Geröll. Feindkontakt beendet den Effekt. | Abseits beider Untergründe gibt es keinen Vorteil. Andere Tempohilfen werden ersetzt. |
 | Tamo · Feldwerkstatt | An einer sicheren Stelle wechseln Gäste auf eines ihrer drei letzten gespeicherten PvE-Talentblätter. Alle Fristen bleiben erhalten. | Wer eine neue Verteilung lernen oder ausprobieren will, besucht den Wegstein. Bei Gefahr ist der Wechsel gesperrt. |
 | Tamo · Spähkäfer | Nach dem Flug zeigt das Gerät 20 s die im Umkreis von 15 m sichtbaren Tiere am nächsten Abzweig. | Eine leere Anzeige schließt einen versteckten Hinterhalt nicht aus. Eigene Entdeckungen fürs Feldbuch erfordern Nähe. |
+| Thessa · Sternenbogen, Hinterhalt erkennen, Rückenwind | Wirken wie bei Iven, Nyra und Liora. | Es gelten dieselben Grenzen wie dort. |
 
 ## Nachweis
 

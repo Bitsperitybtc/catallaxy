@@ -9,31 +9,34 @@ namespace Catallaxy.Play;
 
 internal sealed partial class Landscape
 {
-    void Rigging(Pitch footing)
+    Action Rigging(Pitch footing)
     {
         const float h=3.046f;
         var yard=new Joinery(House.Inn);
         yard.CraneBoom();
-        var boom=MovingPart(yard,footing,P(0,h,0),6.382f,.62f);
         var apron=new Joinery(House.Boats);
         apron.BaitCrate();
-        var load=MovingPart(apron,footing,P(5.127f,1.862f,0),6.419f);
         var stringer=new Joinery(House.Inn);
         stringer.JackLine();
-        var line=MovingPart(stringer,footing,P(5.127f,1.862f,0),6.419f);
-        turns.Add((footing.At,tick=>
+        return ()=>
         {
-            double phase=tick*(2*Math.PI/1280);
-            float elbow=Sin((float)phase);
-            float yaw=footing.Yaw-.616f+.516f*Sin(elbow*1.63f);
-            float length=2.215f+.938f*Cos((float)phase*2+.473f);
-            float right=Sin((float)phase*7)*.047f;
-            boom.Rotation=P(0,yaw,0);
-            var position=boom.Position+P(5.127f,2.413f-length,0).Rotated(Vector3.Up,yaw);
-            line.Position=position;line.Scale=P(1,length,1);line.Rotation=P(0,yaw,0);
-            load.Rotation=P(right,yaw+.42f*elbow,.063f*Cos((float)phase*9));
-            load.Position=position;
-        }));
+            var boom=MovingPart(yard,footing,P(0,h,0),6.382f,.62f);
+            var load=MovingPart(apron,footing,P(5.127f,1.862f,0),6.419f);
+            var line=MovingPart(stringer,footing,P(5.127f,1.862f,0),6.419f);
+            turns.Add((footing.At,tick=>
+            {
+                double phase=tick*(2*Math.PI/1280);
+                float elbow=Sin((float)phase);
+                float yaw=footing.Yaw-.616f+.516f*Sin(elbow*1.63f);
+                float length=2.215f+.938f*Cos((float)phase*2+.473f);
+                float right=Sin((float)phase*7)*.047f;
+                boom.Rotation=P(0,yaw,0);
+                var position=boom.Position+P(5.127f,2.413f-length,0).Rotated(Vector3.Up,yaw);
+                line.Position=position;line.Scale=P(1,length,1);line.Rotation=P(0,yaw,0);
+                load.Rotation=P(right,yaw+.42f*elbow,.063f*Cos((float)phase*9));
+                load.Position=position;
+            }));
+        };
     }
 }
 

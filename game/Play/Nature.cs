@@ -14,7 +14,7 @@ internal partial class Playfield
             animal=Kind.Moss;
         study=new(animal,Options.Hero);
         Sim=study.World.Sim;Hero=study.Me;Demo=true;
-        if(Options.Has("--macro"))Lens.Size=8.5f;
+        if(Options.Has("--macro"))Span=8.5f;
         Land=new Landscape(this);Land.Visit(Hero.At,0);
         Present(true);
     }
@@ -84,7 +84,7 @@ internal partial class Overlay
             }
             return;
         }
-        Disc(a.Goal,s.Area,tint,fill,2.1f);
+        Disc(a.Goal,s.Area,tint,fill);
         var p=a.Goal;
         var col=Fade(pale,.67f);
         for(int i=0;i<4;i++)

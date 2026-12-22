@@ -72,7 +72,7 @@ internal sealed partial class Landscape
     private sealed class Cell
     {
         public readonly Node3D Site=new();
-        public readonly List<(Sprite3D,V,float)> Crowns=[];
+        public readonly List<(MeshInstance3D,V,float)> Crowns=[];
     }
     const int Width=24;
     int hereX=-1000,hereY=-1000;
@@ -81,21 +81,16 @@ internal sealed partial class Landscape
     readonly Queue<(int X,int Y)> pending=new();
     internal Landscape(Playfield field,bool staged=false)
     {
-        world=field;
+        world=field;Body.OutOfDoors=true;
         if(staged)PrepareSquare();
-        sky=new Godot.Environment{
-            BackgroundMode=Godot.Environment.BGMode.Color, BackgroundColor=new("385e58"),
-            AmbientLightSource=Godot.Environment.AmbientSource.Color,
-            AmbientLightColor=new("cbd8ff"),AmbientLightEnergy=.54f
-        };
+        forest=new(world.Config.Reduced);
+        world.Air=new(world,forest);sky=world.Air.Air;
+        world.meter?.Load("wald");
         sun=new DirectionalLight3D{
             RotationDegrees=new(-43,-122,0),LightEnergy=.54f, LightColor=new("fff0d3"),
-            ShadowEnabled=true,DirectionalShadowMaxDistance=75,ShadowOpacity=.79f,ShadowBias=.049f,ShadowNormalBias=.36f
+            ShadowEnabled=true,DirectionalShadowMaxDistance=130,LightAngularDistance=1.2f,ShadowOpacity=.92f,ShadowBias=.049f,ShadowNormalBias=.36f
         };
-        world.AddChild(new WorldEnvironment{Environment=sky});
         world.AddChild(sun);
-        forest=new(world,true);
-        world.meter?.Load("wald");
         byte[] grain=new byte[65536];
         new Random(32219).NextBytes(grain);
         ground.Shader=ResourceLoader.Load<Shader>("res://Play/ground.gdshader");
@@ -110,8 +105,7 @@ internal sealed partial class Landscape
         world.AddChild(millLamp);
         world.AddChild(new MeshInstance3D{Mesh=new PlaneMesh{Size=new(1512,842)}, Position=P(536,-.007f,222),
             MaterialOverride=ground,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off});
-        ground.SetShaderParameter("occlusion",ContactMap());
-        world.meter?.Load("schatten");
+        Horizon();
         ValeInk.Bind(ground);
         world.meter?.Load("druck");
         grainTexture=stipple;
@@ -165,20 +159,16 @@ internal sealed partial class Landscape
                     if(!u.Alive || u.Hidden || Abs(u.At.X-at.X)>size*2.88f+u.Radius || u.At.Y>at.Y+1.6f || u.At.Y<at.Y-12.7f*size)continue;
                     overlaps=true;break;
                 }
-            // Soft transparency keeps foreground boughs from hiding actors.
-            if(overlaps && tree.AlphaCut!=SpriteBase3D.AlphaCutMode.Disabled)tree.AlphaCut=SpriteBase3D.AlphaCutMode.Disabled;
-            float target=overlaps?.104f:1;
-            var col=tree.Modulate;
-            if(Abs(col.A-target)>.001f)
-            {
-                col.A=Mathf.MoveToward(col.A,target,.16f);tree.Modulate=col;
-            }
+            Forest.Veil(tree,overlaps);
         }
+        Breathe(player);
         OpenHouse(player,time);
         world.meter?.Section("haeuser");
         Headlands(player);
         RaiseFields(player,time);
         world.meter?.Section("felder");
+        Settle(player);
+        world.meter?.Section("aufbau");
         SpringWind(player,time);
         Lacustrine(player,time);
         foreach(var face in faces)face.Follow(world,player);
@@ -199,6 +189,7 @@ internal sealed partial class Landscape
         var cell=new Cell();
         cells.Add(at,cell);
         var plan=TakePlanting(at);
+        world.meter?.Section("saat");
         Plant(cell,plan);
         Recycle(plan);
         world.AddChild(cell.Site);
@@ -220,10 +211,10 @@ internal sealed partial class Landscape
         // Cover the complete projection on arrival, including crowns just
         // outside the lens. During ordinary walks the old ring reaches 48 m
         // ahead, so grow the next one gradually.
-        float reach=world.Lens.Size*.89f+3.42f;
-        float back=world.Lens.Size*.712f+7.61f;
+        float reach=world.Span*.89f+3.42f;
+        float back=world.Span*.712f+7.61f;
         for(int x=cx-2;x<=cx+2;x++)
-        for(int y=cy-2;y<=cy+2;y++)
+        for(int y=cy-3;y<=cy+2;y++)
         {
             if(y>=5 || cells.ContainsKey((x,y)))continue;
             bool near=Abs(x-cx)<2 && Abs(y-cy)<2;
@@ -268,12 +259,13 @@ internal sealed partial class Landscape
         float x0=tx*Width,y0=ty*Width;
         Random r=new(unchecked(421+tx*513271+ty*2187));
         float R(float a,float b)=>a+(b-a)*r.NextSingle();
-        var g=plan.Meadow;var gravel=plan.Gravel;
-        GroveRow(plan,tx,ty,g);
+        var gravel=plan.Gravel;
+        GroveRow(plan,tx,ty);
         LongField(plan,tx,ty);
         Waterline(plan,tx,ty);
         Bracken(plan,tx,ty);
-        void Scatter(float x,float z,bool bush,bool deep)
+        Turf(plan,tx,ty);
+        void Scatter(float x,float z,bool bush)
         {
             float s=bush?R(.34f,.93f):R(.78f,1.3f);
             bool high=x>550;
@@ -285,13 +277,11 @@ internal sealed partial class Landscape
             }
             if(high && (z<Province.NorthernDrop(x)+1.9f || !bush && z<Province.NorthernDrop(x)+13 && x is >853 and <1113))return;
             if(x>180 && (Province.Ford(new(x,z)) || Province.Talus(new(x,z))))return;
+            // Room to breathe: crowns between the lens and a road or a place
+            // would close the view, so the near side stays open.
             foreach(var spot in Province.Sites)
-                if(Abs(spot.At.X-x)<5.4f && Abs(spot.At.Y-z)<5)return;
-            if(!bush && x is >39 and <187 && z is > -42 and <58 && (x>115 || z<24) && r.Next(100)<79)
-            {
-                float spring=s*(x>112?1.043f:.893f);
-                plan.Grove.Add(new(Tree.Osier,new(x,z),spring,r.Next(71)));return;
-            }
+                if(Abs(spot.At.X-x)<(bush?5.4f:8.5f) && z-spot.At.Y>-5 && z-spot.At.Y<(bush?5:14))return;
+            if(!bush && x>178 && z-Province.Trail(x) is >0 and <13 && r.Next(100)<72)return;
             if(!bush && z< -31 && x is >-62 and <97 && r.Next(100)<83)
             {
                 float height=s*.893f;
@@ -301,7 +291,7 @@ internal sealed partial class Landscape
             {
                 plan.Grove.Add(new(high?Tree.Peak:Tree.Fir,new(x,z),s,r.Next(137)));return;
             }
-            plan.Grove.Add(new(bush?Tree.Bush:Tree.Regular,new(x,z),s,r.Next(100),deep));
+            plan.Grove.Add(new(bush?Tree.Bush:Tree.Regular,new(x,z),s,r.Next(100)));
         }
         for(int j=0;j<7;j++)
         for(int i=0;i<7;i++)
@@ -320,7 +310,7 @@ internal sealed partial class Landscape
                 {
                     if(InLane(x,z,3.8f) || !Province.Open(p))continue;
                     float rate=x>71 && z is >-41 and <48?.352f:z>34?.12f:z< -41?.54f:x< -46?.24f:.308f;
-                    if(r.NextSingle()<rate)Scatter(x,z,false,false);
+                    if(r.NextSingle()<rate)Scatter(x,z,false);
                     continue;
                 }
             }
@@ -329,7 +319,7 @@ internal sealed partial class Landscape
             if(!deep && x is >33 and <113 && z-Province.Trail(x) is >1 and <13.9f)continue;
             if(!deep && x<29 && (Abs(x)<9 || d<5))continue;
             if(deep || r.NextSingle()<(d>15?.78f:x<179?.18f:.52f))
-                Scatter(x,z,false,deep);
+                Scatter(x,z,false);
         }
         if(x0>=Bellvale.Join?(y0+Width<Province.Trail(x0)-52 || y0>Province.Trail(x0)+52):
             y0+Width< -112 || y0>100 || x0+Width< -133)return;
@@ -343,7 +333,7 @@ internal sealed partial class Landscape
             if(z>31 && x is > -68 and <83 && j%2==0)continue;
             if(x is >44 and <165 && z is >-32 and <45 && j%3!=0)continue;
             if(x< -31 && OrchardCountry(new(x,z)) && j%4!=0)continue;
-            if(j<53)Scatter(x,z,true,false);
+            if(j<53)Scatter(x,z,true);
             else
             {
                 float s=R(.13f,.64f);
@@ -351,29 +341,8 @@ internal sealed partial class Landscape
                 Color shade=x>550?new("657083"):new("777566");
                 gravel.Ball(a,P(1,.67f,1.11f)*s,Tint(shade,R(.75f,1.25f)),7,5);
                 gravel.Ball(a+P(.754f,.096f,.417f)*s,P(.57f,.476f,.495f)*s,Tint(shade,1.106f),6,4);
-                if(s>.233f)plan.Shade.Add((a,2.2f*s));
                 if(x>550 && j%2==1)
                     gravel.Ball(a+P(.05f,.499f,-.076f)*s,P(.77f,.193f,.835f)*s,new("ccdfed"),7,4);
-            }
-        }
-        for(int j=0;j<2860;j++)
-        {
-            float x=x0+R(0,Width),z=y0+R(0,Width);
-            if(InLane(x,z,R(.91f,2.38f)) || !Province.Open(new(x,z)))continue;
-            if(x>181 && (Province.Ford(new(x,z)) || Province.Talus(new(x,z)) || x>554 && j%3!=0))continue;
-            Color color=x>554?new(r.Next(2)==0?"a6c1cc":"586959"):
-                x>181?new(r.Next(2)==0?"546c4f":"336049"):new(r.Next(3) switch {0=>"9ab455",1=>"608548",_=>"b7be65"});
-            var a=P(x,.014f,z);
-            for(int i=-1;i<=1;i++)
-                g.Tri(a+P(-.027f,0,0),a+P(.027f,0,0),a+P(i*.087f,R(.05f,.24f),-.022f),color,P(0,1,1));
-            if(j%29==0)
-            {
-                var petal=new Color(r.Next(4) switch{0=>"fff6ba",1=>"fd915f",2=>"d7b4f4",_=>"fffafb"});
-                for(int k=0;k<4;k++)
-                {
-                    var q=a+P(R(-.23f,.23f),R(.081f,.23f),R(-.12f,.26f));
-                    g.Quad(q+P(-.051f,0,0),q+P(0,.076f,-.021f),q+P(.051f,0,0),q-P(0,.032f,0),petal,P(0,1,1));
-                }
             }
         }
         plan.InBounds=true;

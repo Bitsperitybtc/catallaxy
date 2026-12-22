@@ -111,7 +111,7 @@ internal partial class Playfield
         primary=Config;LoadSlot();
         belfry=new(this);
         Pick((int)(Options.Has("--hero") || !Catalog.Playable(Config.Recent)?Options.Hero:Config.Recent));
-        Lens.Size=5.8f;
+        Span=5.8f;
         GD.Print("CATALLAXY_MENU_READY");
         FocusLesson=Options.Number("--open-lessons",-1);
         if(FocusLesson is >=0 and <Rows*2)ShowLessons();
@@ -237,8 +237,7 @@ internal partial class Playfield
         Pointer=GetViewport().GetMousePosition();
         var focus=Clearing.Ground(Hero.At,1.235f)+new Vector3(-2.062f,0,0);
         const float tilt=.214f;
-        Lens.Position=focus+new Vector3(0,Sin(tilt),Cos(tilt))*48;
-        Lens.LookAt(focus);
+        Place(new(focus,tilt,Span*.5f/half));
         float yaw=heading+.077f*Sin(Clock*.021f);
         Hero.Face=new V(Sin(yaw),Cos(yaw));
         belfry!.Visit(Clock,Config.Reduced || Config.NoShake,Clock-lastPeal);
@@ -295,16 +294,16 @@ internal partial class Overlay
         {
             int k=i;
             bool picked=k==(int)Me.Kind;
-            int x=72+i%4*122,top=238+i/4*48;
+            int x=72+i%5*97,top=238+i/5*48;
             var kind=(Kind)i;
             var glow=new Color(Catalog.Get(kind).Color).Lerp(pale,.37f);
-            var hit=new Rect2(x,top,115,41);
+            var hit=new Rect2(x,top,92,41);
             bool over=hit.HasPoint(Cursor);
             Box(hit,picked?new Color("244751"):over?new Color("284055"):new Color("112936"),picked?gold:over?pale:new("3e515d"),5,picked?2:1);
-            Symbol(new Vector2(x+22,top+21),kind switch {Kind.Iven=>3,Kind.Sera=>4,Kind.Orren or Kind.Fenna or Kind.Tamo=>2,_=>1},glow,kind);
-            LabelAt(kind.ToString(),x+70,top+20,17,picked?gold:over?white:muted,false,1,71);
+            Symbol(new Vector2(x+17,top+21),kind switch {Kind.Iven=>3,Kind.Sera=>4,Kind.Orren or Kind.Fenna or Kind.Tamo=>2,_=>1},glow,kind);
+            LabelAt(kind.ToString(),x+58,top+20,16,picked?gold:over?white:muted,false,1,56);
             buttons.Add((hit,()=>Game.Pick(k)));
-            if(Game.previewRows[k]!=null)Diamond(new(x+108,top+7),4,mint);
+            if(Game.previewRows[k]!=null)Diamond(new(x+86,top+7),4,mint);
         }
         int y=Catalog.Available>4?385:353;
         LabelAt("Aufbruch",72,y-24,21,white,true);
@@ -347,7 +346,7 @@ internal partial class Overlay
         if(study)Btn(343,622,210,65,"U    Alle Übungen",Game.ShowLessons,true,19);
         string saved=Game.PreviewNotice!=""?Game.PreviewNotice:current==null?
             "Neues Abenteuer in Brückenhain":
-            $"Stufe {current.Level}   ·   {Province.Name(current.Area)}    ·    Rast bei {Province.Place(current.Home).Name}";
+            $"{(Catalog.Sheeted(current.Kind)?$"Base {Sheet.Base(current.Experience)}, Job {Sheet.Job(current.Experience)}":$"Stufe {current.Level}")}   ·   {Province.Name(current.Area)}    ·    Rast bei {Province.Place(current.Home).Name}";
         if(study && Game.PreviewNotice=="")saved="Freie Talentwahl   ·   Das Abenteuer bleibt gespeichert";
         LabelAt(saved,73,712,17,Game.PreviewNotice!=""?rose:mint,false,0,500);
         if(Config.Warning!="")LabelAt(Config.Warning,72,737,14,rose,false,0,481);

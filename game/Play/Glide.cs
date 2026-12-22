@@ -11,7 +11,6 @@ internal partial class Playfield
     double oldJitter;
     int oldLimit;
     bool changedSync;
-    Vector3 previousEye,nextEye;
     Footfall localWalk;
     void BeginGlide()
     {
@@ -50,30 +49,11 @@ internal partial class Playfield
         ?u.At+model.Displacement:u.At;
     V CenterOfHero=>smoothFrames && Linked?localWalk.Current:Hero.At;
 
-    // Integrate the camera once per simulation tick, never feed an
-    // interpolated position back into the next tick's spring.
-    void AimCamera(Vector3 target,bool reset)
-    {
-        if(!smoothFrames || !Linked)
-        {
-            Lens.Position=reset || Lens.Position.DistanceSquaredTo(target)>100?target:Lens.Position.Lerp(target,.21f);
-            return;
-        }
-        if(!viewReady || reset || nextEye.DistanceSquaredTo(target)>100)
-            previousEye=nextEye=target;
-        else
-        {
-            previousEye=nextEye;
-            nextEye=previousEye.Lerp(target,.267f);
-        }
-        viewReady=true;
-        Lens.Position=nextEye;
-    }
     void DisplayMotion()
     {
         if(!smoothFrames || !viewReady || !Linked || stopping!=0)return;
         float amount=(float)Engine.GetPhysicsInterpolationFraction();
-        Lens.Position=previousEye.Lerp(nextEye,amount);
+        Place(previousEye.Toward(nextEye,amount));
         foreach(var model in Figures.Values)
             model.Interpolate(amount);
     }

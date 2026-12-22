@@ -65,7 +65,7 @@ internal partial class Overlay
             Light(arc[10],z*1.41f,Fade(aqua,.78f*fade));
             return;
         }
-        if(age>=14)return;
+        if(age>=14 || Sim.At(f.Actor)?.Kind==Kind.Nyra && f.Spark==Spark.Contact)return; // cold cuts, see NightArt.cs
         float force=Mathf.SmoothStep(29,148,f.Amount);
         float speed=1-Mathf.SmoothStep(0,14,age);
         var tint=!friend?rose:Sim.At(f.Actor)?.Kind switch

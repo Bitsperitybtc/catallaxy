@@ -48,7 +48,10 @@ internal sealed partial class Body
             for(t=start;t<start+skill.Duration;t++)
             {
                 Frame(want);
-                if((slot is Slot.Basic or Slot.D or Slot.F || kind is Kind.Iven or Kind.Sera || kind==Kind.Kael && want is "Rush" or "Reply" or "Verdict") && t==u.Action.Impact)
+                if((kind==Kind.Nyra || kind==Kind.Thessa && Release(clip)>0) && skill.Impact>0 && t==u.Action.Impact)
+                    Require(Math.Abs(player.CurrentAnimationPosition*60-(kind==Kind.Thessa?Release(clip):Contact(clip)))<=.25,
+                        $"{skill.Name} · Klinge bei {player.CurrentAnimationPosition*60:0.00} statt {(kind==Kind.Thessa?Release(clip):Contact(clip))}");
+                else if(kind!=Kind.Thessa && (slot is Slot.Basic or Slot.D or Slot.F || kind is Kind.Iven or Kind.Sera || kind==Kind.Kael && want is "Rush" or "Reply" or "Verdict") && t==u.Action.Impact)
                     Require(Math.Abs(player.CurrentAnimationPosition*60-skill.Impact)
                         <=.25,
                         $"{skill.Name} · Kontakt bei {player.CurrentAnimationPosition*60:0.00} statt {skill.Impact}");
@@ -168,9 +171,28 @@ internal sealed partial class Body
             }
         }
         double first=Sweep(Slot.Basic,kind==Kind.Kael?"Nick":"Basic");
+        if(kind==Kind.Thessa)u.Swing=1;
         double back=Sweep(Slot.Basic,kind==Kind.Kael?"Rake":"Reverse",ActionStep.Second);
         Sweep(Slot.Dodge,"Dash");
-        for(int i=0;i<3;i++)
+        if(Catalog.Sheeted(kind))
+        {
+            // Every active art, one key at a time.
+            var full=Sheet.Veteran(kind);
+            for(int i=0;i<Sheet.Count(full);i++)
+            {
+                var art=(Art)i;
+                if(Sheet.Of(kind).Arts[i].Passive)continue;
+                u.Build=full.With(art,10).Put(Slot.Q,art);
+                Sweep(Slot.Q,Clipped(kind,art));
+                if(kind!=Kind.Nyra)continue;
+                if(art==Art.Cut)Sweep(Slot.Q,"Recall",ActionStep.Follow);
+                if(art==Art.Shade)Sweep(Slot.Q,"Swap",ActionStep.Follow);
+                if(art==Art.Parry)Sweep(Slot.Q,"Riposte",ActionStep.Counter);
+                if(art!=Art.Hook)continue;
+                Sweep(Slot.Q,"Zip",ActionStep.Swat);Sweep(Slot.Q,"Fetch",ActionStep.Lunge);Sweep(Slot.Q,"Sling",ActionStep.Retreat);
+            }
+        }
+        else for(int i=0;i<3;i++)
         {
             u.Build=Loadout.Template(i);
             foreach(var slot in new[]{Slot.Q,Slot.W,Slot.E,Slot.R})Sweep(slot);
@@ -276,7 +298,11 @@ internal sealed partial class Body
             Require(worst<.006 && height>.83 && descent>.49 && spread>3 && angle>.32 && beats==32,
                 "Hände, Höhe, Abschlag und Glocken beim Chor");
         }
-        if(kind==Kind.Nyra)Sweep(Slot.E,"Fake",ActionStep.Follow);
+        if(kind==Kind.Nyra)
+        {
+            Sweep(Slot.Basic,"Critical",ActionStep.Third);
+            Sweep(Slot.Basic,"Pounce",ActionStep.Lunge);
+        }
         u.Action=default;
         if(kind==Kind.Liora){u.DrawFrom=++t;u.Gauge=95;Frame("Draw");u.DrawFrom=0;}
         foreach(var name in new[]{"Work0","Work1","Work2","Sit","Wave","Pose","Point"})

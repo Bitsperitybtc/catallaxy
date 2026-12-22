@@ -32,44 +32,9 @@ internal static partial class Checks
         FreezeOut();
         foreach(var mode in new[]{WarMode.Bridge,WarMode.Siege,WarMode.Duel})
         {
-            int TestStrike(int targets,bool protectedFriend=false)
-            {
-                var sim=new Battle(new Province{Arena=mode});
-                var n=sim.Spawn(Kind.Nyra,War.West,War.Center,new(2,1,4,0,4));
-                var point=War.Center+V.UnitX*3;
-                var first=sim.Spawn(Kind.Iven,War.East,point);
-                Unit? second=null;
-                if(targets>=2)
-                {
-                    second=sim.Spawn(Kind.Iven,War.East,point+V.UnitY*.7f);
-                    if(protectedFriend)second.Safe=180;
-                }
-                n.Input=new(default,point,Slot.R);
-                for(int tick=0;tick<36;tick++)sim.Advance();
-                int actual=first.MaxHp-first.Hp;
-                Test(actual>0,"Sabotage landed "+mode);
-                if(second!=null)Test(second.MaxHp-second.Hp==(protectedFriend?0:actual),"landing order "+mode);
-                return actual;
-            }
-            int solo=TestStrike(1);
-            Test(solo>=137 && solo==TestStrike(2,true) && TestStrike(2)<=90,"split applies only to actual group "+mode);
-        }
-        foreach(var mode in new[]{WarMode.Duel,WarMode.Bridge,WarMode.Siege})
-        {
             var b=new Battle(new Province{Arena=mode});
-            var nyra=b.Spawn(Kind.Nyra,War.West,War.Center,new(2,1,4,0,3));
+            var nyra=b.Spawn(Kind.Nyra,War.West,War.Center);
             var enemy=b.Spawn(Kind.Orren,War.East,War.Center+V.UnitX*2.2f);
-            nyra.Input=new(default,enemy.At,Slot.D,Selected:enemy.Id);
-            b.Advance();
-            Test(nyra.Action.Slot==Slot.D && nyra.Timers[(int)Slot.F]==109 && nyra.Timers[(int)Slot.Dodge]==0,"partial shared recovery "+mode);
-            for(int t=0;t<27;t++)b.Advance();
-            nyra.Input=new(default,War.Center,Slot.F);
-            b.Advance();
-            Test(nyra.LastAttempt.Result==Outcome.Cooldown,"second leap too soon");
-            while(b.Now<108)b.Advance();
-            nyra.Input=new(default,War.Center,Slot.F);
-            b.Advance();
-            Test(nyra.LastAttempt.Result==Outcome.Started && nyra.Timers[(int)Slot.D]>=217,"both orders");
             int chain=0,safe=0,max=0;
             for(int t=0;t<2100;t++)
             {

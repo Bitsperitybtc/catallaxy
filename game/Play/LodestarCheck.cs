@@ -32,12 +32,12 @@ internal partial class Playfield
             if(!Require(Province.Open(near),"setup") || !Require(Province.Open(aim),"landing"))return;
             Hero.At=Hero.Prev=near;
             Land!.Visit(Hero.At,Time);Present(true);
-            float old=Lens.Size;
+            float old=Span;
             // Use the live camera projection. Check raw targeting, then the
             // attack order and the actual click route for each visible part.
             foreach(float zoom in new[]{7f,23f,31f})
             {
-                Lens.Size=zoom;
+                Span=zoom;Present(true);
                 foreach(float h in new[]{.22f,1.58f,2.053f})
                 {
                     PointerAt(Screen(origin,h));
@@ -53,7 +53,7 @@ internal partial class Playfield
                 PointerAt(Screen(origin+new V(-.988f,0),1.26f));
                 if(!Require(!HoverStone(out _),"outside"))return;
             }
-            Lens.Size=old;
+            Span=old;
             PointerAt(Screen(origin,1.586f));MouseOrder(false);
             if(!Require(Destination==aim,"route"))return;
         }

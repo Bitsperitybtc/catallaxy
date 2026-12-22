@@ -9,7 +9,9 @@ internal partial class Playfield
 {
     // Cross the main bridge with regular right clicks. No headless fast
     // forward, direct pose writes or fixed rendering interval.
-    static readonly V[] stretch=[
+    // "--promenade east" follows the road from the square into the forest.
+    static readonly V[] stretch=Options.Value("--promenade")=="east"?
+        System.Array.ConvertAll(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Range(1,21)),i=>new V(i*10,Province.Trail(i*10))):[
         new(12,.14f),new(25,.14f),new(11,.14f),new(-2,.14f),new(-15,.14f),new(-26,.14f),
         new(-12,.14f),new(2.07f,.14f),new(2.07f,-10.7f),new(2.07f,-21.4f),
         new(2.07f,-14.4f),new(2.07f,-7.2f),new(2.07f,.14f),new(2.07f,7.3f),

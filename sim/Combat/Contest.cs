@@ -24,7 +24,7 @@ public sealed partial class Battle
     // These are static map rules shown at enlistment, never adjusted in play.
     public static int TeamPower(Kind kind)=>kind switch
     {
-        Kind.Kael=>92,Kind.Iven=>83,Kind.Liora=>131,Kind.Sera=>73,Kind.Orren=>104,Kind.Nyra=>101,
+        Kind.Kael=>92,Kind.Iven=>83,Kind.Liora=>131,Kind.Sera=>73,Kind.Orren=>104,Kind.Nyra=>101,Kind.Thessa=>70,
         Kind.Fenna or Kind.Lynx=>118,Kind.Tamo or Kind.Turret=>112,_=>100
     };
     int Arrival(Unit u,Shot shot)
@@ -69,12 +69,10 @@ public sealed partial class Battle
             (Kind.Orren,Slot.D or Slot.F)=>86,
             (Kind.Fenna,Slot.R)=>64,
             (Kind.Fenna,Slot.D or Slot.F) when kit.Technique(slot)==1=>64,
-            (Kind.Nyra,Slot.D or Slot.F) when kit.Technique(slot)==0=>78,
-            (Kind.Nyra,Slot.Basic)=>110,
-            (Kind.Nyra,Slot.Q)=>104,
-            (Kind.Nyra,Slot.R) when kit.A==4=>62,
-            (Kind.Nyra,Slot.R) when kit.C==4=>149,
-            (Kind.Nyra,Slot.R)=>103,
+            // Her full net runs at arena pace here. The field keeps the raw values.
+            (Kind.Nyra,_)=>53,
+            (Kind.Thessa,Slot.Basic)=>30,
+            (Kind.Thessa,_)=>Skilled(from,slot) switch {Art.Ember=>36,Art.Flood=>34,Art.Rock or Art.Bulwark=>28,Art.Concord=>70,_=>38},
             (Kind.Tamo,Slot.Q)=>135,
             (Kind.Tamo,Slot.Basic)=>123,
             (Kind.Tamo,Slot.D or Slot.F) when kit.Technique(slot) is 0 or 3=>76,

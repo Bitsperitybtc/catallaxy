@@ -53,7 +53,7 @@ internal partial class Overlay
             else
             {
                 var tip=Landscape.Approach(stone);
-                Disc(tip,.42f,Fade(mint,.78f),.032f,1.83f);
+                Disc(tip,.42f,Fade(mint,.78f),.032f);
                 string name=d.Home==stone.Id?"Rückkehrpunkt":d.Visited.Contains(stone.Id)?"Wegstein":"Neuer Wegstein";
                 string walk=Keys.Label(Button.Move);
                 string action=(walk=="RMB"?"Rechtsklick":walk)+"   ·   Hierher laufen";
@@ -114,7 +114,12 @@ internal partial class Overlay
         else if(!Game.InMatch && Me.At.X<Bellvale.Join && Lake.Surface(Me.At) &&
                 AuenTip(d) is {} tip)
         {label=tip.Title;how=tip.Line;}
-        else if(d.Learned==0 || d.Build.Points<d.Budget || Mastery.Open(d)>0)
+        else if(d.Sheeted && Sheet.Spent(d.Build)<Sheet.ArtPoints(Sheet.Job(d.Experience)))
+        {
+            label="Skillpunkte frei";
+            how=Keys.Label(Button.Book)+"   Skills öffnen oder das + über der Leiste";
+        }
+        else if(!d.Sheeted && (d.Learned==0 || d.Build.Points<d.Budget || Mastery.Open(d)>0))
         {
             label=d.Learned==0?"Das erste Technikpaar":"Mehr Meisterschaft";
             how=camp?Keys.Label(Button.Book)+"   Talente und Techniken wählen":"Am Wegstein mit "+Keys.Label(Button.Book)+" lernen.";

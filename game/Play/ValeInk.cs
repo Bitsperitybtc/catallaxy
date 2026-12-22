@@ -19,7 +19,6 @@ internal sealed partial class Landscape
     {
         _=LakeInk.Prepared;
         ValeInk.Prime();
-        CanopiesByBank.Prime();
     }));
     internal static void Prime()=>_ = pressing.Value;
     private static class ValeInk

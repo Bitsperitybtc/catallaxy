@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Catallaxy.World;
 using static Catallaxy.Geometry;
@@ -16,6 +17,23 @@ internal sealed partial class Landscape
     readonly bool[] raised=new bool[Bellvale.Works.Length];
     readonly List<(V Place,Action<int> Turn)> turns=[];
     int unresolved;
+    // They are carved on a worker, like the planting. The main
+    // thread only hangs finished ones into the scene, one per picture, and
+    // waits for nothing but a shape that is already in view.
+    readonly List<(V At,float Near,Task<Action> Job)> rising=[];
+    void Raise(V at,float near,Func<Action> carve)=>
+        rising.Add((at,near,world.OnlineMode?Task.Run(carve):Task.FromResult(carve())));
+    void Settle(V player)
+    {
+        bool placed=!firstVisit;
+        for(int i=0;i<rising.Count;i++)
+        {
+            var (at,near,job)=rising[i];
+            if(V.DistanceSquared(at,player)>near*near && (placed || !job.IsCompleted))continue;
+            job.GetAwaiter().GetResult()();
+            rising.RemoveAt(i--);placed=true;
+        }
+    }
     void RaiseFields(V player,int tick)
     {
         if(player.X>230 || player.Y>115 || player.Y< -149)return;
@@ -31,37 +49,47 @@ internal sealed partial class Landscape
                 float d=V.DistanceSquared(player,w.At);
                 if(d>65*65 || d>34*34 && !budget)continue;
                 raised[i]=true;unresolved++;budget=false;
-                var j=new Joinery(Workshop(Bellvale.Part(w.At)));
-                switch(w.Type)
-                {
-                    case Work.Press:j.CiderMill();CiderHoist(w);break;
-                    case Work.Dray:j.Wain(w.Variant);break;
-                    case Work.Terrace:j.FieldBank(w);break;
-                    case Work.Apiary:j.BeeGarden(w.Variant);break;
-                    case Work.Hayrick:j.Haystack(w.Variant);break;
-                    case Work.Pillar:j.ColumnFoot(w);break;
-                    case Work.Shard:j.ChinaSliver(w);break;
-                    case Work.Abutment:j.LakeDoor(w);break;
-                    case Work.Cascade:j.CascadeRock();break;
-                    case Work.Derrick:j.CranePier();Rigging(w);break;
-                    case Work.Tree:j.TeaWillow();break;
-                    case Work.Drum:j.PaddleWheel();break;
-                    case Work.Nets:j.FishMonger(w);break;
-                    case Work.Husk:j.RingStump(w);break;
-                    case Work.Bole:j.BrokenTimber(w);break;
-                    case Work.Root:j.HollowTree(w);break;
-                    case Work.Newel:j.SillStone(w);break;
-                    case Work.Readout:j.DirectionBoard(w);break;
-                    default:throw new InvalidOperationException(w.ToString());
-                }
-                V extent=V.Abs(w.Across)*w.Half.X+V.Abs(w.Forward)*w.Half.Y;
-                bool roof=w.Type==Work.Root;
-                var ink=WallFinish(j,w.At,extent+new V(roof?3:1),w.Yaw,roof?1.122f:w.High?.932f:.754f,.427f);
-                if(roof)ink.SetShaderParameter("hollow_trunk",true);
+                Raise(w.At,34,()=>Carve(w));
             }
         }
         foreach(var (anchor,turn) in turns)
             if(V.DistanceSquared(anchor,player)<40*40)turn(tick);
+    }
+
+    Action Carve(Pitch w)
+    {
+        var j=new Joinery(Workshop(Bellvale.Part(w.At)));
+        Action? moving=null;
+        switch(w.Type)
+        {
+            case Work.Press:j.CiderMill();moving=CiderHoist(w);break;
+            case Work.Dray:j.Wain(w.Variant);break;
+            case Work.Terrace:j.FieldBank(w);break;
+            case Work.Apiary:j.BeeGarden(w.Variant);break;
+            case Work.Hayrick:j.Haystack(w.Variant);break;
+            case Work.Pillar:j.ColumnFoot(w);break;
+            case Work.Shard:j.ChinaSliver(w);break;
+            case Work.Abutment:j.LakeDoor(w);break;
+            case Work.Cascade:j.CascadeRock();break;
+            case Work.Derrick:j.CranePier();moving=Rigging(w);break;
+            case Work.Tree:j.TeaWillow();break;
+            case Work.Drum:j.PaddleWheel();break;
+            case Work.Nets:j.FishMonger(w);break;
+            case Work.Husk:j.RingStump(w);break;
+            case Work.Bole:j.BrokenTimber(w);break;
+            case Work.Root:j.HollowTree(w);break;
+            case Work.Newel:j.SillStone(w);break;
+            case Work.Readout:j.DirectionBoard(w);break;
+            default:throw new InvalidOperationException(w.ToString());
+        }
+        return ()=>
+        {
+            V extent=V.Abs(w.Across)*w.Half.X+V.Abs(w.Forward)*w.Half.Y;
+            bool roof=w.Type==Work.Root;
+            var ink=WallFinish(j,w.At,extent+new V(roof?3:1),w.Yaw,roof?1.122f:w.High?.932f:.754f,.427f);
+            if(roof)ink.SetShaderParameter("hollow_trunk",true);
+            moving?.Invoke();
+        };
     }
 
     MeshInstance3D MovingPart(Joinery j,Pitch w,Vector3 offset,float radius=2.7f,float bounce=.501f)

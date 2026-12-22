@@ -171,8 +171,8 @@ internal static partial class Checks
             V dir=into?V.UnitX:-V.UnitX;
             for(int i=0;i<26;i++)
             {
-                ally.Input=new(dir,dir*8,Drawing:true);
-                t.Hero.Input=new(default,dir*8,Drawing:true);
+                ally.Input=new(dir,dir*8,Held:Slot.Q);
+                t.Hero.Input=new(default,dir*8,Held:Slot.Q);
                 enemy.Input=new(V.UnitX,V.UnitX);t.Wait(1);
             }
             Test((t.Hero.Gauge==100)==into && (ally.Gauge==100)==into,"only aiming downwind shortens draw for allies");
@@ -265,18 +265,18 @@ internal static partial class Checks
         }
         var t=new Trial(Kind.Liora,Branching(0,0,0),4);
         DrawTicks(t,25);
-        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Drawing:true);t.Wait(1);
+        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Held:Slot.Q);t.Wait(1);
         DrawTicks(t,17);
         Test(t.Hero.Gauge==100 && t.Hero.Action.Ready && t.Hero.DrawFrom==1,"land without dropping bow");
         t.Press(Slot.Q);t.Wait(17);
         Test(t.Victim.Hp==2839,"landed release uses regular timing");
         t=new(Kind.Liora,Branching(0,0,0),4);DrawTicks(t,33);
-        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Drawing:true);t.Wait(1);
+        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Held:Slot.Q);t.Wait(1);
         t.Sim.Disable(t.Victim,t.Hero,26);
         t.Press(Slot.Q);t.Wait(44);
         Test(t.Victim.Hp==3000 && t.Hero.DrawFrom==0 && t.Hero.Timers[1]==0,"stun interrupts held release");
         t=new(Kind.Liora,Branching(0,0,0),4);DrawTicks(t,41);
-        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Drawing:true);t.Wait(1);
+        t.Hero.Input=new(V.UnitY,t.Victim.At,Slot.E,Held:Slot.Q);t.Wait(1);
         t.Hero.Input=new(default,new(0,2),Edge:InputEdge.Stop);t.Wait(29);
         Test(t.Victim.Hp==3000 && t.Hero.DrawFrom==0 && t.Hero.Timers[1]==0,"explicit cancel never fires");
         WindCrossings();

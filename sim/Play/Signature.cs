@@ -41,7 +41,7 @@ public sealed class Signature
         // Kael's very brief channel requires a pre-emptive shot.
         int flight=5+(int)MathF.Max(1,MathF.Ceiling((gap-.77f)/.69f))-1;
         Shot=counter?Cast+(hero switch {
-            Kind.Sera=>64,Kind.Fenna=>6,Kind.Nyra=>9,_=>Hero.Kit.Skills[3].Impact/2
+            Kind.Sera=>64,Kind.Fenna=>6,Kind.Nyra=>Battle.LeapTime+3,_=>Hero.Kit.Skills[3].Impact/2
         })-flight:Cast-42;
     }
 
@@ -58,6 +58,7 @@ public sealed class Signature
             aim+=forward*(t==124?-3.24f:2.8f);
         }
         if(Hero.Kind==Kind.Nyra && t==132){key=Slot.W;aim+=flank*2.26f;}
+        if(Hero.Kind==Kind.Thessa && t is 128 or 172){key=t==128?Slot.W:Slot.E;aim+=t==128?flank*1.4f:-flank*2.6f;}
         if(Hero.Kind==Kind.Tamo && t==132){key=Slot.W;aim=Hero.At+flank*2.73f+forward*1.25f;}
         if(Hero.Kind==Kind.Fenna)
         {

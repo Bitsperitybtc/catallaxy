@@ -17,7 +17,7 @@ public readonly record struct Chart(V World,V Paper,V Scale)
         <-180=>LakeMap,
         <120=>new(default,new(222,357),new(.854f,3.47f)),
         <300=>new(new(-7.5f,190),new(720,394),new(13.71f,11.02f)),
-        _ when mode==WarMode.Duel=>new(War.Center,new(720,390),new(19.2f,17.2f)),
+        _ when mode==WarMode.Duel=>new(War.Center,new(720,390),new(20.4f,10.3f)),
         _ when mode==WarMode.Bridge=>new(War.Center,new(720,390),new(18.8f,16.3f)),
         _=>new(hero.Y>462?new(0,540):War.Center,new(720,390),new(5.43f,3.71f))
     };

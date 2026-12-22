@@ -127,6 +127,7 @@ public static partial class FieldNotes
     // A readable name for the build wherever the player can recall it.
     public static string Style(Kind kind,Loadout sheet)
     {
+        if(Catalog.Sheeted(kind))return $"{Sheet.Spent(sheet)} Skillpunkte";
         if(sheet.Points==0)return "Grundausbildung";
         int main=Dominant(sheet),depth=sheet[main];
         for(int i=0;i<3;i++)if(i!=main && sheet[i]==depth)return "Mischung";
@@ -135,6 +136,7 @@ public static partial class FieldNotes
     public static int Dominant(Loadout sheet)=>sheet.A>=sheet.B && sheet.A>=sheet.C?0:sheet.B>=sheet.C?1:2;
     public static string Summary(Kind kind,Loadout sheet)
     {
+        if(Catalog.Sheeted(kind))return Style(kind,sheet);
         var skills=Catalog.Get(kind).Skills;
         return $"{Style(kind,sheet)}   ·   {skills[4+sheet.First].Name} und {skills[4+sheet.Second].Name}";
     }

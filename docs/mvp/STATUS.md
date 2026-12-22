@@ -660,6 +660,16 @@ Auf dem [Waldrand](../../captures/mvp/M09/region/reise/Liora-Waldrand.png) geht 
 - [Abbruch im ersten Schritt per Esc und im sechsten Schritt per Klick](../../captures/mvp/M09/region/reise/Anreise.log). Sera reist anschließend zweimal auf demselben Platz an. Vier sauber beendete Weltprozesse. Auch Wiederverbindung nach Verbindungsverlust, doppelter Beitritt, belegter Spielstand, beschädigte Testwelt und beschädigtes Profil geprüft. Befehle in [anreise.py](../../tests/anreise.py) und [fenster.py](../../tests/fenster.py).
 - `./catallaxy test` mit acht Bewegungssätzen und `--network` mit Protokoll 16 erfolgreich. Die gemessenen Startzeiten schwanken mit der Systemlast. Für die Schlussmessung sind Anreise und laufendes Spiel getrennt zu betrachten.
 
+### Weite und Licht · 22. Dezember
+
+**Kamera.** `game/Play/Sight.cs` ersetzt die Parallelansicht im ganzen Spiel durch eine perspektivische Linse mit 45 Grad. `Span` ist die Bildhöhe in Metern an den Füßen der eigenen Figur, das Mausrad reicht von 7 bis 34. Beim Erkunden steht die Linse flach, im Kampf hebt sie sich und geht 24 % weiter weg. Klickflächen und Trefferkreise rechnen mit der Tiefe (`ScaleAt`, `Point`).
+
+**Duellarena.** `sim/Play/Court.cs`, 50 × 34 m statt 30 × 18 m, punktsymmetrisch mit zehn Mauern und einer Furt. Mauern halten Schritte, Sicht und Geschosse auf, die Furt macht nass und lässt sich einfrieren. Bots laufen um Mauern herum und suchen, wen sie aus den Augen verlieren.
+
+**Bild.** Renderer Forward+ statt Mobile. `game/Daylight.cs` hält Himmel, Dunst, Umgebungsschatten und AgX, `game/Forest.cs` alle Bäume, Büsche, Gräser und Blumen, beides gemeinsam für Welt, Grauwacht, Arenen und Übungshof. Die gemalten Bäume und Schattenkarten sind entfernt. `glade.gdshaderinc` bestimmt Wiese, Erde, Schnee und Wasser je Region. `game/Play/Meadow.cs` pflanzt das offene Land. Südlich von Wegen und Orten stehen im Forst und auf dem Grat weniger Bäume, damit die Sicht frei bleibt. Stein, Getreide, Farn und Schilf stehen im Licht. Fernsicht am Grat, Lava, Gießereiboden und der hängende See behalten ihre eigenen Shader.
+
+**Geprüft.** 59 Testgruppen, Zauberprüfungen für Thessa und Nyra, Wegsteine mit 54 Klickproben, Skillkarten, Tastentest, Weltstart, über 100 Ortsbilder, dazu Nacht und Nebel. Balance mit je 180 Duellen: 25 von 36 Paarungen liegen bei 35 bis 65 %. Grafikzeit bei 1920 × 1080 auf höchster Stufe 6,7 bis 8,0 ms in Lichtung, Forst, Obstgarten und Stadt (RTX 4070 Laptop, wenige Messbilder). Große Bauwerke, Felskanten, Boote und Hängebrücken entstehen im Hintergrund (`Raise`/`Settle` in `Fieldworks.cs`), der Hauptfaden hängt sie nur ein, eines pro Bild. Tierarten werden beim Laden einmal vorbereitet, neue Figuren außerhalb der Sicht erscheinen eine pro Schritt. Gemessen im echten Weltstart mit `--promenade east` vom Marktplatz in den Forst: Einhängen höchstens 10 ms, vorher bis 28 ms am Stück. Offen: der erste Laufbefehl (20 bis 28 ms, einmalig), einzelne Tiere und Speicherbereinigung (meist unter 15 ms, einmal 32 ms bei stark belastetem Rechner). Bildrate am echten Monitor nicht gemessen.
+
 ### R1 · Zwischenstand zur Bildruhe · 21. Dezember
 
 Der erste Vergleich mit Nyra führt mit 19 normalen Rechtsklicks über die Marktbrücke und durch die Nord-Süd-Gasse. Im gepushten Regionsstand blieb die Kamera bei 1.136 von 2.434 Bildwechseln auf den geraden Abschnitten stehen. Nach der Trennung von Bewegung und Bildausgabe waren es in einem vergleichbaren Lauf 0 von 2.441. Beide liefen auf der RTX 4070 Laptop bei 2560 × 1600 und maximal 165 Bildern/s auf einer privaten virtuellen Anzeige. Die Messung belegt die Bewegung im Spiel, nicht die tatsächliche Ausgabe auf dem Laptop-Panel. Unter Last sind längere Pausen weiterhin messbar.
@@ -669,6 +679,28 @@ Die Welt entscheidet unverändert mit 60 Schritten pro Sekunde. Die Anzeige inte
 Für einen neuen Vergleich mit einem eigenen leeren Testprofil das gebaute Spiel mit den Spielargumenten `--solo --port 0 --hero Nyra --alone --promenade --frame-log /tmp/catallaxy-lauf.csv` starten. Die Spalten `leg`, `cx/cy`, `hx/hy`, `hx_sim/hy_sim` und `fraction` erfassen Wegabschnitt, Kamera, sichtbare und simulierte Position und den Bruchteil des Simulationsschritts. Der Test `--footfall` deckt acht Bildraten, Korrekturen und Sprünge ab. Für den normalen Start bleibt es bei `./catallaxy`.
 
 Bei der Fortsetzung zuerst die wiederholte Erzeugung gleicher Tiermodelle und die ungleichmäßigen Wartezeiten bei der Bildausgabe untersuchen. Anschließend den normalen Start, die Anreise, die Kamerafahrt und die Reise vom Markt zum See und zurück erneut testen. Die Optimierung ist noch offen.
+
+## Nyra, dritte Fassung: Schatten und Haken
+
+Zehn aktive und vier passive Skills, acht Plätze auf QWER und ASDF, Belegung per Ziehen aus dem Skillbaum. Regeln in `sim/Combat/{Nyra,Sheet}.cs`, Gegenspieler in `sim/Play/NightPath.cs`, Figur in `art/heroes/{night,moves}.py` (`art/heroes/bake.sh Nyra`), Effekte in `game/Play/NightArt.cs`, Anzeige in `NightHud.cs` und `SkillTree.cs`. Zielflächen aller Klassen zeichnen `RuneVfx.cs` und `seal.gdshader`.
+
+Prüfen: `--train --hero Nyra --night-check --rank 1|4|7|10 --from <Schritt> --until <Schritt> --trace <Ordner>`. `--solo --hero Nyra --learn-check` lernt einen Punkt über den Server und braucht einen Spielstand mit freiem Skillpunkt.
+
+Der Landepunkt des Hakens steht seit dem 22.12.2026 mit dem Tastendruck fest (`Bare`, `Arrive`), ein zweiter Druck im Flug lenkt um. `HookPromise` in `tests/ShadowChecks.cs` vergleicht 600 Haken mit ihrer Anzeige. Danach verschob sich Kael gegen Nyra auf 84 % und Nyra gegen Thessa auf 95 %, die übrigen Paarungen um höchstens 6 Punkte. Die folgenden Zahlen sind von davor. Das Zielbild für beide Champions steht in [MEISTERKLASSE.md](MEISTERKLASSE.md).
+
+`--balance <Ordner> 0 20 ref` mit 360 Duellen je Paarung: Kael schlägt Nyra in 73 %, Iven 43 %, Liora 37 %, Sera 36 %, Orren 48 %. Nyra schlägt Fenna in 48 %, Tamo 56 % und Thessa 98 %. 27 von 36 Paarungen liegen zwischen 35 und 65 %. Bei Nyra und Thessa ändern die drei Vorlagen nichts, dort sind weniger Duelle wirklich verschieden. `--nyra-skill`: Der geübte Bot schlägt den Tastendrücker mit derselben Nyra in 78 % von 120 Duellen. Die Zahlen in BALANCE.md stammen von der alten Nyra.
+
+## Thessa, neunte Klasse
+
+Regeln in `sim/Combat/{Thessa,ElementBook,Sheet}.cs`, Gegenspieler in `sim/Play/ElementPath.cs`, Tests in `tests/ElementChecks.cs`. Effekte in `game/Play/{ElementArt,ElementBrush}.cs` mit `puff`, `element`, `rubble` und `dusk.gdshader`, Anzeige in `ElementHud.cs`. Figur in `art/heroes/{thessa,elements}.py`, gebacken mit `art/heroes/bake.sh Thessa`.
+
+Prüfen: `--train --hero Thessa --element-check --rank 1|5|10 --from <Schritt> --until <Schritt> --trace <Ordner>` wirkt jeden Skill getippt und gehalten über echte Tasten und fotografiert ihn. `dotnet tests/bin/Release/net10.0/Tests.dll --mage` spielt zwei Proben mit Bots: Duell gegen Nyra und Kael, drei Monster allein.
+
+**Zweite Fassung.** Zwölf aktive und vier passive Zauber. Neu sind Feuerwand, Blitzschlag, Sog und Eishülle, Steinwall und Felsbruch sind getrennt. Kontrollstufen und Mauern gelten für alle Klassen (`sim/Combat/Footing.cs`), Sphären in `sim/Combat/Orbs.cs`. Offen: Bruchbalken für Bosse, neuer Weltenklang.
+
+**Dritte Fassung, Prototyp.** Quell mit Strahl, Steinring, Sphären mit drei Wegen, Frieren durch Luft und der lenkbare Blitz (`sim/Combat/Current.cs`). Alle Zahlen in `sim/Combat/MageTable.cs`. Effekte sind bewusst einfach, gespielt hat es noch kein Mensch.
+
+`--balance <Ordner> 0 20 ref`: Thessa gewinnt gegen Tamo 85 %, Fenna 69 %, Kael 66 %, Liora 64 %, Sera 51 %, Orren 49 %, Iven 44 % und Nyra 13 %. 4v4 ist nicht gemessen. Der Bot trägt die Eishülle nicht auf der Leiste und lenkt den Blitz kaum.
 
 ## Protokollvorlage
 

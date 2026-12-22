@@ -171,9 +171,9 @@ internal partial class Overlay
         if(Study.Student is not {} d)return;
         if(d.Pages.Count==0)
         {
-            LabelAt("Noch keine frühere Ausbildung",720,321,25,pale,true,1);
-            LabelAt("Nach dem ersten Wechsel am Wegstein findest du hier deine letzten drei Ausbildungen.",720,365,18,muted,false,1);
-            Btn(590,413,260,46,"Spielweise wählen",()=>leafTab=Leaf.Styles,true,17);
+            LabelAt("Noch keine frühere Verteilung",720,321,25,pale,true,1);
+            LabelAt("Nach dem ersten Wechsel am Wegstein findest du hier deine letzten drei Verteilungen.",720,365,18,muted,false,1);
+            Btn(590,413,260,46,"Zu den Talenten",()=>leafTab=Leaf.Talents,true,17);
         }
         for(int j=0;j<Math.Min(d.Pages.Count,3);j++)
         {

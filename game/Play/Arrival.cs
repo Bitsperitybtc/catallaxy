@@ -14,7 +14,7 @@ internal partial class Playfield
     IEnumerator<string>? boarding;
     ulong previousArrivalFrame=ulong.MaxValue;
     internal int Packed {get;private set;}
-    internal int Stages=>Bellhouse.All.Length*2+9+paints.Length;
+    internal int Stages=>Bellhouse.All.Length*2+10+paints.Length;
 
     // World, sound and the numeric terrain work begin in parallel. Attach
     // scene resources on the main thread. All locations use the same path,
@@ -48,6 +48,17 @@ internal partial class Playfield
         foreach(var part in Land.Assemble())yield return part;
         foreach(var part in Land.PrepareRooms())yield return part;
         meter?.Load("stuben");
+        yield return "Tiere und Wanderer";
+        // The first animal of a kind also pays for compiling its painter.
+        // Pay here, so that nobody stumbles when it steps out of the wood.
+        foreach(var kind in Species.All.Keys)
+        {
+            if(kind is Kind.Iria or Kind.Whale)continue;
+            var model=new Node3D();
+            _=new Critter(model,kind);
+            model.Free();
+        }
+        meter?.Load("tiere");
         yield return "Reisevorbereitung";
         if(Options.Has("--solo") && !Options.Has("--alone"))
             bank.Prepare(Hero.Kind==Kind.Iven?Kind.Kael:Kind.Iven);

@@ -12,7 +12,7 @@ internal partial class Playfield
     Snapshot? reelFrame;
     void BeginWalk()
     {
-        if(Options.Has("--horizon"))Lens.Size=31;
+        if(Options.Has("--horizon"))Span=31;
         theatre=new(":memory:");
         show=new Realm(theatre){GuideSolo=true};
         show.SeedProvince();

@@ -25,7 +25,7 @@ internal partial class Overlay
 
     bool TwilightWarning(Unit u,ActionState a,Color tint,float phase,float fill)
     {
-        if(u.Kind is not (Kind.Nyra or Kind.Orren))return false;
+        if(u.Kind is not (Kind.Nyra or Kind.Orren or Kind.Thessa))return false;
         var info=Sim.Description(u,a.Slot,a.Step);
         if(u.Kind==Kind.Orren && a.Slot==Slot.E)
         {
@@ -44,35 +44,18 @@ internal partial class Overlay
             }
             return true;
         }
-        if(u.Kind==Kind.Nyra && a.Slot==Slot.R)
+        // Nyra's cuts leave the hand within a tenth of a second and her R is
+        // etched into the ground stroke by stroke. A second outline only hides them.
+        if(u.Kind==Kind.Nyra)
         {
-            var p=Point(a.Goal,.047f);
-            var col=Sim.Enemies(Me,u)?rose:lilac;
-            float radius=info.Width*Game.Zoom;
-            // The stationary rim lives under the characters.
-            for(int i=0;i<4;i++)
-            {
-                var v=Battle.Rotate(V.UnitX,phase*1.52f+i*PI*.5f);
-                Line(p+Offset(v*info.Width*(1.28f-.28f*phase)),p+Offset(v*info.Width*.66f),pale,2.3f);
-            }
-            Diamond(p,5,pale);
-            CurvedKnife(Point(a.Goal,2.85f),radius*(.37f+.16f*phase),-3.1f+2.6f*phase,col,.28f+.6f*phase);
-            if(!Config.Reduced)
-            {
-                var arrival=Point(a.Goal,1.4f);
-                var from=Point(a.Origin,1.56f);
-                for(int j=0;j<7;j++)
-                {
-                    float t=(phase+.153f*j)%1;
-                    Diamond(from.Lerp(arrival,t)+Vector2.Up*(25*Sin(t*PI)),2.9f,Fade(col,t));
-                }
-            }
+            if(a.Slot==Slot.Q && a.Step==ActionStep.First)
+                Lane(a.Origin,a.Origin+a.Direction*info.Reach,info.Width,tint,fill*.6f,phase);
             return true;
         }
-        if(a.Slot is Slot.D or Slot.F && u.Kind==Kind.Nyra && u.Build.Technique(a.Slot) is 2 or 5)
+        if(u.Kind==Kind.Thessa)
         {
-            var side=Battle.Side(a.Direction)*info.Width;
-            Lane(a.Goal-side,a.Goal+side,u.Build.Technique(a.Slot)==2?.43f:.36f,tint,fill,phase);
+            // Everything that lands later marks the ground itself, see ElementArt.cs.
+            if(a.Slot==Slot.Q)Lane(a.Origin,a.Origin+a.Direction*info.Reach,info.Width,tint,fill*.5f,phase);
             return true;
         }
         return false;
@@ -97,8 +80,6 @@ internal partial class Overlay
                 }
             }
         }
-        if(u.Kind==Kind.Nyra && u==Me && Sim.Owned(u,FieldKind.Shadow)!=null)
-            DrawPolyline(Ring(u.At,.78f,.048f,18,Now*.084f,4.14f),mint,3.17f,true);
         if(Me.FlankId==u.Id && Me.FlankEnd>Now)
         {
             var top=Point(u.At,1.61f)+Vector2.Left*17;
@@ -145,55 +126,13 @@ internal partial class Overlay
                 return true;
             }
             case FieldKind.Escort:Lane(f.A,f.B,f.Radius,Fade(c,life),.044f,(Now%40)/40f);return true;
-            case FieldKind.Mirage:
-            case FieldKind.Shadow:
-            {
-                bool picked=!enemy && owner==Me && Sim.Shadow(owner,Game.Aim)==f;
-                Disc(f.A,f.Radius,picked?gold:c,.21f,2);
-                var a=owner.Action;
-                if(a is {Slot:Slot.E,Landed:false} && a.Target==f.Id)
-                {
-                    float t=Math.Clamp((Now-a.Start)/13f,0,1);
-                    var p=Point(f.A,1.18f);var origin=Point(owner.At,1.12f);
-                    Vector2 dir=(p-origin).Normalized().Orthogonal();
-                    for(int i=-1;i<=1;i+=2)
-                    {
-                        Vector2 prev=origin;
-                        for(int j=1;j<=16;j++)
-                        {
-                            float fwd=j/16f;
-                            var q=origin.Lerp(p,fwd)+dir*(i*Sin(fwd*PI)*(1-t)*57);
-                            Line(prev,q,Fade(c,.33f+.6f*fwd),2.52f);prev=q;
-                        }
-                    }
-                    CurvedKnife(p,Game.Zoom*(1.14f-t*.82f),t*4,c,.81f);
-                    Light(p,Game.Zoom*t*1.7f,Fade(c,.7f));
-                }
-                else if(picked)Diamond(Point(f.A,2.98f),5,gold);
-                return true;
-            }
+            case FieldKind.Mirage or FieldKind.Shadow or FieldKind.Moonblade or FieldKind.Phase or FieldKind.Venom or FieldKind.Reel or FieldKind.Dusk or
+                FieldKind.Blaze or FieldKind.Scorch or FieldKind.Vortex or FieldKind.Shell or
+                FieldKind.Essence or FieldKind.Eruption or FieldKind.Concord or
+                FieldKind.Boulder or FieldKind.Ice or FieldKind.Mist or FieldKind.Current or FieldKind.Shock:
+                return true; // see NightArt.cs
             case FieldKind.Scent:
                 if(!enemy){Diamond(Point(f.A),4,c);Diamond(Point(f.B),4,c);Line(Point(f.A),Point(f.B),Fade(c,.68f));}
-                return true;
-            case FieldKind.Dark:
-                Disc(f.A,f.Radius,c,f.Start>Now?.073f:.24f);
-                if(Now<f.Start)Disc(f.A,f.Radius*(f.Start-Now)/24f,lilac,0);
-                return true;
-            case FieldKind.Wire:
-            {
-                var a=Point(f.A,.25f);var b=Point(f.B,.25f);
-                Line(a,b,Fade(c,Now<f.Start?.59f:.99f),2);
-                Diamond(a,5,c);Diamond(b,5,c);return true;
-            }
-            case FieldKind.Shroud:
-                Lane(f.A,f.B,f.Radius,c,.1f);
-                for(int j=0;j<17;j++)
-                {
-                    float t=(Now*.011f+j*.347f)%1;
-                    var p=Point(V.Lerp(f.A,f.B,j/16f),.22f+1.62f*t);
-                    DrawCircle(p,Game.Zoom*(.49f+.25f*t),Fade(new("282043"),.67f*life*(1-t*t)));
-                    if(j%3==0)Diamond(p,3,Fade(c,life*(1-t)));
-                }
                 return true;
             default:return false;
         }

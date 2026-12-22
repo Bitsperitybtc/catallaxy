@@ -106,7 +106,7 @@ public sealed class FieldTrip(int count=1)
             case 12:
                 if(!calm || !Proximity(7))break;
                 if(d.Level<2)throw new InvalidOperationException("No mastery for first route");
-                if(d.Learned==0)return Ask(Verb.Build,build:Mastery.Suggest((int)me.Kind%3,d.Budget));
+                if(d.Learned==0)return Ask(Verb.Build,build:Mastery.Suggest(d,(int)me.Kind%3));
                 return Go(13);
             case 13:
                 if(!Mastery.Missing(d,1))return Go(14);

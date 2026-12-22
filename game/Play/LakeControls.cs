@@ -67,7 +67,7 @@ internal partial class Playfield
         foreach(var k in Lake.Handles)
         {
             if(!Shown(k))continue;
-            var gap=(Pointer-Screen(Lake.Point(k),HandleHeight(k)))/Zoom;
+            var gap=(Pointer-Screen(Lake.Point(k),HandleHeight(k)))/ScaleAt(Lake.Point(k));
             float radius=k switch
             {
                 LakeKey.Descend or LakeKey.Leave=>1.867f,LakeKey.Spill=>1.275f,

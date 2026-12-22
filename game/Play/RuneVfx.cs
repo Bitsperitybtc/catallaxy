@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Linq;
 using Catallaxy.World;
 using static System.MathF;
 using V=System.Numerics.Vector2;
@@ -15,7 +16,9 @@ internal partial class Overlay
         Gradient=new Gradient {Offsets=[0,.18f,.54f,1],
             Colors=[Colors.White,new Color(1,1,1,.62f),new Color(1,1,1,.116f),new Color(1,1,1,0)]}};
     Vector2 Point(V p,float y=0)=>Game.Screen(p,y);
-    Vector2 Offset(V p)=>new Vector2(p.X,p.Y*Sin(Clearing.Pitch))*Game.Zoom;
+    Vector2 Offset(V p)=>new Vector2(p.X,p.Y*Sin(Game.Tilt))*Game.Zoom;
+    // Exact at any depth. For edges that decide who is hit.
+    Vector2 Offset(V p,V at)=>Point(at+p)-Point(at);
     bool OnScreen(V p,float padding=80)
     {
         Vector2 xy=Point(p);
@@ -29,45 +32,24 @@ internal partial class Overlay
 
     Vector2[] Ring(V p,float r,float y=0,int segments=36,float start=0,float arc=Tau)
     {
-        var line=new Vector2[segments+1];var at=Point(p,y);
+        var line=new Vector2[segments+1];
         for(int i=0;i<=segments;i++)
         {
             float a=start+arc*i/segments;
-            line[i]=at+Offset(new V(Cos(a),Sin(a))*r);
+            line[i]=Point(p+new V(Cos(a),Sin(a))*r,y);
         }
         return line;
     }
-    void Disc(V p,float radius,Color rim,float fill=.1f,float stroke=1.6f,float y=.025f)
-    {
-        if(radius<.012f)return;
-        var path=Ring(p,radius,y);
-        if(fill>0)DrawColoredPolygon(path[..^1],Fade(rim,fill));
-        DrawPolyline(path,rim,stroke,true);
-    }
-    void Lane(V a,V b,float width,Color tint,float fill,float progress=0)
-    {
-        if(V.DistanceSquared(a,b)<.0001f){Disc(a,width,tint,fill);return;}
-        var d=V.Normalize(b-a);
-        var e=Battle.Side(d);
-        Vector2[] pts=new Vector2[27];
-        for(int i=0;i<=12;i++)
-        {
-            float x=PI*i/12;
-            var edge=(e*Cos(x)+d*Sin(x))*width;
-            pts[i]=Point(b+edge,.024f);
-            pts[13+i]=Point(a-edge,.024f);
-        }
-        pts[^1]=pts[0];
-        DrawColoredPolygon(pts[..^1],Fade(tint,fill));
-        DrawPolyline(pts,tint,1.8f,true);
-        for(int j=0;j<4;j++)
-        {
-            V tip=V.Lerp(a,b,(j+progress)*.25f);
-            var p=Point(tip,.05f);
-            foreach(int s in new[]{-1,1})
-                Line(p,Point(tip+(-d+e*s)*Min(.39f,width*.61f),.05f),Fade(tint,.8f),1.6f);
-        }
-    }
+    // Everything on the ground goes to the ground, below the figures.
+    internal Seals? Ground;
+    bool threat;
+    float due;
+    SealStyle Manner(float fill,bool flight=false)=>fill<=0?SealStyle.Range:threat?SealStyle.Foe:flight?SealStyle.Flight:SealStyle.Own;
+    void Disc(V p,float radius,Color rim,float fill=.1f)=>Ground?.Put(p,p,radius,rim,Manner(fill),due);
+    void Lane(V a,V b,float width,Color tint,float fill,float progress=0)=>
+        Ground?.Put(a,b,width,tint,Manner(fill,V.DistanceSquared(a,b)>.0001f),progress);
+    void Wedge(V at,V dir,float reach,float half,Color tint,float phase=0)=>
+        Ground?.Put(at,at,reach,tint,threat?SealStyle.Foe:SealStyle.Own,phase,dir,half);
 
     void CircleScript(V at,float r,Color tint,float phase,bool detail)
     {
@@ -89,7 +71,14 @@ internal partial class Overlay
         if(a.Ready || a.Impact<=Now || a.Landed || a.Slot==Slot.Basic)return;
         bool enemy=Sim.Enemies(Me,u);
         float phase=(Now-a.Start)/(float)Math.Max(1,a.Impact-a.Start);
-        Color tint=enemy?phase>.8f?new("ffbc6e"):new("ff5f54"):aqua;
+        Color tint=enemy?new("ff4a3c"):aqua;
+        threat=enemy;due=phase;
+        try{Foretell(u,a,phase,tint);}
+        finally{threat=false;due=0;}
+    }
+    void Foretell(Unit u,ActionState a,float phase,Color tint)
+    {
+        bool enemy=threat;
         float fill=.064f+.161f*phase;
         if(Species.All.TryGetValue(u.Kind,out var creature))
         {
@@ -132,9 +121,7 @@ internal partial class Overlay
             case Shape.Ray or Shape.Charge:
                 Lane(origin,origin+dir*skill.Reach,skill.Width,color,fill,phase);break;
             case Shape.Arc:
-                Vector2[] path=Ring(origin,skill.Reach,.03f,24,Atan2(dir.Y,dir.X)-skill.Width,skill.Width*2);
-                Array.Resize(ref path,path.Length+2);path[^2]=Point(origin,.03f);path[^1]=path[0];
-                DrawColoredPolygon(path[..^1],Fade(color,fill)); DrawPolyline(path,color,1.5f,true);break;
+                Wedge(origin,dir,skill.Reach,skill.Width,color,phase);break;
             case Shape.Disc or Shape.Ally:
                 Disc(target,skill.Width,color,fill);break;
             case Shape.Dash:
@@ -143,12 +130,58 @@ internal partial class Overlay
         }
     }
 
+    // What the two sheets aim. Each area is the one the rules will use.
+    Color SkillTone(Slot slot)=>Me.Build.Sheet?slot==Slot.Dodge?white:Me.Kind==Kind.Nyra?new Color("a9c4f2"):Tone(Battle.Skilled(Me,slot)):
+        slot switch {Slot.Q=>gold,Slot.W=>mint,Slot.E=>aqua,Slot.R=>new("ff9960"),Slot.D=>cold,Slot.F=>new("e195d3"),_=>white};
+    void Prey(Unit? v,Color tone)
+    {
+        if(v!=null)Disc(v.At,v.Radius+.4f,tone);
+    }
+    bool SheetAim(Slot slot,Skill info,Color tone)
+    {
+        if(!Me.Build.Sheet || slot==Slot.Dodge)return false;
+        var goal=Battle.Limit(Me.At,Game.Aim,info.Reach);
+        var dir=Battle.Normal(Game.Aim-Me.At,Me.Face);
+        bool turned=Input.IsKeyPressed(Key.Shift);
+        if(Me.Kind==Kind.Nyra)
+            switch(Battle.Skilled(Me,slot))
+            {
+                // The thread draws its own way, see NightArt.cs.
+                case Art.Hook or Art.Veil or Art.Parry:return true;
+                case Art.Cut:Lane(Me.At,Me.At+dir*info.Reach,info.Width,tone,.1f);return true;
+                case Art.Shade:Disc(goal,.6f,tone);return true;
+                case Art.Rift:Disc(goal,info.Width,tone);Disc(goal,.95f,tone);return true;
+                case Art.Steal:Prey(Sim.Prey(Me,Game.Aim,Game.Focus,info.Reach),tone);return true;
+                case Art.Venom:if(Sim.Shadow(Me) is {} shade)Disc(shade.A,Battle.CoatRange,new Color("7fcf4a"));return true;
+                default:return false;
+            }
+        switch(Battle.Skilled(Me,slot))
+        {
+            case Art.Bulwark or Art.Blaze:
+                var (a,b)=Battle.Outline(Me,goal,info.Width,turned);
+                Lane(a,b,Battle.Skilled(Me,slot)==Art.Blaze?.5f:.36f,tone,.1f);return true;
+            // Once the water is there, the ring is the jet inside it.
+            case Art.Flood:
+                if(Me.Well>0 && Sim.Fields.Find(f=>f.Id==Me.Well) is {} well)Disc(Battle.Limit(well.A,Game.Aim,well.Radius),Battle.JetRadius+.03f*Me.Build.Rank(Art.Flood)+(Me.Build.Rank(Art.Flood)>=4?.25f:0),tone);
+                else Disc(goal,info.Width,tone);
+                return true;
+            case Art.Rock when Me.Stones>0 || Me.Holding==slot && Battle.Charged(Me,Now-Me.DrawFrom)>0:Disc(Me.At,Me.Stones>0?Battle.SunderReach:Battle.GirdReach,tone);return true;
+            case Art.Rock or Art.Vortex:Disc(goal,info.Width,tone);return true;
+            case Art.Concord:Disc(goal,info.Width,tone);Disc(goal,Battle.ConcordCore,tone);return true;
+            case Art.Orbs when Sim.OnSelf(Me,Game.Aim):Prey(Me,mint);return true;
+            case Art.Orbs:Prey(Sim.OrbTarget(Me,Game.Aim,Game.Focus,slot),tone);return true;
+            case Art.Bolt:if(Sim.BoltTarget(Me,Game.Aim,Game.Focus,slot) is {} node)Disc(node.At,.9f,tone);return true;
+            case Art.Spring or Art.Shell:Prey(Sim.BlessTarget(Me,Game.Aim,Game.Focus,slot),tone);return true;
+            case Art.Gale:Disc(goal,.55f,tone);return true;
+            default:return false;
+        }
+    }
+
     void IronRim(V at,Color tint)
     {
         float r=Sqrt(Sim.Ground is Catallaxy.World.Ring?Catallaxy.World.Ring.PostRangeSquared:
             Province.PostRangeSquared);
-        Disc(at,r,Fade(ink,.91f),0,4.2f);
-        Disc(at,r,tint,.082f,1.76f);
+        Disc(at,r,tint);
     }
     void AnchorHint()
     {
@@ -185,9 +218,11 @@ internal partial class Overlay
         else if(Pad.Aiming!=Slot.None)
         {
             var info=Sim.Description(Me,Pad.Aiming,Sim.Next(Me,Pad.Aiming));
-            Disc(Me.At,info.Reach,Fade(mint,.48f),0);
-            DrawShape(Me,Me.At,Battle.Normal(Game.Aim-Me.At,Me.Face),
-                Battle.Limit(Me.At,Game.Aim,info.Reach),info,mint,.14f,0);
+            var tone=SkillTone(Pad.Aiming);
+            Disc(Me.At,info.Reach,Fade(tone,.8f),0);
+            if(!SheetAim(Pad.Aiming,info,tone))
+                DrawShape(Me,Me.At,Battle.Normal(Game.Aim-Me.At,Me.Face),
+                    Battle.Limit(Me.At,Game.Aim,info.Reach),info,tone,.14f,0);
         }
         foreach(var f in Sim.Fields)
         {
@@ -195,12 +230,13 @@ internal partial class Overlay
             var owner=Sim.Actors[f.Owner];
             bool enemy=Sim.Enemies(Me,owner);
             var c=enemy?rose:aqua;
+            threat=enemy;
             if(Crowded && owner!=Me && f.Source!=Slot.R && !enemy)
             {
                 if(f.Kind is FieldKind.Footprints or FieldKind.Mirage or FieldKind.Shadow or FieldKind.Tracks or FieldKind.Search or FieldKind.Telltale or FieldKind.Lullaby)continue;
                 if(f.Kind is FieldKind.Heal or FieldKind.Refrain or FieldKind.Song or FieldKind.Mender or FieldKind.Refuge or FieldKind.Rune or FieldKind.Echo)
                 {
-                    if(f.Radius>0)Disc(f.A,f.Radius,Fade(mint,.49f),0,1.28f);
+                    if(f.Radius>0)Disc(f.A,f.Radius,Fade(mint,.49f),0);
                     continue;
                 }
             }
@@ -228,12 +264,13 @@ internal partial class Overlay
                     break;
             }
         }
+        threat=false;
         foreach(var u in Sim.Actors)
         {
             if(!u.Alive || !Game.Figures.TryGetValue(u.Id,out var model) || !model.Parent.Visible || !OnScreen(u.At,310))continue;
             if(u==Me || Game.Focus==u.Id)
             {
-                Disc(u.At,.66f,u==Me?Fade(mint,.69f):gold,0,1.3f);
+                Disc(u.At,.66f,u==Me?Fade(mint,.8f):gold,0);
                 if(u==Me)Diamond(Point(u.At+u.Face*.84f),3.7f,mint);
             }
             bool own=u==Me || u.Id==Game.Focus;
@@ -266,13 +303,13 @@ internal partial class Overlay
             PartnerAura(u);TwilightAura(u);
             RoleAura(u,model);
             Forecast(u);
-            if(u.Kind is not (Kind.Kael or Kind.Iven) && ((!Config.Reduced && (!Crowded || signature || own)) || u==Me))Trail(model);
+            if(u.Kind is not (Kind.Kael or Kind.Iven or Kind.Nyra or Kind.Thessa) && ((!Config.Reduced && (!Crowded || signature || own)) || u==Me))Trail(model);
         }
         foreach(var s in Sim.Shots)
         {
             if(!OnScreen(s.At))continue;
             var owner=Sim.Actors[s.Owner];
-            if(owner.Kind==Kind.Iven)continue;
+            if(owner.Kind==Kind.Iven || s.Kind is ShotKind.Crescent or ShotKind.Homing or ShotKind.Ember or ShotKind.Magma or ShotKind.Mote or ShotKind.Orb or ShotKind.Thread)continue;
             if(owner.Kind==Kind.Kael && s.Kind is ShotKind.Chain or ShotKind.Riposte)continue;
             var color=Sim.Enemies(Me,owner)?rose:owner.Kind switch {Kind.Kael or Kind.Sera=>gold,Kind.Liora=>mint,_=>aqua};
             var p=Point(s.At,1.17f);
@@ -310,7 +347,7 @@ internal partial class Overlay
             if(tip!=default && tip.DistanceSquaredTo(b)>.06f)
             {
                 float x=(Now-knot.Born)/8f;
-                var c=Fade(p.Kind==Kind.Nyra?lilac:p.Kind==Kind.Orren?gold:p.Kind==Kind.Fenna?laurel:aqua,(1-x)*.43f);
+                var c=Fade(p.Kind==Kind.Orren?gold:p.Kind==Kind.Fenna?laurel:aqua,(1-x)*.43f);
                 Triangle(tip,b,grip,c);Triangle(grip,a,b,c);
                 Line(tip,b,Fade(pale,1-x),2.65f);
             }
@@ -351,9 +388,13 @@ internal partial class Overlay
             return;
         }
         if(PartnerFlash(f,source,friend,age))return;
+        if(source?.Kind==Kind.Nyra && f.Spark is not (Spark.Break or Spark.Guard or Spark.Fall or Spark.Counter))return; // see NightArt.cs
+        if(source?.Kind==Kind.Thessa && f.Spark is not (Spark.Break or Spark.Guard or Spark.Fall or Spark.Counter))return; // see ElementArt.cs
         if(source?.Kind is Kind.Iven or Kind.Sera && f.Spark is Spark.Burst or Spark.Cast)return;
         if(source?.Kind==Kind.Liora && f.Slot==Slot.R && f.Spark==Spark.Burst)return;
         if(f.Spark==Spark.Burst && source!=null && ValeHunts.Local(source.Kind))return;
+        // Dragged along by a blade: the steel tells that already.
+        if(f.Spark==Spark.Lunge && Game.Feedback.Any(c=>c.Tick==f.Tick && c.Spark==Spark.Contact && c.Target==f.Actor && Sim.At(c.Actor)?.Kind==Kind.Nyra))return;
         bool big=f.Spark==Spark.Burst;
         int duration=big?34:18;
         if(age>duration)return;
@@ -376,7 +417,7 @@ internal partial class Overlay
             }
             if(big || f.Spark==Spark.Guard)
             {
-                Disc(f.At,radius*(.52f+progress),Fade(col,fade*.75f),0,1.3f+2*fade);
+                Disc(f.At,radius*(.52f+progress),Fade(col,fade*.75f),0);
 
             }
 

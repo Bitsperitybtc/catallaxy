@@ -17,8 +17,8 @@ internal partial class Playfield
     {
         Demo=true;
         Shooting=Options.Has("--aim") || Options.Has("--aim-test");
-        _=new Grove(this);
-        if(Options.Has("--zoom"))Lens.Size=Math.Clamp(Options.Number("--zoom",14),7,31);
+        Air=new Grove(this).Air;
+        if(Options.Has("--zoom"))Span=Math.Clamp(Options.Number("--zoom",14),Near,Far);
         StartTake(Options.Hero,Options.Has("--counter"),Options.Has("--screen"));
     }
 
@@ -40,7 +40,7 @@ internal partial class Playfield
         if(e is InputEventMouseButton{Pressed:true} press)
         {
             if(press.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelUp)
-                Lens.Size=Math.Clamp(Lens.Size+(press.ButtonIndex==MouseButton.WheelUp?-1.5f:1.5f),7,31);
+                Span=Math.Clamp(Span+(press.ButtonIndex==MouseButton.WheelUp?-1.5f:1.5f),Near,Far);
             else
             {
                 PointerAt(press.Position);

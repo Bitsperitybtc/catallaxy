@@ -19,34 +19,43 @@ internal sealed partial class Landscape
             rigged=true;
             void FloatBoat(V anchor,float yaw,int n)
             {
-                var j=new Joinery(House.Boats);
-                bool roaming=n==0;
-                j.Coracle(n);
-                var mesh=j.Place(world);
-                mesh.Rotation=P(0,yaw,0);
-                var style=Dress(mesh,anchor,false,.572f);
-                faces.Add(new(style,anchor,.786f,new(4.17f)));
-                turns.Add((anchor,tick=>
+                Raise(anchor,30,()=>
                 {
-                    float age=tick/60f;
-                    float t=age*.236f+n*2.347f;
-                    var sway=new V(.158f*Cos(t*2),.093f*Sin(t));
-                    if(roaming)sway+=new V(1.439f,1.091f)*Sin(t);
-                    float roll=.027f*Sin(age*1.871f+n*.913f);
-                    float pitch=.059f*Cos(age*1.431f+t);
-                    float heading=yaw+(roaming?.138f:.044f)*Sin(t);
-                    mesh.Position=Clearing.Ground(anchor+sway,.014f+.036f*Sin(n+age*2.633f));
-                    mesh.Rotation=P(pitch,heading,roll);
-                }));
+                    var j=new Joinery(House.Boats);
+                    bool roaming=n==0;
+                    j.Coracle(n);
+                    return ()=>
+                    {
+                        var mesh=j.Place(world);
+                        mesh.Rotation=P(0,yaw,0);
+                        var style=Dress(mesh,anchor,false,.572f);
+                        faces.Add(new(style,anchor,.786f,new(4.17f)));
+                        turns.Add((anchor,tick=>
+                        {
+                            float age=tick/60f;
+                            float t=age*.236f+n*2.347f;
+                            var sway=new V(.158f*Cos(t*2),.093f*Sin(t));
+                            if(roaming)sway+=new V(1.439f,1.091f)*Sin(t);
+                            float roll=.027f*Sin(age*1.871f+n*.913f);
+                            float pitch=.059f*Cos(age*1.431f+t);
+                            float heading=yaw+(roaming?.138f:.044f)*Sin(t);
+                            mesh.Position=Clearing.Ground(anchor+sway,.014f+.036f*Sin(n+age*2.633f));
+                            mesh.Rotation=P(pitch,heading,roll);
+                        }));
+                    };
+                });
             }
             FloatBoat(new(4.797f,47.628f),-.587f,0);
             FloatBoat(new(20.037f,89.786f),-1.482f,1);
             FloatBoat(new(6.187f,89.39f),1.209f,2);
             FloatBoat(new(12.397f,94.434f),.006f,3);
             HarbourLights();
-            var j=new Joinery(House.Boats);
-            j.Ties();
-            WallFinish(j,Bellvale.Pontoon,new V(6,7),0,.742f);
+            Raise(Bellvale.Pontoon,30,()=>
+            {
+                var j=new Joinery(House.Boats);
+                j.Ties();
+                return ()=>WallFinish(j,Bellvale.Pontoon,new V(6,7),0,.742f);
+            });
         }
     }
 }

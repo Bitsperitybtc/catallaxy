@@ -108,21 +108,34 @@ Sera entscheidet beim Laufen, wo ihre zweite Stimme herkommt. **W** trifft im Kr
 
 ## 5 · Schattenläuferin Nyra
 
-Zwei gekrümmte Klingen und kurzer dunkler Umhang. Angriffe aus wechselnden Winkeln geben Fokus. Q schneidet, W erzeugt einen sichtbaren Schattenanker, E tauscht mit dem Anker, R führt einen vorbereiteten Zielangriff aus. Flächenkontrolle und bewachte Rückwege kontern sie.
+Nyra spielt mit Schatten und Haken: **Wo ein Haken hält oder ein Schatten steht, kann Nyra im nächsten Moment sein.** Acht von zehn aktiven Skills liegen auf QWER und ASDF, dazu kommen vier passive. Die Texte und Zahlen im Skillbaum (B) stammen aus denselben Regeln wie der Kampf.
 
-- **Jagd** — Flankentreffer markieren → Q verbraucht die Marke für Nachsetzen → Rückentreffer lassen eine verfolgbare Spur zurück → R wird zum Einzelziel-Finisher, der bei Fehlschlag den Rückweg sperrt.
-- **Täuschung** — W imitiert die letzte Laufrichtung → E kann angetäuscht werden → ein getroffener Doppelgänger verrät den Angreifer → zweiter Anker mit gemeinsamem Ablauf, dafür kürzerer Tausch.
-- **Sabotage** — Q verlangsamt an Fallen → W deckt Objekte auf → E hinterlässt eine kurz verzögerte Blendzone → R legt ein gegnerisches Gerät zeitweise still und verliert den Finisher.
+| Skill | Was er tut | Stufe 4 | Stufe 7 | Stufe 10 |
+| --- | --- | --- | --- | --- |
+| Mondklinge | Eine von zwei Klingen werfen, sie prallt ab und bleibt liegen. Sind beide fort, ruft dieselbe Taste sie zurück | Zwei Abpraller | Jeder Abpraller macht schärfer | Sucht nach dem Abpraller ihr Ziel |
+| Schattenbild | Schatten vorausschicken, auch über Wände. Er macht Klinge, Tanz und Gift nach. Erneut drücken tauscht die Plätze | Tausch bremst an beiden Plätzen | Ein Rückweg | Trifft härter, eigene Mondphase |
+| Fadenhaken | Wand: hinreißen und zum gezeigten Punkt weiterschleudern, noch einmal drücken lenkt im Flug um. Gegner: zu ihm ziehen. Kleine Monster kommen her | Nach einer Wand doppelt so schnell bereit | Schneidet im Vorbeiflug | Nach einer Wand sofort ein zweiter Haken |
+| Mondsturz | Sprung und Sturz, richtet schwache Gegner hin | Aufprall verlangsamt | Zieht zur Mitte | Hinrichtung macht kurz unsichtbar |
+| Klingentanz | Viele Hiebe vor Nyra, Gehen bleibt möglich | Letzter Hieb weit härter | Nagelt an die Wand | Zwei Mondphasen |
+| Nebelgang | Drei Sekunden unsichtbar. Angriffe und Treffer lassen nur kurz aufflackern. Der erste Hieb springt ans Ziel | Löst Fesseln | Ein Trugbild läuft weiter | Zwei Mondphasen |
+| Finsternis | Kuppel: niemand sieht hinein oder hinaus, nur Nyra | Schneller darin | Gegner langsamer | Klingen kehren sofort zurück |
+| Gegenschnitt | Kurz parieren, dann im Rücken des Angreifers stehen. Schüsse aus mehr als 5,5 m werden nur abgewehrt | Unterbricht | Gelungen doppelt so schnell bereit | Alle Skills eine Sekunde früher |
+| Diebesgriff | Ziel anklicken, stiehlt Schild und Tempo, sein letzter Skill lädt länger | Stiehlt SP | Lädt noch länger | Trifft auch daneben |
+| Giftklinge | Jeder Treffer stapelt Gift bis zu fünfmal | Volles Gift bremst | Tod vergiftet Nachbarn | Volles Gift füllt eine Mondphase |
 
-**Empfohlene Technikpaare**
+Passiv wirken **Mondphasen**, **Klingenkunde**, **Seelenernte** und **Katzenpfoten**.
 
-1. Sichelsprung wechselt auf die andere Seite eines Ziels. Wundzeichen reduziert die nächste eingehende Heilung des Gegners.
-2. Rauchfaden unterbricht direkte Sicht für beide Seiten. Spiegeltritt erzeugt beim Rückzug einen weiterlaufenden Doppelgänger.
-3. Störklinge unterbricht ein aktives Gerät kurz. Drahtfalle meldet und verlangsamt den ersten Durchgang.
+**Überlappen.** Am Faden sind die Hände frei: Klinge, Schatten, Gift, Finsternis, Nebel und Griff gehen mitten im Flug.
+
+**Stapel und Hinrichtung.** Jede *andere* Trefferart füllt eine Mondphase über dem Ziel, dieselbe Art zählt nicht zweimal. Bei Vollmond zerreißt der nächste Hieb den Mond, umso härter, je schwächer das Ziel ist. Phasen heben die Schwelle für die Hinrichtung.
+
+**Werte.** STR, AGI, VIT, INT, DEX und LUK bis 99, je zehn Punkte wird der nächste teurer. Base-Level geben Statuspunkte, Job-Level Skillpunkte. Kritische Treffer und FLEE laden sichtbare Zähler auf. Nichts davon wird gewürfelt.
+
+**Konter.** Nach zwei Würfen hat Nyra keine Klinge in der Hand: dann angreifen. Den Gegenschnitt mit einem Grundangriff herauslocken. Dem Schatten nicht den Rücken zudrehen. Bei Vollmond Abstand halten. Das Ausweichen hat Nyra seltener als die anderen.
 
 **Für die Welt.** **Schleier** verkleinert beim langsamen Gehen den Abstand, in dem gewöhnliche Monster die Reisenden bemerken. **Hinterhalt erkennen** enttarnt ruhende Tarnmonster vor dem ersten Angriff für alle in der Nähe. **Ablenkung** lenkt ungebundene Monster kurz zu einer Illusion auf freier Fläche, fern von anderen Reisenden.
 
-**Signatur.** Die Schatten falten sich vor dem Sprung auf den Anker zurück. Der echte Zielpunkt bleibt trotz der Doppelgänger ablesbar.
+**Signatur.** Nyra steigt vor einen Vollmond, die Umgebung wird dunkler, dann folgt der Sturz. Der Ring am Boden ist genau die Trefferfläche, der innere Ring die Fläche der Hinrichtung.
 
 ## 6 · Runenweber Iven
 
@@ -189,6 +202,56 @@ Schwerer Werkzeugrucksack und mechanischer Handschuh. Geräte erzeugen Hitze, di
 **Für die Welt.** **Reisekessel** bietet allen eine Wahl zwischen einem schnellen Lauf auf Wegen und sicherem Tritt im Gelände. **Feldwerkstatt** ermöglicht an einem sicheren Rastplatz fern vom Dorf den Wechsel gespeicherter PvE-Builds. **Spähkäfer** erkundet die nächste Weggabelung und zeigt allen am Gerät die dort sichtbaren Monster.
 
 **Signatur.** Beim Überladen laufen Lichtsegmente am Gerät heiß. Die rote Entlüftung zeigt, wann es nach dem letzten Schuss verwundbar bleibt.
+
+## 9 · Elementarmagierin Thessa
+
+Thessa kontrolliert das Feld und verdient sich ihren Schaden durch Vorbereitung. Die Regeln: **Stein steht, Wasser leitet, Wind friert Nasses, Feuer sprengt, der Blitz entlädt alles.** Acht von zwölf aktiven Zaubern liegen auf QWER und ASDF, dazu kommen vier passive.
+
+| Zauber | Was er tut | Stufe 4 | Stufe 7 | Stufe 10 |
+| --- | --- | --- | --- | --- |
+| Glutlanze | Tippen: Feuerball. Halten: Lanze mit doppelter Reichweite | Volle Lanze durchschlägt alles | Explodiert im perfekten Moment an jedem Ziel | Feuerdrache |
+| Quell | Tippen: Teich, der nass macht und bremst. Halten: Der Teich kommt sofort, beim Loslassen schießt 0,4 s später ein Strahl hoch und wirft in die Luft. Er lässt sich hinauszögern | Breiterer Strahl | Strahl aus allen eigenen Teichen | Danach ist es ringsum nass und kalt |
+| Steinring | Tippen: Fels bricht hervor, wirft hoch und bleibt. Halten: Steine kreisen um Thessa. Nochmal drücken: Der Ring zerbricht und stößt weg, im eigenen Teich bremst er stattdessen | Fünf Steine, zwei Felsen | Fels bremst im weiten Kreis | Sechs Steine, drei Felsen |
+| Steinwall | Mauer quer vor dem Zeiger, Halten macht sie breiter, Umschalt dreht sie längs | Bremst, wer im Weg steht | Enden schließen sich | Schützt Verbündete |
+| Feuerwand | Flammen, gesetzt wie der Steinwall. Wer durchgeht, brennt, kleine Monster prallen ab | Zwei Sekunden länger | Feuerbälle werden darin größer | Bremst Brennende |
+| Blitzschlag | Gegner, Fels, Teich oder den eigenen Ring anklicken. Der Strom läuft weiter, nochmal drücken entlädt ihn | Sechs statt drei Sprünge | Mehrere getroffen: eine Luftsphäre | Läuft nach der ersten Entladung noch einmal weiter |
+| Sog | Zieht Gegner, Monster und eigene Felsen stetig zur Mitte | Größer | Zieht Teiche und Flammen mit | Stößt am Ende hoch |
+| Eishülle | Thessa oder Verbündete unverwundbar, aber unbeweglich | Heilt | Aufbrechen macht nass | Löst Fesseln |
+| Weltenklang | Alle vier Elemente, zuletzt der Komet | Bremst | Zieht zur Mitte | Hält fest |
+| Windsprung | Sprung, Wasser auf dem Weg gefriert und trägt. Am Start bleibt ein Wirbel | Landung stößt | Zweiter Sprung | Wirbel saugt |
+| Quellsegen | Schild und Teich | Löst Fesseln | Zweiter Verbündeter | Heilt |
+| Leertaste Windstoß | Schiebt Gegner und eigene Felsen weg, friert Nasse und Wasser ein, Thessa fliegt zurück | – | – | – |
+
+**Regel für Unausweichliches.** Frei gezielte Zauber, denen man nicht ausweichen kann, machen nur Schaden über Zeit und weiche Effekte. Harter Schaden und Festsetzen brauchen Flugzeit oder rund 0,4 s sichtbare Warnung. Anklickbare Zauber wie Sphären und Blitzschlag sind davon ausgenommen.
+
+**Frieren.** Luft auf Wasser. Wer mindestens 0,4 s nass ist oder im Wasser steht, gefriert im Windstoß. Luftsphären kühlen Nasse erst stark ab, die zweite friert. Wer trocken bleibt, kann nicht eingefroren werden.
+
+**Steinring.** Drei bis sechs Steine, zehn Sekunden lang. Jeder fängt einen gegnerischen Schuss ab, starke Schüsse fliegen geschwächt weiter. Ein Feuerball nimmt einen Stein mit, eine volle Lanze alle. Der Steinwall baut sie ein und hält mehr aus.
+
+**Blitz.** Er trifft das Ziel und läuft dann über nasse Gegner, eigene Teiche, eigene Felsen und den Ring, immer zu dem, was dem Zeiger am nächsten liegt. Im Vorbeilaufen macht er wenig Schaden. Das zweite Drücken entlädt ihn genau dort, wo er gerade ist: Nasse sind betäubt und danach trocken. Ein Teich knistert erst 0,4 s. Steht niemand dort, verpufft er. Regeln in `sim/Combat/Current.cs`.
+
+**Sphären.** Jeder Grundangriff, der trifft, lädt eine Sphäre im Element des letzten Zaubers, höchstens fünf. Jede wird genau einmal verbraucht, auf einem von drei Wegen: *geschickt* (Ziel anklicken, Tippen eine, Halten alle), *berührt* (wer Thessa zu nah kommt, löst die vorderste aus, je Gegner höchstens alle 0,5 s) oder *getrunken* (sich selbst anklicken).
+
+| Sphäre | Geschickt | Berührt | Getrunken |
+| --- | --- | --- | --- |
+| Feuer | Brennt 3 s, bricht Eis, sprengt Felsen | Brennt kurz | Nächste Ladung geht schneller |
+| Wasser | Macht nass | Macht nass, bremst | Heilt 3 % |
+| Luft | Schiebt weit, kühlt und friert Nasse | Schiebt zur Seite | Kurz schneller |
+| Erde | Stößt zurück, unterbricht | Stößt weg | Ein Stein mehr im Ring, sonst kleiner Schild |
+
+Von einem Nassen springt eine geschickte Sphäre mit halber Kraft auf einen zweiten Nassen.
+Ein Klick auf ein Ziel außer Reichweite wird 1,5 s gemerkt. Kommt Thessa in dieser Zeit in Reichweite, auch mitten im Windsprung, fliegen die Sphären sofort los. Ein anderer Zauber oder X löscht den Klick.
+Stufe 4: Ein perfekt geladener Zauber lädt sofort eine Sphäre. Stufe 7: Sphären springen auch auf Trockene. Stufe 10: Nach fünf Sphären kehrt die erste zurück. Regeln in `sim/Combat/Orbs.cs`.
+
+**Zusammenspiel.** Feuer sprengt den eigenen Fels in Splitter, ab halber Ladung auch die Mauer. Eine geladene Lanze über Wasser oder Eis macht Dampf, der Thessa und Verbündete verdeckt. Der erste harte Treffer auf Eingefrorene bricht das Eis und trifft 30 % härter. Ein geschobener Fels nimmt Gegner mit. Wer dabei gegen Mauer, Fels oder Gelände prallt, ist betäubt. Auf Eis rutschen Gegner, Thessa nicht. Auch Flüsse und Teiche der Welt machen nass und gefrieren.
+
+**Laden.** Thessa läuft dabei mit 70 % Tempo. X bricht ohne Kosten ab, der Windstoß hält die Ladung. Kurz nach voller Ladung trifft das Loslassen härter.
+
+**Konter.** Quer zur Lanze laufen. Den Teich verlassen, bevor der Strahl kommt. Trocken bleiben und Abstand zu nassen Mitspielern halten. Felsen zerstören, den Ring mit schwachen Schüssen leeren. Den Windstoß herauslocken und erst dann springen.
+
+**Werte.** Alle Zahlen stehen in `sim/Combat/MageTable.cs`, dazu drei Hebel für Schaden, Leben und Tempo. Tests bewachen Vorwarnzeiten und Steigerung je Level.
+
+**Kontrolle für alle Klassen.** *Stören* schiebt und unterbricht kurz, zählt nicht zur Standhaftigkeit und verliert bei Wiederholung an Weite. *Bremsen* durch Kälte wirkt in Stufen von 15, 30 und 45 %. *Festsetzen* wird bei Wiederholung kürzer, nach drei Malen ist das Ziel kurz immun. Beschworene Mauern und Felsen halten jetzt auch Monster auf, sie laufen darum herum.
 
 ## Abnahme pro Klasse
 

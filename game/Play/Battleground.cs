@@ -40,17 +40,13 @@ internal partial class Overlay
         string note=!canPlay?"Zum Anmelden in Ruhe zu einem Wegstein zurückkehren.":
             siege?SmallSiege?"Acht Minuten zum Üben. Das Banner bleibt beim bisherigen Besitzer.":
                 "20 Minuten. Die siegreiche Gilde verteidigt beim nächsten Termin. Freie Plätze füllen Bots.":
-                "Freie Plätze füllen Bots. Für alle gelten sieben Punkte und volle Technikauswahl.";
+                "Freie Plätze füllen Bots. Alle kämpfen mit voll verteilten Punkten.";
         LabelAt(note,285,282,16,canPlay?muted:gold,false,0,856);
         LabelAt("Für diese Runde",285,339,20,gold,true);
-        for(int i=0;i<3;i++)
-        {
-            int path=i;
-            var draft=Loadout.Template(i);
-            Btn(282+i*218,370,208,42,Me.Kit!.Paths[i].Name,()=>Versus=Loadout.Template(path),Versus==draft);
-        }
-        Btn(940,370,211,42,"Eigene Wahl",()=>Book(true),Enumerable.Range(0,3).All(i=>Loadout.Template(i)!=Versus));
-        LabelAt(FieldNotes.Summary(Me.Kind,Versus),286,445,18,white,false,0,585);
+        var usual=Fair(Loadout.Template(0));
+        Btn(282,370,280,42,"Empfohlene Verteilung",()=>Versus=usual,Fair(Versus)==usual);
+        Btn(574,370,280,42,Catalog.Sheeted(Me.Kind)?"Skills und Status":"Eigene Talente",()=>Book(true),Fair(Versus)!=usual);
+        LabelAt(FieldNotes.Summary(Me.Kind,Fair(Versus)),286,445,18,white,false,0,585);
         int power=Battle.TeamPower(Me.Kind);
         string pace=duel?"Duellwerte":$"Gruppenschaden {power} % des Duellwerts";
         if(Me.Kind==Kind.Sera)
@@ -106,7 +102,7 @@ internal partial class Overlay
         if(!duel)
         {
             var c=TeamColor(match.Control);
-            Disc(War.Center,4.13f,c,.045f,2.4f);
+            Disc(War.Center,4.13f,c,.045f);
             for(int j=0;j<20;j++)
             {
                 var d=Battle.Rotate(V.UnitX,j*Tau/20);

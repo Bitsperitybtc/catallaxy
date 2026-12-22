@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_back;
+render_mode cull_back, ambient_light_disabled, specular_disabled;
+#include "res://Play/daylight.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_nearest;
 uniform float aerial = 0.0;
 uniform float hidden = 0.0;
@@ -27,7 +28,7 @@ void fragment() {
     if(hidden>.01 && elevation>.94+(1.-hidden)*12.4)discard;
     vec2 xy=site.xz+site.y*vec2(.31,-.795);
     float dirt=paint(5.1*xy)*.37+paint(1.71*xy)*.58+paint(.363*xy);
-    float graininess=n(ivec2(floor(xy*29.)));
+    float graininess=paint(xy*23.)*.5;
     float wash=paint(14.*xy)*.27+dirt+graininess*.33;
     vec3 base=COLOR.rgb;
     float slope=dot(face,normalize(vec3(-.69,.781,.274)));
@@ -53,4 +54,8 @@ void fragment() {
     c*=mix(vec3(1.),vec3(.543,.652,.896),darkness);
     if(!OUTPUT_IS_SRGB)c=pow(max((c+.055)/1.055,vec3(.0)),vec3(2.4));
     ALBEDO=c;
+}
+void light(){
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=daylight(vec3(.5,.57,.72),ATTENUATION);
+    else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

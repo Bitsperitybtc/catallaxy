@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
+#include "res://Play/daylight.gdshaderinc"
 uniform vec4 neighbours[16];
 uniform int feet=0;
 uniform float wind=1.;
@@ -52,4 +53,8 @@ void fragment() {
     vec3 c=pigment;
     if(!OUTPUT_IS_SRGB)c=pow(max((c+.055)/1.055,vec3(.0)),vec3(2.4));
     ALBEDO=c;
+}
+void light(){
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=daylight(vec3(.42,.5,.62),ATTENUATION);
+    else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

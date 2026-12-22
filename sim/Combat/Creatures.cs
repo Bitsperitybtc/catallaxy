@@ -30,7 +30,7 @@ public sealed partial class Battle
         {
             if(target==null && !u.InCombat(Now))
             {
-                if(u.Rooted<=Now)u.At=Ground.Path(u,u.At,Limit(u.At,u.Decoy,u.Speed/Hz));
+                if(u.Rooted<=Now)u.At=Walk(u,u.At,Limit(u.At,u.Decoy,u.Speed/Hz));
                 u.Face=Normal(u.Decoy-u.Prev,u.Face);u.Invisible=0;
                 if(u.LureOwner<0 || V.DistanceSquared(u.At,u.Decoy)>.11f || !Live(u.LureOwner,out var caller))return;
                 u.Target=caller.Id;u.TagEnd=Now+31;
@@ -57,7 +57,7 @@ public sealed partial class Battle
             if(u.Patrol!=default && !u.InCombat(Now) && u.Hp==u.MaxHp)
             {
                 var goal=PatrolSpot(u,Now);
-                if(u.Rooted<=Now)u.At=Ground.Path(u,u.At,Limit(u.At,goal,u.Speed/Hz));
+                if(u.Rooted<=Now)u.At=Walk(u,u.At,Limit(u.At,goal,u.Speed/Hz));
                 u.Face=Normal(goal-u.Prev,u.Face);
                 return;
             }
@@ -65,7 +65,7 @@ public sealed partial class Battle
             if(back.LengthSquared()>.08f)
             {
                 u.Face=Normal(back,u.Face);
-                if(u.Rooted<=Now)u.At=Ground.Path(u,u.At,u.At+u.Face*u.Speed*1.1f/Hz);
+                if(u.Rooted<=Now)u.At=Walk(u,u.At,u.At+u.Face*u.Speed*1.1f/Hz);
             }
             else
             {
@@ -83,7 +83,7 @@ public sealed partial class Battle
         if(range>s.Reach || u.NextThink>Now)
         {
             var chase=range>s.Reach?1:range>2.42f?.72f:0;
-            if(u.Rooted<=Now && chase>0)u.At=Ground.Path(u,u.At,u.At+dir*(u.Pace(Now)*chase/Hz));
+            if(u.Rooted<=Now && chase>0)Stalk(u,dir*(u.Pace(Now)*chase/Hz));
             return;
         }
         var dest=Ground.Path(u,u.At,Limit(u.At,target.At,s.Reach));

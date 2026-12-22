@@ -8,7 +8,9 @@ namespace Catallaxy.World;
 
 public sealed partial class Realm
 {
-    static Service Of(Player p,int slot)=>(Service)((int)p.Body.Kind*3+slot);
+    static Service Of(Player p,int slot)=>p.Body.Kind==Kind.Thessa?
+        // A mage opens portals, sees what hides and calls the wind.
+        slot switch {0=>Service.Portal,1=>Service.Reveal,_=>Service.Wind}:(Service)((int)p.Body.Kind*3+slot);
     public bool Landing(V where)
     {
         if(!Province.Open(where) || Province.Zone(where) is Region.Keep or Region.Foundry or Region.Lake)return false;
@@ -21,8 +23,8 @@ public sealed partial class Realm
     void BeginService(Player p,Request r)
     {
         var u=p.Body;
-        if(Lake.Below(u.At) && p.Body.Kind==Kind.Iven){p.Say(Time,"Der Rückweg führt zum Schacht oder zum Überlauf");return;}
-        if(InFurnace(p) && (p.Body.Kind==Kind.Iven || Dungeon!.Active))
+        if(Lake.Below(u.At) && p.Body.Kind is Kind.Iven or Kind.Thessa){p.Say(Time,"Der Rückweg führt zum Schacht oder zum Überlauf");return;}
+        if(InFurnace(p) && (p.Body.Kind is Kind.Iven or Kind.Thessa || Dungeon!.Active))
         {p.Say(Time,"Der Rückweg führt hier über den Förderkorb");return;}
         if(!Peace(p) || p.Casting!=null || p.Request.Index is <0 or >2)
         {p.Say(Time,"Erst fünf Sekunden zur Ruhe kommen");return;}

@@ -46,6 +46,12 @@ internal static partial class Tournament
                 }
                 else{random.Shuffle(stock);right=stock[..4];}
             }
+            if(mode=="guest")
+            {
+                // The ninth class takes the seat of each other class in turn.
+                int seat9=job/masks.Length%8;
+                left=left.Select(k=>k==seat9?8:k).ToArray();right=right.Select(k=>k==seat9?8:k).ToArray();
+            }
             random.Shuffle(left);random.Shuffle(right);
             var team=new Challenger[8];
             int seat=0;
@@ -71,6 +77,7 @@ internal static partial class Tournament
                     }
                     else load=Finalist(k,random.Next(2));
                 }
+                if(Catalog.Sheeted((Kind)k))load=Sheet.Veteran((Kind)k);
                 var play=seat%4<2?Approach.Press:Approach.Read;
                 team[seat]=new((Kind)k,load,play,Seed(series,i,20+seat));
                 seat++;

@@ -19,15 +19,17 @@ public sealed class Geometry
     public static Color Tint(Color c, float f) => new(c.R*f,c.G*f,c.B*f,c.A);
     public static Vector3 P(float x,float y,float z) => new(x,y,z);
 
-    public void Tri(Vector3 a,Vector3 b,Vector3 c,Color tint, Vector3 outward)
+    public void Tri(Vector3 a,Vector3 b,Vector3 c,Color tint, Vector3 outward)=>Tri(a,b,c,outward,tint,tint,tint);
+    public void Tri(Vector3 a,Vector3 b,Vector3 c,Vector3 outward,Color first,Color second,Color third)
     {
         var n = (b-a).Cross(c-a);
         if(n.LengthSquared() < 1e-14f) return;
         // Godot front faces wind clockwise.
-        if(n.Dot(outward) > 0) { (b,c)=(c,b); n=-n; }
+        if(n.Dot(outward) > 0) { (b,c)=(c,b); (second,third)=(third,second); n=-n; }
         n = -n.Normalized();
         vertices.Add(a); vertices.Add(b); vertices.Add(c);
-        for(int i=0;i<3;i++){normals.Add(n);colors.Add(tint);}
+        normals.Add(n);normals.Add(n);normals.Add(n);
+        colors.Add(first);colors.Add(second);colors.Add(third);
     }
 
     public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,Color tint,Vector3 normal)

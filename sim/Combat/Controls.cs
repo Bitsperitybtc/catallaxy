@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using V = System.Numerics.Vector2;
 
 namespace Catallaxy.World;
@@ -10,7 +9,7 @@ public enum Profile : byte { Mouse, Wasd }
 public enum Layout : byte { Direct, Shift, Reference }
 public enum Button : byte
 {
-    None, Q, W, E, R, D, F, Dodge, Basic,
+    None, Q, W, E, R, D, F, A, S, Dodge, Basic,
     Move, Stop, Up, Down, Left, Right, Travel, Service1, Service2, Service3,
     Use, Book, Profile, Ping, Map, Social, Beckon, Sit, Point, Pose, Guide, Match, AttackMove, Pouch
 }
@@ -44,13 +43,15 @@ public sealed class Keymap
         if(variant==Layout.Direct)
         {
             Keys[Button.D]=new(keyboard?"Key1":"D"); Keys[Button.F]=new(keyboard?"Key2":"F");
+            Keys[Button.A]=new(keyboard?"Key3":"A"); Keys[Button.S]=new(keyboard?"Key4":"S");
         }
         else if(variant==Layout.Shift)
         {
             Keys[Button.D]=new("Q",true); Keys[Button.F]=new("E",true);
+            Keys[Button.A]=new("R",true); Keys[Button.S]=new(keyboard?"F":"W",true);
         }
         Keys[Button.Dodge]=new("Space"); Keys[Button.Basic]=new("MouseLeft");
-        Keys[Button.Move]=new("MouseRight"); Keys[Button.Stop]=new(keyboard?"X":"S");
+        Keys[Button.Move]=new("MouseRight"); Keys[Button.Stop]=new("X");
         if(keyboard)
         {
             Keys[Button.Up]=new("W");Keys[Button.Left]=new("A");
@@ -59,7 +60,7 @@ public sealed class Keymap
         Keys[Button.Travel]=new("C"); Keys[Button.Use]=new("V"); Keys[Button.Profile]=new("Tab");
         Keys[Button.Book]=new("B"); Keys[Button.Ping]=new("G"); Keys[Button.Map]=new("M");
         Keys[Button.Social]=new("H"); Keys[Button.Pouch]=new("I");
-        Keys[Button.AttackMove]=new(keyboard?"Key3":"A");
+        Keys[Button.AttackMove]=new("MouseRight",true);
         Keys[Button.Beckon]=new("J"); Keys[Button.Sit]=new("K");
         Keys[Button.Point]=new("L"); Keys[Button.Pose]=new("P");Keys[Button.Guide]=new("N");Keys[Button.Match]=new("T");
     }
@@ -99,18 +100,6 @@ public sealed class Keymap
                 available!=null && !available(key.Code))return false;
             normal.Keys[button]=key;
         }
-        // Earlier maps can already use A, 3 or I. Only move a new key.
-        foreach(var added in new[]{Button.AttackMove,Button.Pouch})
-        if(!bindings.ContainsKey(added) && normal.Keys.Any(pair=>
-            pair.Key!=added && pair.Value==normal.Keys[added]))
-        {
-            foreach(string fallback in new[]{"MouseRight","MouseLeft","Key3","Key4","Key5","Key6","Key7","Key8","Key9","I","U","O","Y","Z"})
-            {
-                var key=new Binding(fallback,true);
-                if(available!=null && !available(fallback) || normal.Keys.ContainsValue(key))continue;
-                normal.Keys[added]=key;break;
-            }
-        }
         var unique=new HashSet<Binding>();
         foreach(var bind in normal.Keys.Values)
             if(!unique.Add(bind))return false;
@@ -132,13 +121,14 @@ public sealed class Keymap
 
 public enum InputEdge:byte { None, Move, Stop, Attack }
 public readonly record struct Order(V Move,V Aim,Slot Cast=Slot.None,bool Attack=false,int Number=0,int Selected=-1,
-    int Charge=0,bool Drawing=false,InputEdge Edge=InputEdge.None)
+    int Charge=0,Slot Held=Slot.None,InputEdge Edge=InputEdge.None,bool Turned=false)
 {
+    public bool Drawing=>Held!=Slot.None;
     public bool HasAction=>Cast!=Slot.None || Attack || Drawing || Move!=default || Edge!=InputEdge.None;
     public bool Ordered=>Cast!=Slot.None || Edge!=InputEdge.None;
     public bool Finite=>float.IsFinite(Move.X) && float.IsFinite(Move.Y) && float.IsFinite(Aim.X) && float.IsFinite(Aim.Y)
         && MathF.Abs(Aim.X)<10000 && MathF.Abs(Aim.Y)<10000 && Move.LengthSquared()<1e9f &&
-        (int)Cast<=(int)Slot.Basic && Edge<=InputEdge.Attack && Charge is >=0 and <=120;
+        (int)Cast<=(int)Slot.Basic && (int)Held<=(int)Slot.Basic && Edge<=InputEdge.Attack && Charge is >=0 and <=120;
 }
 public readonly record struct Press(Button Button,V At,bool Started,bool Aborted=false);
 public enum Layer : byte { Game, Wheel, Placement, Book, Chat, Dialog, Menu, Map, Social, Bind, Guide, War, Results, Guild }
@@ -150,7 +140,7 @@ public sealed class Controls
     public Layer Panel;
     public bool Preview;
     public Slot Aiming {get; private set;}
-    bool drawing;
+    bool drawing,carried;
     public int Since {get; private set;}
     public int Sequence {get; private set;}
     InputEdge edge;
@@ -173,7 +163,7 @@ public sealed class Controls
     {
         Panel=Layer.Game;
         Aiming=Slot.None;
-        pending=default;secondEdge=null;priority=0;edge=InputEdge.None;attacking=drawing=false;
+        pending=default;secondEdge=null;priority=0;edge=InputEdge.None;attacking=drawing=carried=false;
     }
     public void Clear()
     {
@@ -202,7 +192,9 @@ public sealed class Controls
         var button=Keys.Find(key);
         if(button==Button.None)return default;
         held.Add(key.Code,button);
-        if(button==Button.Move && (Aiming!=Slot.None || Panel is Layer.Wheel or Layer.Placement))
+        // A bow is lowered by a click on the ground. A gathering spell walks
+        // along and is dropped with the stop key.
+        if(button==Button.Move && (Aiming!=Slot.None && !carried || Panel is Layer.Wheel or Layer.Placement))
         {
             Cancel();return new(button,cursor,false,true);
         }
@@ -225,6 +217,12 @@ public sealed class Controls
         if(button>Button.Basic)return new(button,cursor,true);
         var slot=(Slot)button;
         var skill=current??hero.SkillAt(slot,build);
+        if(slot is Slot.A or Slot.S && !build.Sheet)return default;
+        if(slot==Slot.Dodge && carried && Aiming!=Slot.None)
+        {
+            Queue(slot,cursor,selected,0,true);
+            return new(button,cursor,true);
+        }
         if(slot==Slot.Basic && (Aiming!=Slot.None || Panel!=Layer.Game))
         {
             held.Remove(key.Code);
@@ -241,10 +239,10 @@ public sealed class Controls
             return new(button,cursor,true);
         }
         if(slot!=Slot.Basic && !skill.Reactive &&
-           (skill.Shape==Shape.Charge && build.C!=4 || Preview && skill.Shape!=Shape.Self))
+           (skill.Shape==Shape.Charge && build.C!=4 || skill.Holds || Preview && skill.Shape!=Shape.Self))
         {
             if(priority>1)return default;
-            drawing=skill.Shape==Shape.Charge && build.C!=4; Aiming=slot; Since=tick;return new(button,cursor,false);
+            carried=skill.Holds;drawing=carried || skill.Shape==Shape.Charge && build.C!=4; Aiming=slot; Since=tick;return new(button,cursor,false);
         }
         Aiming=Slot.None;
         Queue(slot,cursor,selected,0,skill.Reactive);
@@ -283,8 +281,8 @@ public sealed class Controls
         if(input==InputEdge.Move && !attack && cmd.Attack)cmd=cmd with {Attack=false};
         if(cmd.Attack && !attacking)input=InputEdge.Attack;
         attacking=cmd.Attack;
-        bool draw=drawing && (Aiming==Slot.Q || after);
-        if(draw && cmd.Cast==Slot.E && Direction==default)move=default;
-        return cmd with {Move=move,Number=n,Drawing=draw,Edge=input};
+        var draw=!drawing?Slot.None:after?Slot.Q:carried || Aiming==Slot.Q?Aiming:Slot.None;
+        if(draw!=Slot.None && !carried && cmd.Cast==Slot.E && Direction==default)move=default;
+        return cmd with {Move=move,Number=n,Held=draw,Edge=input};
     }
 }

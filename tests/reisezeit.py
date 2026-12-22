@@ -32,7 +32,7 @@ def voyage(out,args):
                 assert hello.startswith("CATALLAXY_WORLD_READY "),hello
                 port=hello.split()[1]
                 cmd=[str(GODOT),"--path","game","--resolution","1920x1080","--position","0,0",
-                     "--rendering-method","mobile","--rendering-driver","vulkan","--disable-vsync",
+                     "--rendering-method","forward_plus","--rendering-driver","vulkan","--disable-vsync",
                      "--audio-driver","Dummy","--max-fps",str(args.fps)]
                 if args.gpu is not None:cmd+=["--gpu-index",str(args.gpu)]
                 if args.driver:cmd+=["--display-driver",args.driver]

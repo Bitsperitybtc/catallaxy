@@ -20,17 +20,26 @@ internal sealed partial class Landscape
             rootBuilt=true;
             foreach(int s in new[]{-1,1})
             {
-                var j=new Joinery(House.Lodge);
-                j.FallenCrossing(s);
-                WallFinish(j,Bellvale.Sill(s),new(4.5f,3.8f),0);
+                Raise(Bellvale.Sill(s),40,()=>
+                {
+                    var j=new Joinery(House.Lodge);
+                    j.FallenCrossing(s);
+                    return ()=>WallFinish(j,Bellvale.Sill(s),new(4.5f,3.8f),0);
+                });
             }
-            var crown=new Joinery(House.Lodge);
-            crown.FernGarland();
-            WallFinish(crown,Bellvale.MouthOfWood,new(3,5.3f),-.222f,1.076f);
-            var bell=new Joinery(House.Gauges);
-            bell.SilverShrine();
+            Raise(Bellvale.MouthOfWood,40,()=>
+            {
+                var crown=new Joinery(House.Lodge);
+                crown.FernGarland();
+                return ()=>WallFinish(crown,Bellvale.MouthOfWood,new(3,5.3f),-.222f,1.076f);
+            });
             var center=Province.Place(Stone.Shrine).At;
-            WallFinish(bell,center,new(6.6f,6.17f),0);
+            Raise(center,40,()=>
+            {
+                var bell=new Joinery(House.Gauges);
+                bell.SilverShrine();
+                return ()=>WallFinish(bell,center,new(6.6f,6.17f),0);
+            });
         }
     }
 }

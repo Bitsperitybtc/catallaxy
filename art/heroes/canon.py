@@ -6,7 +6,7 @@ def sing(hero,t):
     # The conductor marks quarter notes, the other players follow the two
     # syllables per bar. Offset the follow-through for each class.
     phase={'Sera':0,'Kael':.08,'Fenna':.186,'Iven':.21,'Nyra':.137,
-           'Orren':.274,'Tamo':.32,'Liora':.127}[hero]
+           'Orren':.274,'Tamo':.32,'Liora':.127,'Thessa':.17}[hero]
     a=tau*t/160-phase
     sway=sin(a)
     beat=cos(2*a)
@@ -31,6 +31,8 @@ def sing(hero,t):
         return *torso,-.623,.873,-.659,.013,.32+.099*beat,.544+.204*sway,-.46,.63-.273*beat,.856
     if hero=='Nyra':
         return *torso,-1.52,-.524,-.691,.04,.173+.116*inhale,.69,.01,.227+.146*inhale,-.35
+    if hero=='Thessa':
+        return *torso,-1.1,1.2,-.79,-.18,.22+.05*inhale,.5+.05*sway,-.5,.4+.12*inhale,0
     return *torso,-.487,.421,-.648,-.365,.29-.057*down,*heart
 
 

@@ -232,11 +232,11 @@ internal partial class Playfield
     {
         if(View==null || View.You.Casting!=null)return;
         if((View.You.Data.WorldSkills&(1<<index))==0){Note($"Wegprobe ab Stufe {index+1}   ·   {Pad.Keys.Label(Button.Use)} am Wegstein");Open(Layer.Game);return;}
-        if((Hero.Kind,index) is (Kind.Nyra,2) or (Kind.Liora,2) or (Kind.Sera,0) or (Kind.Fenna,1 or 2) or (Kind.Tamo,2))
+        if((Hero.Kind,index) is (Kind.Nyra,2) or (Kind.Liora,2) or (Kind.Sera,0) or (Kind.Fenna,1 or 2) or (Kind.Tamo,2) or (Kind.Thessa,2))
         {
             Open(Layer.Placement);WorldSlot=index;return;
         }
-        if(Hero.Kind==Kind.Iven && index!=1 || Hero.Kind==Kind.Fenna && index==0)
+        if(Hero.Kind==Kind.Iven && index!=1 || Hero.Kind==Kind.Thessa && index==0 || Hero.Kind==Kind.Fenna && index==0)
         {
             serviceIndex=index;OpenServices=true;Open(Layer.Dialog);return;
         }
@@ -349,6 +349,7 @@ internal partial class Playfield
             GD.Print($"RETURN_OK {Hero.Kind} level {saved.Level} talents {Hero.Build} learned {saved.Learned} home {saved.Home} visited {saved.Visited.Count} portals {View.People.Offers.Count} last {last.Id} winner {last.Winner} ticks {last.Ticks}");
             Open(Layer.Results);Snap("chronik");
         }
+        if(Options.Has("--learn-check"))LearnOnTheRoad();
         if(Options.Has("--solo-check") && Clock>74 && !started)
         {
             started=true;GD.Print($"SOLO_READY {Hero.Kind} @ {Time}");Snap("solo");

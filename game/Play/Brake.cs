@@ -104,17 +104,6 @@ internal sealed partial class Landscape
                     g.Tri(center-off,center+off,center+P(0,.087f,0),chartreuse,Vector3.Back);
                 }
             }
-            // Fine stipple at each root and dozens of windblown flakes on
-            // the trail, all in the same draw call as the fern foliage.
-            for(int j=0;j<20;j++)
-            {
-                float a=j*2.393f;
-                var d=P(Cos(a),0,Sin(a));
-                var p=basis+d*R(.07f,1.521f);
-                var b=p+d*R(.046f,.213f);
-                var off=P(-d.Z,.124f,d.X)*.043f;
-                g.Quad(p-d*.074f,p+off,b,p-off,Tint(j%3==0?olive:blade[k+j%3],.781f),Vector3.Up);
-            }
             if(i%3==1)
             {
                 var place=basis+P(.087f,1.427f,.428f);

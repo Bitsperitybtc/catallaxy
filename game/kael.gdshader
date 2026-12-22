@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
+// One inside a landscape: sun and cloud shadows then fall on the figure.
+uniform float sunlit=0.;
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform float charge;
 uniform float impact;
@@ -39,4 +41,11 @@ void fragment() {
         color=mix(color,vec3(grey),.17)*.814+flag*smoothstep(.22,.97,rim)*.84;
     }
     ALBEDO=color;
+    EMISSION=color*(1.-sunlit);
+}
+
+// The folds are painted above. Real light only decides sun or shade.
+void light() {
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=sunlit*mix(vec3(.6,.66,.86),vec3(1.05,1.02,.96),ATTENUATION);
+    else DIFFUSE_LIGHT+=sunlit*LIGHT_COLOR*ATTENUATION*.3;
 }

@@ -16,7 +16,7 @@ internal partial class Playfield
 
 internal partial class Overlay
 {
-    enum Leaf { Styles, Talents, Techniques, History }
+    enum Leaf { Talents, Techniques, History, Skills, Status }
     Leaf leafTab;
     Loadout page,opened;
     readonly List<Loadout> previous=[];
@@ -38,11 +38,13 @@ internal partial class Overlay
         // A stationary pointer can be over a key when the page arrives.
         // Wait for entry before covering a path with a description.
         buttons.Clear();hoveredKey=-1;idlePointer=true;
-        leafTab=Leaf.Styles;page=opened=versus?Versus:Me.Build;
+        leafTab=Catalog.Sheeted(Me.Kind)?Leaf.Skills:Leaf.Talents;page=opened=versus?Fair(Versus):Me.Build;
         previous.Clear();confirmMask=0;remark="";
         preview=new Unit(-1,Me.Kind,Me.Side,default,page);
         SelectPath(FieldNotes.Dominant(page));selectedArt=page.First;
     }
+    // The arena choice of a class with a sheet is never a talent page.
+    Loadout Fair(Loadout kit)=>Catalog.Sheeted(Me.Kind)?Sheet.Normal(Me.Kind,kit):kit;
     void SelectPath(int path)
     {
         selectedBranch=path;selectedRank=Math.Clamp(page[path]+1,1,4);
@@ -79,6 +81,7 @@ internal partial class Overlay
 
     string Blocking()
     {
+        if(Catalog.Sheeted(Me.Kind))return SheetBlocking();
         if(Budget==0)return "Mit Stufe 2 erhältst du einen Talentpunkt und wählst dein erstes Technikpaar.";
         if(versusBook && page.Points<7)return "Für den Wettkampf alle sieben Talentpunkte verteilen.";
         if(!Study.CanSave(page))return "Die Auswahl hat sich geändert. Öffne das Buch erneut.";
@@ -95,7 +98,7 @@ internal partial class Overlay
     void AcceptDraft()
     {
         if(Blocking()!=""){confirmMask=0;return;}
-        int fresh=Study.NewArts(page);
+        int fresh=page.Sheet?0:Study.NewArts(page);
         if(fresh!=0 && confirmMask!=fresh)
         {
             confirmMask=fresh;Game.LeafSound();return;
@@ -163,6 +166,7 @@ internal partial class Overlay
 
     void DrawBook()
     {
+        if(Catalog.Sheeted(Me.Kind)){DrawSheet();return;}
         DrawRect(new Rect2(-20,-20,1480,850),Fade(ink,.64f));
         using var zoom=PanelZoom();
         Framed(new(112,65,1216,680));
@@ -171,7 +175,6 @@ internal partial class Overlay
         TitleBar();
         switch(leafTab)
         {
-            case Leaf.Styles:StyleCards();break;
             case Leaf.Talents:TalentPaths();break;
             case Leaf.Techniques:TechniqueCase();break;
             case Leaf.History:Remembered();break;
@@ -193,7 +196,6 @@ internal partial class Overlay
             LabelAt(name,x+w*.5f,108,18,on?gold:over?white:muted,false,1,w-18);
             Register(box,()=>{leafTab=target;remark="";Game.LeafSound();});
         }
-        Tab(Leaf.Styles,486,166,"Spielweise");
         Tab(Leaf.Talents,655,156,"Talente");
         Tab(Leaf.Techniques,814,164,"Techniken");
         if(Study.Student!=null)Tab(Leaf.History,981,166,"Gemerkt");
@@ -201,12 +203,11 @@ internal partial class Overlay
         Line(new(139,144),new(1301,144),Fade(border,.57f),1);
         string info=leafTab switch
         {
-            Leaf.Styles=>Budget==0?"Vorschau ab Stufe 2. Die Übungen nutzen deine vier Grundfähigkeiten.":
-                "Wähle eine Spielweise. Talente und Techniken kannst du danach anpassen.",
-            Leaf.Talents=>"Klicke auf ein Talent für den Vergleich. Mit + und − verteilst du Punkte.",
+            Leaf.Talents=>Budget==0?"Vorschau ab Stufe 2. Die Übungen nutzen deine vier Grundfähigkeiten.":
+                "Klicke auf ein Talent für den Vergleich. Mit + und − verteilst du Punkte.",
             Leaf.Techniques=>Study.FirstPair?"Die ersten zwei Techniken lernst du als Paar. Wähle eine Taste aus.":
                 "Wähle eine Technik für die Erklärung. Klicke auf eine Taste, um sie zu belegen.",
-            _=>"Diese Ausbildungen hast du bereits gespielt. Wähle eine als Ausgangspunkt."
+            _=>"Diese Verteilungen hast du bereits gespielt. Wähle eine als Ausgangspunkt."
         };
         if(leafTab==Leaf.Techniques && Keys.Variant==Layout.Reference)
             info="Im Vier-Tasten-Vergleich bleiben beide Plätze gesperrt. Wähle A oder B in den Optionen.";

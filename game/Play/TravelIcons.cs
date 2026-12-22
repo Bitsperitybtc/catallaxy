@@ -10,14 +10,17 @@ internal partial class Overlay
     // four-pixel bleed stays outside the crop even on the smallest HUD.
     static readonly Lazy<ImageTexture> paintings=new(()=>{
         using var img=Image.LoadFromFile("res://emblem/Arts.png");
-        if(img==null || img.GetSize()!=new Vector2I(1680,960))
+        if(img==null || img.GetSize()!=new Vector2I(Columns*120,1080))
             throw new InvalidOperationException("Fähigkeitsbilder fehlen · emblem/Arts.png");
         img.GenerateMipmaps();
         return ImageTexture.CreateFromImage(img);
     });
 
+    const int Columns=19,Services=16,Plain=99;
     internal static int ArtId(Slot slot,Loadout sheet)=>slot switch
     {
+        Slot.Dodge when sheet.Sheet=>sheet.A==1?Plain:(int)Art.Paws,
+        >=Slot.Q and <=Slot.S when sheet.Sheet=>(int)sheet.On(slot),
         >=Slot.Q and <=Slot.R=>(int)slot-1,
         Slot.D or Slot.F=>4+sheet.Technique(slot),
         Slot.Dodge=>10,
@@ -31,19 +34,20 @@ internal partial class Overlay
     static readonly Vector2[][] sources=Coordinates();
     static Vector2[][] Coordinates()
     {
-        var uv=new Vector2[14*Catalog.Available][];
+        var uv=new Vector2[Columns*Catalog.Available][];
         for(int i=0;i<uv.Length;i++)
         {
-            var origin=new Vector2(i%14*120+4,i/14*120+4);
-            uv[i]=Array.ConvertAll(cutTile,p=>(origin+p*112)/new Vector2(1680,960));
+            var origin=new Vector2(i%Columns*120+4,i/Columns*120+4);
+            uv[i]=Array.ConvertAll(cutTile,p=>(origin+p*112)/new Vector2(Columns*120,1080));
         }
         return uv;
     }
     readonly Vector2[] tile=new Vector2[8];
     void Painting(Kind kind,int column,Rect2 r,float brightness=1)
     {
+        if(column==Plain){kind=Kind.Iven;column=10;}
         for(int j=0;j<tile.Length;j++)tile[j]=r.Position+cutTile[j]*r.Size;
-        DrawPolygon(tile,brightness>=1?pigment:[new Color(brightness,brightness,brightness)],sources[14*(int)kind+column],paintings.Value);
+        DrawPolygon(tile,brightness>=1?pigment:[new Color(brightness,brightness,brightness)],sources[Columns*(int)kind+column],paintings.Value);
     }
 
     void ArtTile(Vector2 p,float side,int column,Color frame,float brightness=1)

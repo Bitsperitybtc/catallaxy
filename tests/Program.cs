@@ -64,6 +64,20 @@ if(args is ["--notices"]){Checks.NoticesLoopback();return;}
 if(args is ["--lessons"]){Checks.Lessons();return;}
 if(args is ["--song"]){Checks.SongTests();return;}
 if(args is ["--loom"]){Checks.LoomTests();return;}
+// One or more groups by method name, so a long suite can be split over cores.
+if(args is ["--only",.. var groups])
+{
+    foreach(string group in groups)
+    {
+        var method=Array.Find(typeof(Checks).GetMethods(System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public),
+            m=>m.Name==group)??throw new ArgumentException(group);
+        method.Invoke(null,Array.ConvertAll(method.GetParameters(),p=>p.HasDefaultValue?p.DefaultValue:p.ParameterType==typeof(bool)?false:null));
+    }
+    return;
+}
+if(args is ["--mage"]){MageProbe.Run();return;}
+if(args is ["--nyra-skill"]){SkillGap.Run();return;}
+if(args is ["--nyra"]){Checks.ShadowTests();return;}
 if(args is ["--steel"]){Checks.Steel();return;}
 if(args is ["--archer"]){Checks.WindTests();return;}
 if(args is ["--impact"]){Checks.Impacts();return;}
@@ -123,6 +137,8 @@ if(args is ["--cloud-clients"]){Checks.CloudClients();return;}
 if(args is ["--record-duel",var path]) { DuelReplay.Record(path); return; }
 DuelReplay.Check(args is ["--measure-duel"]);
 Checks.Combat();
+Checks.ShadowTests();
+Checks.ElementTests();
 Checks.Tooltips();
 Checks.StudyProposals();
 Checks.Rivals();

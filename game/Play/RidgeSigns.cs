@@ -13,7 +13,7 @@ internal partial class Overlay
         float progress=live?1:(Now-f.Born)/(float)(f.Start-f.Born);
         V end=f.A+f.Move*(f.End-System.Math.Max(Now,f.Start));
         if(!live || V.Distance(f.A,end)>.16f)Lane(f.A,end,f.Radius,Fade(rim,.51f),.044f,Now%50*.02f);
-        Disc(f.A,f.Radius,rim,live?.23f:.1f,2);
+        Disc(f.A,f.Radius,rim,live?.23f:.1f);
         if(!live)DrawPolyline(Ring(f.A,f.Radius,.048f,32,-PI/2,Tau*progress),pale,2.38f,true);
         else Light(Point(f.A,.74f),Game.Zoom*2.88f,Fade(new("ce84ff"),.61f));
         int n=Config.Reduced?6:23;
@@ -33,7 +33,7 @@ internal partial class Overlay
     {
         bool live=Now>=f.Start;
         float progress=live?1:(Now-f.Born)/(float)(f.Start-f.Born);
-        Disc(f.A,f.Radius,live?pale:rose,.115f+.145f*progress,2.18f);
+        Disc(f.A,f.Radius,live?pale:rose,.115f+.145f*progress);
         DrawPolyline(Ring(f.A,f.Radius,.048f,32,-PI/2,Tau*progress),pale,2.38f,true);
         for(int i=0;i<5;i++)
         {

@@ -28,7 +28,7 @@ public static partial class Tactics
             if(u.DrawFrom>0 && u.Gauge is >=70 and <87 && range<8.2f &&
                 u.Rooted<=now && Ready(u,Slot.E,now) && sim.Feather(u,opponent) is Field mark &&
                 !Battle.Flanks(mark,dir) && WindPath.Cross(sim,u,mark.Move,lead,Battle.Side(dir),out var launch))
-                return new(launch,lead,Slot.E,Selected:opponent.Id,Drawing:true);
+                return new(launch,lead,Slot.E,Selected:opponent.Id,Held:Slot.Q);
         }
         if(skilled && u.Stunned<=now && u.Action.Slot!=Slot.Dodge)
         {
@@ -173,7 +173,7 @@ public static partial class Tactics
             if(range<11 && Ready(u,Slot.Q,now))
             {
                 if(u.Build.C!=4 && u.Gauge<100 && u.Action.Ready && u.Peak==0)
-                    return new(range<5?-dir:default,aim,Drawing:true);
+                    return new(range<5?-dir:default,aim,Held:Slot.Q);
                 if(!u.Action.Ready)return default;
                 return Cast(Slot.Q,aim+opponent.Velocity*Min(15,range*1.76f+5));
             }
@@ -227,34 +227,10 @@ public static partial class Tactics
                 if(tech==5 && u.Rooted>now)return Cast(key,u.At);
             }
         }
-        if(u.Kind==Kind.Nyra)
-        {
-            if(range<2.84f && Ready(u,Slot.Q,now))return Cast(Slot.Q);
-            if(range<6.19f && Ready(u,Slot.R,now) && u.Rooted<=now &&
-                (u.Gauge>=40 || opponent.Hp<opponent.MaxHp*.64f || !opponent.Player))return Cast(Slot.R);
-            foreach(var key in Techniques)
-            {
-                if(!Equipped(key) || !Ready(u,key,now))continue;
-                int tech=u.Build.Technique(key);
-                if(tech==0 && range<4.71f && u.Rooted<=now)return Cast(key);
-                if(tech==1 && range<7.36f)return Cast(key);
-                if(tech==2 && range>5.6f && opponent.Player && opponent.Kit!.Reach>4)return Cast(key,aim-dir*2);
-                if(tech==3 && range>4.6f && range<7)return Cast(key);
-                if(tech==4 && range<7 && opponent.Kind==Kind.Turret)return Cast(key);
-                if(tech==5 && range<5.4f)return Cast(key);
-            }
-            if(range<5.03f && Ready(u,Slot.W,now) && Ready(u,Slot.E,now) &&
-               (opponent.Player || opponent.Elite || opponent.Boss || range>3.5f))
-            {
-                var place=aim+dir*1.63f;
-                if(sim.Ground.Visible(u.At,place) && V.DistanceSquared(sim.Ground.Path(u,u.At,place),place)<.05f)
-                    return Cast(Slot.W,place);
-            }
-            if(u.Rooted<=now && Ready(u,Slot.E,now) && sim.Shadow(u,aim) is {} anchor &&
-                V.Distance(anchor.A,aim)<2.78f && V.Distance(u.At,anchor.A)<6.99f &&
-                V.Dot(anchor.A-u.At,dir)>1.3f && sim.Ground.Visible(u.At,anchor.A))
-                return Cast(Slot.E,anchor.A);
-        }
+        if(u.Kind==Kind.Nyra && NightPath.Next(sim,u,new(aim,aim+opponent.Velocity*6,aim+opponent.Velocity*18,opponent.Hp/(float)opponent.MaxHp,
+            opponent.Stunned>now || opponent.Rooted>now,opponent.Id),slot=>Ready(u,slot,now) || sim.Next(u,slot)==ActionStep.Follow) is {} night)return night;
+        if(u.Kind==Kind.Thessa && ElementPath.Next(sim,u,new(aim,aim+opponent.Velocity*8,aim+opponent.Velocity*Min(26,range*3),opponent.Hp/(float)opponent.MaxHp,
+            opponent.Stunned>now || opponent.Rooted>now,opponent.Id),slot=>Ready(u,slot,now) || sim.Next(u,slot)==ActionStep.Follow) is {} spell)return spell;
         if(u.Kind==Kind.Fenna)
         {
             var cat=sim.Follower(u);

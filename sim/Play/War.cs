@@ -106,7 +106,7 @@ public sealed class War
     public static V StartAt(WarMode mode,int team,int seat)
     {
         if(mode==WarMode.Siege)return Siege.Start(team,seat);
-        float x=mode==WarMode.Duel?7.1f:17.72f;
+        float x=mode==WarMode.Duel?Court.Start:17.72f;
         int s=team==West?-1:1;
         float offset=mode==WarMode.Duel?0:((seat%4)-1.5f)*2.23f;
         return Center+new V(s*(x-.3f*(seat%2)),s*offset);
@@ -171,8 +171,8 @@ public sealed partial class Realm
         var u=p.Body;
         var d=p.Data;
         d.Position=u.At;d.Health=u.Hp;d.Contact=u.Contact;
-        Array.Copy(u.Timers,d.Timers,9);
-        if(build.Valid() && build.Points==7)d.Versus=build;
+        u.Timers.CopyTo(d.Timers,0);
+        if(build.Valid() && build.Complete && (d.Sheeted || !build.Sheet))d.Versus=d.Sheeted?Sheet.Normal(d.Kind,build):build;
         if(p.Choir!=0)StopSinging(p);
         p.Shelter=p.Wind=p.RouteHelp=0;p.Data.Blessing=0;
         p.InBattle=true;p.Seat=0;p.Reinforce=0;p.Markers.Clear();
@@ -325,7 +325,7 @@ public sealed partial class Realm
         var d=p.Data;
         u.Build=d.Build;u.Reset(d.Position,Time,true);
         u.Hp=d.Health;u.Contact=d.Contact;
-        Array.Copy(d.Timers,u.Timers,9);
+        d.Timers.CopyTo(u.Timers,0);
         u.Hidden=!p.Online;
         if(p.Bot)
         {
@@ -367,7 +367,11 @@ public static partial class Tactics
         var target=sim.Nearest(u,u.At,mode==WarMode.Duel?42:15);
         var goal=War.Center;
         if(mode==WarMode.Duel)
-            return target!=null?Fight(sim,u,target,seat+seed):new(goal-u.At,goal);
+            {
+            if(target!=null)return Fight(sim,u,target,seat+seed);
+            goal+=Court.Patrol(sim.Now);
+            return new(Court.Toward(u.At-War.Center,goal-War.Center)+War.Center-u.At,goal);
+        }
         float angle=(seat+seed%9)*1.57f+(u.Side==War.West?0:MathF.PI);
         V spot=goal+Battle.Rotate(V.UnitY,angle)*(1+seat%3*.84f);
         float range=V.Distance(u.At,goal);

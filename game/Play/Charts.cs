@@ -128,12 +128,24 @@ internal partial class Overlay
         bool duel=arena?.Mode==WarMode.Duel;
         var c=War.Center;
         var path=new Color("334958");
-        var a=duel?15:22;var b=duel?9:10;
+        float a=duel?Court.SideLimit:22,b=duel?Court.EndLimit:10;
         void Space(float x1,float y1,float x2,float y2)
         {
             var p=Plot(c+new V(x1,y1));DrawRect(new Rect2(p,Plot(c+new V(x2,y2))-p),path);
         }
-        if(duel)Space(-a,-b,a,b);
+        if(duel)
+        {
+            Space(-a,-b,a,b);
+            foreach(var pond in Court.Ponds)
+            {
+                var (p,q)=(Plot(c+pond.A),Plot(c+pond.B));
+                DrawLine(p,q,aqua with {A=.5f},pond.Radius*30);DrawCircle(p,pond.Radius*15,aqua with {A=.5f});DrawCircle(q,pond.Radius*15,aqua with {A=.5f});
+            }
+            foreach(var wall in Court.Walls)
+            {
+                var p=Plot(c+wall.Center-wall.Half);DrawRect(new Rect2(p,Plot(c+wall.Center+wall.Half)-p),pale);
+            }
+        }
         else
         {
             Space(-a,-b,-4.37f,b);Space(4.37f,-b,a,b);

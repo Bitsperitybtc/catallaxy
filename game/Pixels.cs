@@ -62,7 +62,10 @@ internal sealed class Pixels(int w,int h)
         return sprite;
     }
 
-    internal static ImageTexture Shade()
+    static ImageTexture? shade;
+    // One soft disc under every foot. Never dispose of it: all share it.
+    internal static ImageTexture Shade()=>shade??=Disc();
+    static ImageTexture Disc()
     {
         var p=new Pixels(64,64);
         for(int i=31;i>=1;i--)p.Oval(32,32,i,i,new Color(.07f,.13f,.19f,.58f*(1-i*i/1024f)));

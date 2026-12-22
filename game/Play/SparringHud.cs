@@ -75,7 +75,6 @@ internal partial class Overlay
         string use=Keys.Label(Button.Use);
         string pace=Keys.Shortcut("F8")+(Game.LessonSlow?"    Volles Tempo":"    Zeitlupe");
         string stance=enemy.Style==Approach.Read?"Abwartend":"Angriffslustig";
-        int path=foe.Build.A==4?0:foe.Build.B==4?1:2;
         void Switch(int change)
         {
             var next=(Kind)(((int)enemy.Kind+change+Catalog.Available)%Catalog.Available);
@@ -92,7 +91,6 @@ internal partial class Overlay
                 Btn(69,103,190,38,foe.Kind.ToString(),()=>Switch(1),true,18);
                 Btn(263,103,41,38,"›",()=>Switch(1),false,23);
                 Btn(24,147,280,34,stance,()=>Game.SelectFoe(enemy with {Style=enemy.Style==Approach.Read?Approach.Press:Approach.Read}));
-                Btn(24,187,280,34,foe.Kit!.Paths[path].Name+"    ›",()=>Game.SelectFoe(enemy with {Build=Loadout.Template((path+1)%3)}));
             }
         }
         using(Dock(new(1416,22)))

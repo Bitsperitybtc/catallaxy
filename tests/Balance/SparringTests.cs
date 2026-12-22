@@ -14,8 +14,8 @@ internal static partial class Checks
     {
         int initial=checks,cases=0,forks=0,endings=0,steps=0;
         var started=System.Diagnostics.Stopwatch.StartNew();
-        for(int i=0;i<8;i++)
-        for(int j=0;j<8;j++)
+        for(int i=0;i<Catalog.Available;i++)
+        for(int j=0;j<Catalog.Available;j++)
         {
             var enemy=new Challenger((Kind)j,Loadout.Template((i+j)%3),(Approach)(i%2),2729+41*j);
             var practice=new Practice((Kind)i,Loadout.Template(j%3),Exercise.Bout,enemy:enemy);

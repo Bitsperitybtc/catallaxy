@@ -97,7 +97,7 @@ internal partial class Playfield
         theatre=new(":memory:");show=new Realm(theatre);show.SeedProvince();
         Singing=Options.Has("--sing");
         startedSilent=Config.SilentChoir;
-        if(Singing)Lens.Size=17.87f;
+        if(Singing)Span=17.87f;
         choristers=new Player[4];
         V[] positions=[new(-4.3f,-1.7f),new(-8.1f,1.64f),new(-11.25f,-2.46f),new(-4.8f,2.4f)];
         for(int i=0;i<4;i++)
@@ -110,7 +110,7 @@ internal partial class Playfield
             choristers[i]=p;
         }
         subject=choristers[1];Sim=show.Sim;Hero=subject.Body;Hero.Hp=137;Hero.Contact=-186;
-        if(Options.Has("--mill-view"))Lens.Size=13.75f;
+        if(Options.Has("--mill-view"))Span=13.75f;
         Land=new Landscape(this);Demo=true;
         reelFrame=Wire.Inspect(show,subject);Land.Visit(Hero.At,0);Present(true);
     }

@@ -72,7 +72,7 @@ internal partial class Playfield
         if(Options.Has("--apple-walk"))circuit=HarvestWalk();
         var first=circuit[0];
         Hero.At=Hero.Prev=first.At;Hero.Face=new(.84f,.42f);
-        Lens.Size=first.Zoom;
+        Span=first.Zoom;
         waitUntil=first.Hold;
         Land!.Visit(Hero.At,Time);Present(true);
     }
@@ -107,7 +107,7 @@ internal partial class Playfield
         }
         var end=circuit[leg].At;
         if(!Options.Has("--house-walk") || !streetZoom.HasValue && Land!.Occupied==null)
-            Lens.Size=Mathf.Lerp(Lens.Size,circuit[leg].Zoom,.022f);
+            Span=Mathf.Lerp(Span,circuit[leg].Zoom,.022f);
         V start=Hero.At;
         var turn=Destination==null?default:Steering(end);
         if(Destination==null && Clock>=waitUntil)

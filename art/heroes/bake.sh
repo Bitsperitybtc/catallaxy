@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if [[ $# == 0 ]]; then set -- Kael Iven Liora Sera Orren Nyra Fenna Tamo; fi
+if [[ $# == 0 ]]; then set -- Kael Iven Liora Sera Orren Nyra Fenna Tamo Thessa; fi
 for hero in "$@"; do
   script=animate
   if [[ $hero == Kael ]]; then script=kael_extra; fi

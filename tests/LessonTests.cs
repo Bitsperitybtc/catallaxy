@@ -36,7 +36,7 @@ internal static partial class Checks
                         int start=chapter==1?1:38;
                         int d=age-start;
                         int release=miss switch {2=>36,3=>39,4=>52,_=>44};
-                        if(d>=0 && d<release)cmd=cmd with {Drawing=true};
+                        if(d>=0 && d<release)cmd=cmd with {Held=Slot.Q};
                         if(d==33 && miss!=2)cmd=cmd with {Cast=Slot.E,Move=V.UnitY*side};
                         if(d==release)cmd=cmd with {Cast=Slot.Q,Aim=miss==5?new(-6,0):v.At};
                         if(d is >=64 and <=106 && miss!=6)cmd=cmd with {Move=-V.UnitY*side};
@@ -45,7 +45,7 @@ internal static partial class Checks
                 }
             }
             if(miss==7 && age==1)cmd=new(default,v.At,chapter==1?Slot.E:Slot.Q,Number:tick);
-            if(miss==8 && age==1)cmd=new(default,v.At,Drawing:true,Number:tick);
+            if(miss==8 && age==1)cmd=new(default,v.At,Held:Slot.Q,Number:tick);
             training.Step(cmd);
             if(age<=0)Test(!course.Done && u.At==origin && u.Hp==u.MaxHp,"the course waits until the player acts");
             if(!course.Done)

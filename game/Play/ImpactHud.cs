@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Catallaxy.World;
 using Godot;
 using static System.MathF;
@@ -59,7 +60,7 @@ internal partial class Overlay
             bool involved=f.Actor==Me.Id || f.Target==Me.Id || Sim.At(f.Actor)?.Owner==Me.Id;
             if(!involved && (Crowded || V.DistanceSquared(f.At,Me.At)>13*13))continue;
             if(f.Spark is not (Spark.Contact or Spark.Absorbed or Spark.Heal or Spark.Guard or Spark.Slipped
-                or Spark.Miss or Spark.Obstructed or Spark.Shield))continue;
+                or Spark.Miss or Spark.Obstructed or Spark.Shield or Spark.Elude))continue;
             if(f.Spark is Spark.Obstructed or Spark.Miss && (age>30 || f.Actor!=Me.Id))continue;
             if(f.Spark==Spark.Shield && (f.Target<0 || !involved && (Crowded || f.Amount==0)))continue;
             if(f.Spark==Spark.Guard && (f.Target<0 || !involved && f.Amount==0))continue;
@@ -112,6 +113,8 @@ internal partial class Overlay
         bool harm=hit.Loss>0,heavy=hit.Loss>=88 || harm && f.Slot==Slot.R;
         bool shield=hit.Stopped>0 || hit.Ward>=0 && hit.Restored==0;
         int age=Now-f.Tick;
+        bool critical=harm && Game.Feedback.Any(e=>e.Spark==Spark.Critical && e.Actor==f.Actor && e.Target==f.Target && Abs(e.Tick-f.Tick)<=4);
+        heavy|=critical;
         bool small=f.Spark is Spark.Miss or Spark.Obstructed;
         int end=small?31:personal?50:34;
         if(age>=end)return;
@@ -124,6 +127,7 @@ internal partial class Overlay
                 Spark.Guard=>"Geblockt",
                 Spark.Slipped=>"Ausgewichen",
                 Spark.Obstructed=>"Deckung",
+                Spark.Elude=>"MISS",
                 Spark.Shield=>hit.Ward==0?"Verlängert":"+"+hit.Ward,
                 _=>"Verfehlt"
             };
@@ -131,7 +135,7 @@ internal partial class Overlay
         int size=(int)((harm?heavy?26:21:small?16:19)+(heavy?7:4)*pulse)-(personal?0:2);
         Color tint=harm?enemy?rose:heavy?gold:pale:shield?iceWard:hit.Restored>0?sprout:f.Spark switch
         {
-            Spark.Heal=>sprout,Spark.Guard=>gold,Spark.Slipped=>mint,_=>peach
+            Spark.Heal=>sprout,Spark.Guard=>gold,Spark.Slipped or Spark.Elude=>mint,_=>peach
         };
         bool cross=false;
         if(harm && personal && Sim.At(f.Actor)?.Kind==Kind.Liora)
@@ -275,6 +279,7 @@ internal partial class Overlay
         }
         markRects.Add(rect);
         var p=rect.GetCenter()+Vector2.Up*(detail!=""?8:0);
+        if(critical)CritBurst(p,width,age,end,enemy);
         if(heavy && personal && age<12)Light(p,44,Fade(tint,.34f*(1-age/12f)));
         if(shield && !together)
         {

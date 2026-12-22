@@ -33,7 +33,7 @@ public sealed class Practice
     {
         Mode=mode;
         delays=new Random(seed);
-        Battle=new(){Training=true,WaitForHandler=mode==Exercise.Free};
+        Battle=new(new Ring{Ruins=mode is Exercise.Free or Exercise.Bout?Ring.Yard:[],Ponds=mode is Exercise.Free or Exercise.Bout?Ring.YardPonds:[]}){Training=true,WaitForHandler=mode==Exercise.Free};
         Battle.Trace=(u,c)=>{if(u.Id==0)Commands.Add(c);};
         if(mode==Exercise.Bout)
         {
@@ -149,15 +149,20 @@ public sealed class Practice
         }
         if(Me.Kind==Kind.Nyra)
         {
-            var key=frame switch {21=>Slot.W,57=>Slot.E,94=>Slot.Q,131=>Slot.D,167=>Slot.F,206=>Slot.R,279=>Slot.Q,_=>Slot.None};
-            return new(default,frame==21?new(3.88f,1.08f):goal,key,Number:frame,Selected:Rival.Id);
+            var key=frame switch {12=>Slot.F,26=>Slot.Q,48=>Slot.Q,74=>Slot.Q,104=>Slot.W,126=>Slot.Q,146=>Slot.W,172=>Slot.E,196=>Slot.D,236=>Slot.R,300=>Slot.A,_=>Slot.None};
+            return new(default,frame==104?Rival.At+Battle.Normal(Rival.At-Me.At,Me.Face)*1.7f:goal,key,Number:frame,Selected:Rival.Id);
+        }
+        if(Me.Kind==Kind.Thessa)
+        {
+            var key=frame switch {14=>Slot.W,48=>Slot.S,84=>Slot.A,116=>Slot.Q,140=>Slot.E,176=>Slot.D,212=>Slot.R,310=>Slot.F,_=>Slot.None};
+            return new(default,frame is 84 or 140?V.Lerp(Me.At,goal,.6f):goal,key,Number:frame,Selected:Rival.Id);
         }
         if(Me.Kind==Kind.Liora)
         {
             var key=frame switch {
                 13=>Slot.W,86=>Slot.Q,124=>Slot.E,177=>Slot.R,272=>Slot.Q,_=>Slot.None
             };
-            return new(default,frame==124?new V(-3,2.1f):goal,key,Number:frame,Drawing:frame is >42 and <86);
+            return new(default,frame==124?new V(-3,2.1f):goal,key,Number:frame,Held:frame is >42 and <86?Slot.Q:Slot.None);
         }
         if(Me.Kind==Kind.Sera)
         {

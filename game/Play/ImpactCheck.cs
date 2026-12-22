@@ -17,7 +17,7 @@ internal partial class Playfield
         var knight=Sim.Spawn(Kind.Kael,2,new(2.8f,0),Loadout.Template(0));
         var singer=Sim.Spawn(Kind.Sera,2,new(5,3.8f),Loadout.Template(0));
         knight.Face=singer.Face=-V.UnitX;
-        if(Options.Has("--close"))Lens.Size=11.2f;
+        if(Options.Has("--close"))Span=11.2f;
         Demo=true;
         ClearView();Present(true);
     }
@@ -41,7 +41,7 @@ internal partial class Playfield
             }
         }
         if(t==225)singer.Input=new(default,aim,Slot.W,Number:t);
-        if(t is >=234 and <=274)Hero.Input=new(default,aim,Number:t,Drawing:true);
+        if(t is >=234 and <=274)Hero.Input=new(default,aim,Number:t,Held:Slot.Q);
         if(t==275)Hero.Input=new(default,aim,Slot.Q,Number:t);
         if(t==345)Hero.Input=new(default,Hero.At-V.UnitY,Attack:true,Number:t,Edge:InputEdge.Attack);
         Sim.Advance();

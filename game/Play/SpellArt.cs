@@ -20,7 +20,7 @@ internal sealed partial class SpellArt
     public SpellArt(Node3D world)
     {
         world.AddChild(root);
-        ink=new Strokes(root);
+        ink=new Strokes(root);seals=new Seals(root,4);
         Glass();
         PrepareFlecks();Sculpt();ShieldPanel();Tent();WorkshopProps();HikingTools();
         var g=new Geometry();
@@ -66,13 +66,17 @@ internal sealed partial class SpellArt
     }
     public void Show(Playfield game)
     {
-        ink.Start();
+        ink.Start();seals.Begin(game.Config.Reduced);
         used=small=panels=0;
         Flight(game);
         Steel(game);
         Meridian(game);
         Cantata(game);
         Understory(game);
+        (el??=new ElementBrush(root)).Begin(glassRight,glassUp);
+        NightWeave(game);
+        ElementWeave(game);
+        el.End();
         ink.End();
         skyglass.VisibleInstanceCount=panels;
         FloorMarks(game);Cinders(game);Splinters(game);

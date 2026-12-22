@@ -141,16 +141,6 @@ public sealed partial class Battle
             strong?Math.Min(p.Expiry-Now,204):p.Expiry-Now,strong?1:0);
         rail.Move=p.Course;rail.Health=strong?308:1;rail.Target=p.Id;
     }
-    public V Walk(Unit u,V from,V to)
-    {
-        var dest=Ground.Path(u,from,to);
-        foreach(var f in Fields)
-            if(f.Kind==FieldKind.Cover && f.Power>0 && f.Active(Now) && Crosses(f,from,dest) &&
-                Live(f.Owner,out var caster) && Enemies(caster,u))
-                return Ground.Path(u,from,dest-f.Move*V.Dot(dest-from,f.Move));
-        return dest;
-    }
-
     public Field? PadAt(Unit v)
     {
         if(!v.Player || !v.Alive)return null;

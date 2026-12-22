@@ -19,22 +19,27 @@ Daran messen wir die Bedienung. Die folgenden Zahlen und Tasten sind ein testbar
 
 ## Vom Bild zur Kombination
 
-Mit **B** öffnest du das [Talentbuch](../../captures/mvp/M09/buch/Bericht.md). Wähle zuerst eine Spielweise. Unter **Talente** kannst du jedes der zwölf Talente einzeln vergleichen. Unter **Techniken** entscheidest du über die beiden Plätze. Du kannst im Entwurf Änderungen zurücknehmen. Am unteren Rand siehst du deine tatsächlichen Tasten und die geänderten Fähigkeiten. Zeige auf die [Leiste](../../captures/mvp/M09/buch/Leiste.md), um den nächsten Schritt und mögliche Gegenwehr zu lesen.
+Mit **B** öffnest du das [Talentbuch](../../captures/mvp/M09/buch/Bericht.md). Unter **Talente** kannst du jedes der zwölf Talente einzeln vergleichen. Unter **Techniken** entscheidest du über die beiden Plätze. Du kannst im Entwurf Änderungen zurücknehmen. Am unteren Rand siehst du deine tatsächlichen Tasten und die geänderten Fähigkeiten. Zeige auf die [Leiste](../../captures/mvp/M09/buch/Leiste.md), um den nächsten Schritt und mögliche Gegenwehr zu lesen.
 
-Das Buch hält freies Training und Jagd an. Die Abenteuerwelt läuft weiter. Bei Stufe 2 darfst du das erste Paar am Wegstein lernen. Diese beiden Techniken bleiben gelernt, auch wenn du die Tasten später neu belegst. Von Stufe 3 bis 6 kommt jeweils ein Lernplatz dazu. Fehlt für ein empfohlenes Paar Platz, übernimmt die Wahl der Spielweise nur die Talente. Du kannst stattdessen eine einzelne neue Technik einsetzen.
+Das Buch hält freies Training und Jagd an. Die Abenteuerwelt läuft weiter. Bei Stufe 2 darfst du das erste Paar am Wegstein lernen. Diese beiden Techniken bleiben gelernt, auch wenn du die Tasten später neu belegst. Von Stufe 3 bis 6 kommt jeweils ein Lernplatz dazu.
+
+**Bei Nyra und Thessa** zeigt B den Skillbaum und die Statuswerte. Das **+** an einem Skill lernt ein Level, mit Umschalt geht es bis zur nächsten Entwicklung. Neue Punkte darfst du überall außerhalb des Kampfes vergeben, auch mit dem kleinen + über der Leiste. Zurücknehmen geht nur am Wegstein. Es gibt mehr Skills als Tasten: Zieh einen gelernten Skill aus dem Baum auf einen der acht Plätze, außerhalb des Kampfes jederzeit. Bei Nyra zeigt eine helle Linie, wohin der Fadenhaken führt. Über der Leiste stehen die Klingen in der Hand. Die rote Marke am gegnerischen Lebensbalken ist die Schwelle für die Hinrichtung.
+
+**Bei Thessa** haben Glutlanze, Quell und Steinring zwei Fassungen: kurz tippen oder halten und loslassen. Der Balken unter der Figur zeigt die Ladung, das helle Feld den perfekten Moment. X bricht ab. Steinring nochmal drücken zerbricht ihn. Blitzschlag nochmal drücken entlädt ihn dort, wo er gerade ist, der Zeiger lenkt seinen Weg. Steinwall und Feuerwand stehen quer vor dem Zeiger, Halten macht sie breiter, Umschalt dreht sie längs. Die Leertaste schiebt alles in Zeigerrichtung weg und friert Nasses ein, Thessa fliegt in die Gegenrichtung. Sphären: Ziel anklicken, Tippen schickt eine, Halten alle. Auf Thessa selbst geklickt trinkt sie. Ist das Ziel zu weit weg, merkt sich Thessa den Klick 1,5 s und feuert bei der Ankunft.
 
 ## Selbst eine andere Entscheidung treffen
 
-Im Übungshof öffnet **F9** ein Duell gegen eine spielbare Klasse. Vor dem ersten Befehl stehen beide Figuren still. Links kann man durch die Klasse, die drei Ausbildungen und zwei Kampfstile des Partners schalten. Bewegung, Fähigkeit oder **V** beginnen. **F8** halbiert die Zeit. **F9** springt im Duell drei Sekunden zurück. Nach einem Treffer kann man am Rundenende auch gezielt vor den größten einzelnen Verlust springen. Bei erneutem Erreichen des Zeitpunkts vergleicht der Übungshof die eigenen LP. Das ist eine Momentaufnahme. Laufende Gildenschlachten, Reisen und normale Duelle bleiben davon unberührt.
+Im Übungshof öffnet **F9** ein Duell gegen eine spielbare Klasse. Vor dem ersten Befehl stehen beide Figuren still. Links kann man durch die Klasse, die empfohlene oder eigene Verteilung und zwei Kampfstile des Partners schalten. Bewegung, Fähigkeit oder **V** beginnen. **F8** halbiert die Zeit. **F9** springt im Duell drei Sekunden zurück. Nach einem Treffer kann man am Rundenende auch gezielt vor den größten einzelnen Verlust springen. Bei erneutem Erreichen des Zeitpunkts vergleicht der Übungshof die eigenen LP. Das ist eine Momentaufnahme. Laufende Gildenschlachten, Reisen und normale Duelle bleiben davon unberührt.
 
 ## Tasten und Verhalten
 
 | Aktion | Mausbewegung als Standard | WASD als Alternative |
 | --- | --- | --- |
-| Laufen, verfolgen, Grundangriff | Rechtsklick auf Boden oder Gegner, halten zum Lenken. Strg erzwingt Boden, Linksklick für gerichteten Angriff, S stoppt | WASD bewegt, Linksklick greift an, Rechtsklick bleibt verfügbar. Ein neuer Richtungstastendruck löst Verfolgung. X stoppt. |
-| Angriff beim Laufen | A auf den Boden nahe am Wunschziel | 3, auch während WASD |
+| Laufen, verfolgen, Grundangriff | Rechtsklick auf Boden oder Gegner, halten zum Lenken. Strg erzwingt Boden, Linksklick für gerichteten Angriff, X stoppt | WASD bewegt, Linksklick greift an, Rechtsklick bleibt verfügbar. Ein neuer Richtungstastendruck löst Verfolgung. X stoppt. |
+| Angriff beim Laufen | Umschalt + Rechtsklick auf den Boden | Umschalt + Rechtsklick |
 | Klassenkern | Q W E R | Q F E R |
 | Technik 1 und 2 | D und F | 1 und 2 |
+| Technik 3 und 4, nur Nyra und Thessa | A und S | 3 und 4 |
 | Ausweichen | Leertaste zum Cursor | Leertaste in Laufrichtung, im Stand zum Cursor |
 | Weltfähigkeiten | C öffnet drei große Segmente | C wie im Mausprofil |
 | Benutzen, mitreisen, mitspielen | V am hervorgehobenen Objekt | V wie im Mausprofil |
@@ -48,8 +53,9 @@ Im Übungshof öffnet **F9** ein Duell gegen eine spielbare Klasse. Vor dem erst
 - **Folgeaktionen.** Erneutes Drücken bleibt bei derselben Fähigkeit. Kaels Q zeigt Trefferstufe und Restzeit des Fensters. Nach E-Treffer zeigt der Slot den Nachzug und das Ziel. Das Zeitfenster läuft sichtbar ab. Kein automatischer Nachzug, kein Überspringen durch Tastenwiederholung. Nach Ablauf löst eine alte gepufferte Folgeaktion niemals einen frischen Angriff aus.
 - **Puffer.** Höchstens eine wartende Kampfaktion. Bis zu neun Simulationsschritte bei 60 Hz sind der Ausgangswert. Verfügbare Reaktionen beginnen direkt. Nur eine bald endende Erholungsphase darf überbrückt werden. Abbruchfenster pro Aktion festlegen. Ausweichen und ausdrücklich markierte Abwehrfähigkeiten dürfen eine wartende Offensive ersetzen. Normale Angriffe durch gehaltene Maus verdrängen keine Spezialaktion. Bei gleicher Eingabezeit gilt Ausweichen vor Abwehr vor Angriff. Nie automatisch eine ganze Kombo abspielen.
 - **Rad.** C einmal drücken, zur Fähigkeit zeigen, mit Linksklick bestätigen. Im Zentrum abbrechen. Alternativ eine der drei festen Direkttasten belegen oder auf das entsprechende Symbol klicken. Die drei Positionen bleiben gleich. Ein Reaktionsbefehl schließt Rad, Buch oder Platzierung und gelangt sofort zur Kampfsimulation. Kein Klick durch die Oberfläche. Chattexte lösen keine Fähigkeiten aus. In Mehrspielerpartien läuft die Welt während der Auswahl weiter.
+- **Kamera.** Das Mausrad zoomt. Beim Erkunden liegt der Blick flach und weit, im Kampf steigt die Kamera von selbst und zeigt mehr Fläche.
 - **Bewegungsfreiheit.** Das WASD-Profil muss auch mit normalen Mäusen ohne Seitentasten funktionieren. Tasten für gleichzeitig nötige Bewegung und Reaktion besonders prüfen. Jede Aktion kann einzeln umbelegt werden. Seitentasten sind optional. Ein zusätzlicher Test vergleicht 1/2 mit frei wählbaren Maustasten. Halten darf für das Rad entfallen.
-- **Lesbarkeit.** Sechs Kampfsymbole in einer Reihe, die beiden Techniken optisch als Paar abgesetzt. Zusätzliche Symbole für die Welt kompakt am Rand, im Kampf ausgeblendet. Inaktive Fähigkeiten zeigen auf Nachfrage den konkreten Grund. Bei einem verfehlten Konter kann man im Training Eingabe, erlaubtes Fenster und gegnerischen Trefferschritt vergleichen. Das Spiel sagt den Treffer im echten Kampf nicht automatisch voraus.
+- **Lesbarkeit.** Sechs Kampfsymbole in einer Reihe, bei Nyra und Thessa acht, die beiden Techniken optisch als Paar abgesetzt. Zusätzliche Symbole für die Welt kompakt am Rand, im Kampf ausgeblendet. Inaktive Fähigkeiten zeigen auf Nachfrage den konkreten Grund. Bei einem verfehlten Konter kann man im Training Eingabe, erlaubtes Fenster und gegnerischen Trefferschritt vergleichen. Das Spiel sagt den Treffer im echten Kampf nicht automatisch voraus.
 
 ## Vorbereiten und lernen
 

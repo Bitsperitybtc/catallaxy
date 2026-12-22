@@ -165,6 +165,7 @@ internal partial class Overlay
 
     void SongAim(Slot slot)
     {
+        var tone=SkillTone(slot);
         var step=Sim.Next(Me,slot);
         var spec=Sim.Description(Me,slot,step);
         int art=slot is Slot.D or Slot.F?Me.Build.Technique(slot):-1;
@@ -181,7 +182,7 @@ internal partial class Overlay
                 if(Sim.Owned(Me,FieldKind.Blossom) is Field flower && Battle.LineDistance(flower.A,lane.A,lane.B)<=Battle.FlowerCenter)
                     Disc(flower.A,Battle.FlowerCenter,gold,.12f);
             }
-            Note(Me.At,dir,.93f,mint);
+            Note(Me.At,dir,.93f,tone);
             if(Sim.Owned(Me,FieldKind.Echo) is Field other && V.DistanceSquared(Me.At,other.A)<=169 &&
                Sim.Ground.Visible(other.A,Me.At))
                 Note(other.A,Battle.Normal(hit-other.A,dir),.71f,lilac);
@@ -195,7 +196,7 @@ internal partial class Overlay
         }
         if(slot==Slot.E && step==ActionStep.Follow && Sim.Owned(Me,FieldKind.Resonance) is Field note)
         {
-            Lane(note.A,Me.At,Battle.BellWidth,!Sim.CanReturn(Me)?rose:Battle.OnBeat(Me,Now+1)?gold:mint,.12f);return;
+            Lane(note.A,Me.At,Battle.BellWidth,!Sim.CanReturn(Me)?rose:Battle.OnBeat(Me,Now+1)?gold:tone,.12f);return;
         }
         if(art==4)
         {
@@ -203,10 +204,10 @@ internal partial class Overlay
             bool boosted=V.DistanceSquared(Me.At,dest)>2.74f*2.74f;
             Line(Point(Me.At),Point(dest),ink,4);
             Line(Point(Me.At),Point(dest),boosted?gold:aqua,2.1f);
-            Disc(dest,.48f,boosted?gold:mint,.13f);return;
+            Disc(dest,.48f,boosted?gold:tone,.13f);return;
         }
         if(slot is Slot.W or Slot.E || art==3)hit=Sim.Ground.Path(Me,Me.At,hit);
-        var care=ally!=null && (V.DistanceSquared(Me.At,aim)>spec.Reach*spec.Reach || !Sim.Sight(Me,ally))?rose:mint;
+        var care=ally!=null && (V.DistanceSquared(Me.At,aim)>spec.Reach*spec.Reach || !Sim.Sight(Me,ally))?rose:tone;
         Disc(Me.At,spec.Reach,Fade(care,.58f),0);
         DrawShape(Me,Me.At,dir,hit,spec,care,.09f,0);
         if(slot==Slot.W)Disc(hit,Battle.FlowerCenter,aqua,.07f);

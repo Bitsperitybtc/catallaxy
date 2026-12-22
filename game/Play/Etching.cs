@@ -1,6 +1,5 @@
 using Godot;
 using System;
-using System.Collections.Generic;
 using static System.MathF;
 using Catallaxy.World;
 using V=System.Numerics.Vector2;
@@ -8,46 +7,21 @@ using V=System.Numerics.Vector2;
 namespace Catallaxy.Play;
 internal sealed partial class SpellArt
 {
-    readonly Shader etching=new(){Code=System.IO.File.ReadAllText(ProjectSettings.GlobalizePath("res://Play/etching.gdshader"))};
-    readonly PlaneMesh floorMark=new(){Size=Vector2.One};
-    readonly List<(MeshInstance3D Quad,ShaderMaterial Paint)> marks=[];
-    int drawn;
-
-    void Trace(Reach shape,float progress,bool danger,Color color,float density,bool projectile,bool reduced,V? heading=null,float arc=0)
-    {
-        if(drawn==marks.Count)
-        {
-            var paint=new ShaderMaterial{Shader=etching};
-            var mesh=new MeshInstance3D{Mesh=floorMark,MaterialOverride=paint,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off};
-            root.AddChild(mesh);
-            marks.Add((mesh,paint));
-        }
-        var (plane,material)=marks[drawn++];
-        const float spare=.245f;
-        V d=shape.B-shape.A;
-        float length=d.Length(),width=2*(shape.Radius+spare);
-        d=heading??Battle.Normal(d,V.UnitX);
-        var x=new Vector3(d.X,0,d.Y)*(width+length);
-        var z=new Vector3(-d.Y,0,d.X)*width;
-        plane.Transform=new(new Basis(x,Vector3.Up,z),Clearing.Ground((shape.A+shape.B)*.5f,.087f));
-        plane.Visible=true;
-        material.RenderPriority=danger?3:1;
-        material.SetShaderParameter("measure",new Vector4(.5f*length,shape.Radius,progress,spare));
-        material.SetShaderParameter("style",new Vector4(danger?1:0,projectile?1:0,density,reduced?1:0));
-        material.SetShaderParameter("pigment",color);
-        material.SetShaderParameter("angle_limit",arc);
-    }
+    readonly Seals seals;
+    void Trace(Reach shape,float progress,bool danger,Color color,float density,bool projectile,bool reduced,V? heading=null,float arc=0)=>
+        seals.Put(shape.A,shape.B,shape.Radius,new Color(color,density),danger?SealStyle.Foe:projectile?SealStyle.Flight:SealStyle.Own,progress,heading,arc);
 
     void FloorMarks(Playfield game)
     {
-        drawn=0;
         var sim=game.Sim;int now=sim.Now;
         LoomMarks(game);
         SongMarks(game);
+        NightMarks(game);
+        ElementMarks(game);
         foreach(var u in sim.Actors)
         {
             var a=u.Action;
-            if(!u.Alive || a.Slot!=Slot.R || a.Impact<=now || a.Landed ||
+            if(!u.Alive || (Catalog.Sheeted(u.Kind)?(int)Battle.Casting(u)!=3:a.Slot!=Slot.R) || a.Impact<=now || a.Landed ||
                !game.Figures.TryGetValue(u.Id,out var model) || !model.Parent.Visible)continue;
             bool danger=sim.Enemies(game.Hero,u);
             float progress=Math.Clamp((now-a.Start)/(float)Max(1,a.Impact-a.Start),0,1);
@@ -87,7 +61,9 @@ internal sealed partial class SpellArt
                     }
                     else if(u.Build.B!=4 && u.Build.C!=4)Cone(device.At,Battle.MechanismReach,Battle.MechanismArc,"ffcc72");
                     break;
-                case Kind.Nyra: Shape(Reach.Circle(a.Goal,sim.Description(u,a.Slot,a.Step).Width),"e79cff");break;
+                case Kind.Nyra: MoonMarks(game,u,progress,danger);break;
+                case Kind.Thessa when Battle.Casting(u)==Art.Rock && (a.Step==ActionStep.Follow || a.Charge>0): Shape(Reach.Circle(u.At,a.Step==ActionStep.Follow?Battle.SunderReach:Battle.GirdReach),"ffb02a");break;
+                case Kind.Thessa: Shape(Reach.Circle(a.Goal,sim.Description(u,a.Slot,a.Step).Width),"ffb02a");break;
             }
         }
         foreach(var f in sim.Fields)
@@ -97,6 +73,5 @@ internal sealed partial class SpellArt
             Trace(new(f.A,f.B,f.Radius),(now-f.Born)/(float)(f.Start-f.Born),danger,
                 new Color(danger?"ff6644":"ffd16e"),1,false,game.Config.Reduced);
         }
-        for(int i=drawn;i<marks.Count;i++)marks[i].Quad.Visible=false;
     }
 }

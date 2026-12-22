@@ -21,11 +21,18 @@ internal sealed partial class Landscape
             float d=V.DistanceSquared(player,flow.Center);
             if(d>57*57 || d>37*37 && busy)continue;
             archesBuilt[i]=busy=true;
-            var a=new Joinery(House.Gauges);
-            a.HighArch(flow,i);
-            var extent=V.Abs(flow.B-flow.A)*.5f+new V(1.46f);
-            var surface=WallFinish(a,flow.Center,extent,flow.Angle,1.072f,.73f);
-            surface.SetShaderParameter("conduit",true);channels.Add(surface);
+            int arch=i;
+            Raise(flow.Center,37,()=>
+            {
+                var a=new Joinery(House.Gauges);
+                a.HighArch(flow,arch);
+                return ()=>
+                {
+                    var extent=V.Abs(flow.B-flow.A)*.5f+new V(1.46f);
+                    var surface=WallFinish(a,flow.Center,extent,flow.Angle,1.072f,.73f);
+                    surface.SetShaderParameter("conduit",true);channels.Add(surface);
+                };
+            });
         }
         foreach(var stream in channels)stream.SetShaderParameter("breeze",tick/60f);
         WaterNotes(player,tick);

@@ -57,7 +57,7 @@ internal partial class Overlay
         {
             bool twice=ValeHunts.Echo(u);
             var p=a.Goal;
-            Disc(p,s.Area,tint,fill,2.9f);
+            Disc(p,s.Area,tint,fill);
             float r=s.Area+1.079f*(1-phase);
             var tone=twice?new Color("ffeeb9"):pale;
             for(int j=0;j<4;j++)

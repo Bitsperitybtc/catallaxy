@@ -8,7 +8,7 @@ using static System.Math;
 internal static class Program
 {
     const int Cell=120,Pad=4,Side=Cell-2*Pad,Sample=3,Resolution=Side*Sample;
-    const int Across=14,Rows=8;
+    const int Across=19,Rows=9,Stories=8;
     static void Main(string[] args)
     {
         if(args.Length==0)throw new ArgumentException("destination.png [row]");
@@ -27,6 +27,7 @@ internal static class Program
         int count=only>=0?Across:Rows*Across;
         Parallel.For(0,count,new ParallelOptions{MaxDegreeOfParallelism=6},i=>{
             int row=only>=0?only:i/Across,col=i%Across;
+            if(!Brush.Used(row,col))return;
             string vector=new Brush().Paint(row,col,Resolution);
             var ink=Rasterize(vector);
             var color=Light(ink);
@@ -58,9 +59,9 @@ internal static class Program
     static void PathArt(string dest)
     {
         const int dw=720,dh=280,dx=dw+8,dy=dh+8,scale=2;
-        const int w=dx*3,h=dy*Rows;
+        const int w=dx*3,h=dy*Stories;
         var data=new byte[w*h*4];
-        Parallel.For(0,Rows*3,new ParallelOptions{MaxDegreeOfParallelism=5},i=>{
+        Parallel.For(0,Stories*3,new ParallelOptions{MaxDegreeOfParallelism=5},i=>{
             int row=i/3,col=i%3;
             var vector=new Brush().Story(row,col,dw*scale,dh*scale);
             var pixel=Rasterize(vector,dw*scale,dh*scale);
@@ -81,7 +82,7 @@ internal static class Program
             }
         });
         Write(data,w,h,dest);
-        Console.WriteLine($"PATH_ART_OK {3*Rows} scenes · {w}x{h}");
+        Console.WriteLine($"PATH_ART_OK {3*Stories} scenes · {w}x{h}");
     }
 
     static byte[] Rasterize(string vector,int width=Resolution,int height=Resolution)

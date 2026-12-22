@@ -16,7 +16,7 @@ internal partial class Playfield
         Sim.Spawn(Kind.Liora,2,bellEnemy,Loadout.Template(0)).Face=-V.UnitX;
         var partner=Sim.Spawn(Kind.Kael,1,new(1.34f,.34f),Loadout.Template(1));
         partner.Hp=236;partner.Face=V.UnitX;
-        if(Options.Has("--close"))Lens.Size=14.75f;
+        if(Options.Has("--close"))Span=14.75f;
         Demo=true;
         Pad=new(new Keymap(Profile.Wasd,Layout.Direct));
         ClearView();Present(true);

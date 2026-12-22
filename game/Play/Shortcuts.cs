@@ -30,15 +30,16 @@ internal partial class Overlay
         // travel or combat orders from a click between adjacent buttons.
         if(Pad.Panel!=Layer.Game || Game.InMatch || Me.InCombat(Now) || !Me.Alive || Game.Demo)return;
         if(Game.Room?.Mode is Exercise.Guard or Exercise.Chain or Exercise.Master)return;
-        var card=new Rect2(269,-104,183,105);
+        float far=Wing-259;
+        var card=new Rect2(269+far,-104,183,105);
         Shield(card);
         Box(card,Fade(ink,.94f),border,10,1.4f);
-        Btn(278,-96,87,28,Keys.Label(Button.Book)+"   Talente",()=>{if(Game.CanEdit)Book();else Game.Note("Am Rastplatz kannst du deine Fähigkeiten ändern.");},false,14);
-        Btn(369,-96,74,28,Keys.Label(Button.Travel)+"   Welt",()=>Game.Open(Layer.Wheel),false,14);
+        Btn(278+far,-96,87,28,Keys.Label(Button.Book)+(Catalog.Sheeted(Me.Kind)?"   Skills":"   Talente"),()=>{if(Game.CanEdit)Book();else Game.Note("Am Rastplatz kannst du deine Fähigkeiten ändern.");},false,14);
+        Btn(369+far,-96,74,28,Keys.Label(Button.Travel)+"   Welt",()=>Game.Open(Layer.Wheel),false,14);
         for(int i=0;i<3;i++)
         {
             int k=i;
-            var hit=new Rect2(278+i*56,-61,53,52);
+            var hit=new Rect2(278+far+i*56,-61,53,52);
             bool over=hit.HasPoint(Cursor);
             if(over)travelHover=i;
             var center=hit.GetCenter();
@@ -48,7 +49,7 @@ internal partial class Overlay
             Color hue=locked?Fade(muted,.58f):tint;
             Box(hit,over?slate:leather,over?white:Fade(hue,.56f),6);
             bool quick=Keys.Keys.TryGetValue((Button)((int)Button.Service1+i),out _);
-            Painting(Me.Kind,11+i,hit.Grow(-1.5f),locked?.33f:1);
+            Painting(Me.Kind,Services+i,hit.Grow(-1.5f),locked?.33f:1);
             if(quick)Binding(center+Vector2.Down*23,Keys.Label((Button)((int)Button.Service1+i)),white,51);
             if(cd>0 || locked)
             {
@@ -74,7 +75,8 @@ internal partial class Overlay
     {
         if(!Me.Alive)return "Kampfunfähig";
         bool tech=slot is Slot.D or Slot.F;
-        if(tech)
+        if(Me.Build.Sheet && slot!=Slot.Dodge && Battle.Skilled(Me,slot)==Art.None)return "Freier Platz   ·   "+Keys.Label(Button.Book)+" öffnet den Skillbaum";
+        if(tech && !Me.Build.Sheet)
         {
             if(Keys.Variant==Layout.Reference)return "Vier-Tasten-Vergleich   ·   Unter Esc A oder B wählen";
             if(!Game.InMatch && Game.View?.You.Data is Character d && (d.Learned&(1<<Me.Build.Technique(slot)))==0)
@@ -103,7 +105,8 @@ internal partial class Overlay
             Outcome.MissingPet when Me.Kind==Kind.Tamo=>"Zuerst die Messingwacht aufstellen",
             Outcome.MissingPet when Me.Kind==Kind.Fenna=>"Warte auf die Rückkehr des Luchses",
             Outcome.Locked when Me.Kind==Kind.Tamo && slot==Slot.W=>"Wächter bereits aufgestellt",
-            Outcome.NoTarget when Me.Kind==Kind.Nyra && slot==Slot.E=>"Ein erreichbarer Schatten ist nötig",
+            Outcome.NoPower when Me.Build.Sheet=>$"{Sim.Price(Me,slot)} SP nötig",
+            Outcome.NoTarget when Me.Kind==Kind.Nyra && Battle.Skilled(Me,slot) is Art.Cut or Art.Shade=>NoPrey(slot),
             Outcome.NoTarget when Me.Kind==Kind.Kael && tech=>"Ziele auf einen Verbündeten, der den Tausch erlaubt",
             Outcome.NoTarget when Me.Kind==Kind.Sera && tech=>"Verbündeter außer Reichweite",
             Outcome.Gap when Me.Kind==Kind.Iven && slot==Slot.Q=>"Nachbild außer Sicht oder weiter als 14 m",
@@ -119,7 +122,7 @@ internal partial class Overlay
         float bottom=Floor(779-Config.Scale*104);
         using var zoom=Dock(new(840,bottom));
         Framed(new(571,bottom-133,563,133));
-        ArtTile(new(606,bottom-101),38,11+i,mint);
+        ArtTile(new(606,bottom-101),38,Services+i,mint);
         LabelAt(spec.Name,636,bottom-103,21,pale,true,0,326);
         LabelAt(Keys.Label((Button)((int)Button.Service1+i)),1104,bottom-103,16,muted,false,-1,115);
         LabelAt(spec.Action,598,bottom-67,17,white,false,0,506);

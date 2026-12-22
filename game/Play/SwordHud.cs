@@ -139,8 +139,7 @@ internal partial class Overlay
     void Snare(Field f,bool danger,bool mine)
     {
         Color rim=danger?rose:mine?gold:aqua;
-        Disc(f.A,f.Radius,Fade(ink,.56f),0,4.91f);
-        Disc(f.A,f.Radius,Fade(rim,.9f),.016f,1.38f);
+        Disc(f.A,f.Radius,Fade(rim,.9f),.016f);
         float progress=(f.End-Now)/(float)Max(1,f.End-f.Born);
         DrawPolyline(Ring(f.A,f.Radius+.157f,.03f,56,-PI/2,Tau*progress),rim,2,true);
         for(int i=0;i<8;i++)
@@ -153,6 +152,7 @@ internal partial class Overlay
 
     void SwordAim(Slot slot)
     {
+        var tone=SkillTone(slot);
         var step=Sim.Next(Me,slot);
         var info=Sim.Description(Me,slot,step);
         var d=Battle.Normal(Game.Aim-Me.At,Me.Face);
@@ -163,7 +163,7 @@ internal partial class Overlay
         if(step==ActionStep.Follow && Me.Build.Technique(slot)==2 && Sim.Owned(Me,FieldKind.Standard) is {} f)
         {
             var valid=Sim.Validate(Me,new(default,Me.At,slot),step)==Outcome.Started;
-            DrawShape(Me,start,d,f.A,info,valid?mint:rose,.13f,0);return;
+            DrawShape(Me,start,d,f.A,info,valid?tone:rose,.13f,0);return;
         }
         if(info.Shape==Shape.Ray && (slot==Slot.E || step==ActionStep.Follow && slot!=Slot.Q))
         {
@@ -171,15 +171,15 @@ internal partial class Overlay
             var lane=slot==Slot.R?Sim.VerdictLine(start,d):
                 Sim.FlightPath(start,d,slot==Slot.E?.4f:.6f,info.Reach,info.Width,
                     slot==Slot.E && Me.Build.C>=2,out anchor);
-            Lane(lane.A,lane.B,lane.Radius,mint,.14f);
+            Lane(lane.A,lane.B,lane.Radius,tone,.14f);
             if(anchor is V p)IronRim(p,gold);
             return;
         }
         if(slot is Slot.D or Slot.F && Me.Build.Technique(slot) is 0 or 4)
         {
-            Lane(start,start+d*info.Reach,info.Width,mint,.13f);return;
+            Lane(start,start+d*info.Reach,info.Width,tone,.13f);return;
         }
-        Disc(start,info.Reach,Fade(mint,.37f),0);
-        DrawShape(Me,start,d,goal,info,mint,.13f,0);
+        Disc(start,info.Reach,Fade(tone,.37f),0);
+        DrawShape(Me,start,d,goal,info,tone,.13f,0);
     }
 }

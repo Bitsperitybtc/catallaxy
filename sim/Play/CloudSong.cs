@@ -171,7 +171,7 @@ public sealed partial class Realm
             d.Memories.Add("Wolkenlied");
             var p=Players.Values.FirstOrDefault(q=>q.Data==d);
             if(p!=null)Advance(p,Species.Get(Kind.Whale).XP);
-            else d.Experience=Math.Min(Progress.Steps[^1],d.Experience+Species.Get(Kind.Whale).XP);
+            else d.Experience=Math.Min(Progress.Cap(d.Kind),d.Experience+Species.Get(Kind.Whale).XP);
         }
         Data.Add(c.Id,"Das Wolkenlied",string.Join(", ",names)+"   ·   Drei Klangsteine am Schiefergrat");
         Change("cloudsong",0,c.Id);

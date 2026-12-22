@@ -71,7 +71,7 @@ internal partial class Overlay
             if(!OnScreen(p,204))continue;
             var flag=fort.Tower(key);
             var col=TeamColor(flag.Owner);
-            Disc(p,Siege.Radius,col,.022f,2);
+            Disc(p,Siege.Radius,col,.022f);
             if(flag.Change>0)Change(p,Siege.Radius,flag.Change/(float)Siege.Claim,flag.Owner==Me.Side?rose:mint);
             Job(p-new V(0,Siege.Radius+1.1f),0,Siege.Flag(key)+"    "+flag.West+"  /  "+flag.East,col);
         }
@@ -80,7 +80,7 @@ internal partial class Overlay
         {
             bool valid=fort.Held(War.West);
             var tone=valid?gold:muted;
-            Disc(b,Siege.Handle,Fade(tone,.82f),0,1.9f);
+            Disc(b,Siege.Handle,Fade(tone,.82f),0);
             if(fort.Bell is Hoist grip)
             {
                 int t=Now-grip.Start;

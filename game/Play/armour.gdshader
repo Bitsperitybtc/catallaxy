@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_back;
+render_mode cull_back, ambient_light_disabled, specular_disabled;
+#include "res://Play/daylight.gdshaderinc"
 uniform vec2 escort = vec2(1000.);
 varying vec3 site;
 varying vec3 face;
@@ -24,4 +25,8 @@ void fragment() {
     c+=max(0.,base.g-.204)*vec3(.785,.679,.397)*pow(edge,7.);
     if(!OUTPUT_IS_SRGB)c=pow(max((c+.055)/1.055,vec3(0.)),vec3(2.4));
     ALBEDO=c;
+}
+void light(){
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=daylight(vec3(.52,.57,.7),ATTENUATION);
+    else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

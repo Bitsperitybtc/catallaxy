@@ -14,7 +14,9 @@ public readonly record struct StudyPlan(Character? Student,bool Competition=fals
     public bool Knows(int n)=>n is >=0 and <6 && (Known&(1<<n))!=0;
 
     public bool Fits(Loadout sheet)=>Student is {} d?Mastery.CanLearn(d,sheet,out _):sheet.Valid();
-    public bool CanSave(Loadout sheet)=>Budget>0 && Fits(sheet) && (!Competition || sheet.Points==Budget);
+    public int Level=>Student?.BaseLevel??Sheet.MaxBase;
+    public int Job=>Student?.JobLevel??Sheet.MaxJob;
+    public bool CanSave(Loadout sheet)=>sheet.Sheet?Fits(sheet):Budget>0 && Fits(sheet) && (!Competition || sheet.Points==Budget);
     public int NewArts(Loadout sheet)=>Student is {} d && Mastery.CanLearn(d,sheet,out int after)?after&~Known:0;
 
     // When the preferred pair is out of reach, the path can still be

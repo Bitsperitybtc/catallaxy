@@ -68,13 +68,13 @@ internal partial class Overlay
         {
             if(a.Slot!=Slot.R)Lane(device.At,a.Goal,spec.Width,tint,fill,phase);
             var shot=V.Lerp(device.At,a.Goal,phase);
-            var width=Offset(Battle.Side(a.Direction)*spec.Width);
+            var width=Offset(Battle.Side(a.Direction)*spec.Width,shot);
             Line(Point(shot)-width,Point(shot)+width,Fade(pale,.87f),2.5f);
             if(!Config.Reduced)
             {
-                var off=Offset(Battle.Side(a.Direction)*(spec.Width+(1-phase)*.86f));
-                Line(Point(device.At,1.04f)-off,Point(a.Goal,1.04f)-off,Fade(tint,.44f),1.38f);
-                Line(Point(device.At,1.04f)+off,Point(a.Goal,1.04f)+off,Fade(tint,.44f),1.38f);
+                var off=Battle.Side(a.Direction)*(spec.Width+(1-phase)*.86f);
+                Line(Point(device.At-off,1.04f),Point(a.Goal-off,1.04f),Fade(tint,.44f),1.38f);
+                Line(Point(device.At+off,1.04f),Point(a.Goal+off,1.04f),Fade(tint,.44f),1.38f);
             }
         }
         else if(u.Build.B==4)
@@ -132,7 +132,7 @@ internal partial class Overlay
         {
             var top=Point(p.At,1.663f);bool mute=p.Muted>Now;
             var color=mute?muted:rose;
-            Disc(p.At,1.13f,color,.089f,2.3f);
+            Disc(p.At,1.13f,color,.089f);
             for(int i=-1;i<=1;i++)
             {
                 float q=(Now*.041f+.29f*(1+i))%1;
@@ -160,8 +160,8 @@ internal partial class Overlay
                 if(f.Power>0)Meter(new(Point((f.A+f.B)/2,1.62f)-new Vector2(21,3),new(42,4)),f.Health/308f,c);
                 return true;
             case FieldKind.Blast or FieldKind.Charge:
-                Disc(f.A,f.Radius,c,.105f,1.83f);
-                if(f.Start>Now)Disc(f.A,f.Radius*(f.Start-Now)/(f.Start-f.Born),white,0,1.84f);
+                Disc(f.A,f.Radius,c,.105f);
+                if(f.Start>Now)Disc(f.A,f.Radius*(f.Start-Now)/(f.Start-f.Born),white,0);
                 Wheel(p,10,age*.081f,c);return true;
             case FieldKind.Crossing:
                 Disc(f.A,f.Radius,c,.134f);
@@ -187,7 +187,7 @@ internal partial class Overlay
                 Disc(f.A,f.Radius,Fade(c,.41f*life),.031f);
                 return true;
             case FieldKind.Refuge or FieldKind.Perch or FieldKind.Mender:
-                Disc(f.A,f.Radius,enemy?rose:mint,.047f,1.85f);
+                Disc(f.A,f.Radius,enemy?rose:mint,.047f);
                 for(int j=0;j<6;j++)
                 {
                     var q=Point(f.A+Battle.Rotate(V.UnitX,j*PI/3+age*.003f)*f.Radius,.19f);
@@ -292,7 +292,7 @@ internal partial class Overlay
             else
             {
                 float radius=.9f+Sqrt(t)*2.1f;
-                Disc(f.At,radius,Fade(col,q),0,1.29f+q*3);
+                Disc(f.At,radius,Fade(col,q),0);
                 for(int i=0;i<12;i++)
                 {
                     var d=Battle.Rotate(V.UnitX,i*PI/6+.19f*t);

@@ -11,7 +11,7 @@ internal static partial class Checks
     {
         for(int i=0;i<n;i++)
         {
-            t.Hero.Input=new(motion,t.Victim.At,Drawing:true);
+            t.Hero.Input=new(motion,t.Victim.At,Held:Slot.Q);
             t.Sim.Advance();
         }
     }

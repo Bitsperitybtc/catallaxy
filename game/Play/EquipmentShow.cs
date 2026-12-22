@@ -25,7 +25,7 @@ internal partial class Playfield
             }
             if(kitIndex==2)Hero.Hp-=218;
         }
-        if(Options.Has("--close"))Lens.Size=11.2f;
+        if(Options.Has("--close"))Span=11.2f;
         Demo=true;
         Pad=new(new Keymap(Profile.Mouse,Layout.Direct));
         ClearView();Present(true);

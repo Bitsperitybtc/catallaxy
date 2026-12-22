@@ -13,7 +13,8 @@ internal sealed partial class SpellArt
 {
     static readonly Color glacier=new("23d6ff"),depthBlue=new("3350ed"),indigo=new("8c5bff"),
         electrum=new("ffcf5c"),glaze=new("86ffff"),roseFire=new("ff5a37"),redIce=new("ed2d65");
-    static readonly Vector3 glassUp=new(0,.68f,-.733f),glassRight=Vector3.Right;
+    static readonly Vector3 glassRight=Vector3.Right;
+    static Vector3 glassUp=>Playfield.GlassUp;
 
     void Glint(Vector3 at,float size,Color shade,float strength=1,float width=1.31f)
     {

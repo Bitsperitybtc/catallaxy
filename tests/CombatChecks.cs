@@ -265,6 +265,7 @@ internal static partial class Checks
         Training(); start=checks; ControlsTest();Timing();Kael();Iven();
         for(int i=0;i<Catalog.Available;i++)
         {
+            if(Catalog.Sheeted((Kind)i))continue;
             for(byte a=0;a<6;a++)
             for(byte b=0;b<a;b++)
             for(int branch=0;branch<3;branch++)

@@ -14,7 +14,7 @@ internal partial class Playfield
         Hero=Sim.Spawn(Kind.Kael,1,new(-4.42f,-1.37f),Loadout.Template(0));
         Hero.Gauge=100;
         Sim.Spawn(Kind.Liora,2,positionBow,Loadout.Template(0)).Face=-V.UnitX;
-        if(Options.Has("--close"))Lens.Size=11.2f;
+        if(Options.Has("--close"))Span=11.2f;
         Demo=true;
         Pad=new(new Keymap(Profile.Wasd,Layout.Direct));
         ClearView();Present(true);

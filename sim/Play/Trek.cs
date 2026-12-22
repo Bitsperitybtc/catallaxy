@@ -77,8 +77,8 @@ public sealed class Trek
         if(V.Distance(place.At,me.At)<1.76f)
         {
             if(!me.Free(now) || me.InCombat(now) || d.Home!=place.Id)return default;
-            if(me.Build.Points<d.Budget)
-                return Ask(Verb.Build,build:Mastery.Suggest((int)me.Kind%3,d.Budget));
+            if(Mastery.Unspent(d))
+                return Ask(Verb.Build,build:Mastery.Suggest(d,(int)me.Kind%3));
             if(rest==0){rest=now+77;return Ask(Verb.Emote,index:(int)Gesture.Sit);}
             if(rest>now || me.Hp<me.MaxHp)return default;
             rest=0;

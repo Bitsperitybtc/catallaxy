@@ -25,7 +25,7 @@ internal partial class Playfield
             Pointer=mouse.Position;
             if(mouse.ButtonIndex==MouseButton.Left)ui.Click(Pointer);
             else if(mouse.ButtonIndex is MouseButton.WheelDown or MouseButton.WheelUp)
-                Lens.Size=Math.Clamp(Lens.Size+(mouse.ButtonIndex==MouseButton.WheelUp?-1:1),13.75f,28);
+                Span=Math.Clamp(Span+(mouse.ButtonIndex==MouseButton.WheelUp?-1:1),13.75f,28);
             return;
         }
         if(evt is not InputEventKey{Pressed:true,Echo:false} k)return;

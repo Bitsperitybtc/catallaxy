@@ -98,11 +98,12 @@ internal partial class Overlay
 
     void LoomAim(Slot slot)
     {
+        var tone=SkillTone(slot);
         var aim=Game.Aim;
         var step=Sim.Next(Me,slot);
         var spec=Sim.Description(Me,slot,step);
         V ray=Battle.Normal(aim-Me.At,Me.Face);
-        void Circle(V at,float r)=>Disc(at,r,Fade(mint,.59f),0);
+        void Circle(V at,float r)=>Disc(at,r,Fade(tone,.59f),0);
         void Marker(V at,Color color)
         {
             var center=Point(at,.063f);
@@ -122,10 +123,10 @@ internal partial class Overlay
             for(int i=0;i<n;i++)
             {
                 var section=parts[i];
-                var tone=i==0?mint:gold;
+                var shade=i==0?tone:gold;
                 if(i>0 && parts[i-1].To!=section.From)Line(Point(parts[i-1].To),Point(section.From),gold,2.3f);
                 if(V.DistanceSquared(section.From,section.To)>.001f)
-                    Lane(section.From,section.To,spec.Width,tone,.12f);
+                    Lane(section.From,section.To,spec.Width,shade,.12f);
                 if(section.Lens!=null)Marker(section.Pivot,gold);
             }
             return;
@@ -134,7 +135,7 @@ internal partial class Overlay
         {
             Circle(Me.At,Battle.StoneRange);
             var goal=Sim.Etch(Me,aim);
-            Disc(goal,spec.Width,mint,.14f);
+            Disc(goal,spec.Width,tone,.14f);
             Marker(goal,aqua);
             if((Sim.Stone(Me,1)??Sim.Stone(Me)) is {} previous)
             {
@@ -148,13 +149,13 @@ internal partial class Overlay
             if(plan.Stones<2 && step==ActionStep.First)Circle(Me.At,Battle.StoneRange);
             if(step==ActionStep.Follow && slot==Slot.E)Circle(plan.A,V.Distance(plan.A,plan.B));
             var area=slot==Slot.E?new Reach(plan.A,plan.B,Battle.ThreadWidth(plan.Stones)):Battle.Weave(Me,plan);
-            Lane(area.A,area.B,area.Radius,plan.Stones==2?gold:mint,.13f);
+            Lane(area.A,area.B,area.Radius,plan.Stones==2?gold:tone,.13f);
             Marker(plan.A,aqua);Marker(plan.B,aqua);
             if(slot==Slot.R && Me.Build.B==4)
             {
                 var dir=Battle.WaveDirection(plan.A,plan.B,ray);
                 var shift=dir*(.178f*46);
-                Lane(area.A+shift,area.B+shift,area.Radius,Fade(mint,.61f),.04f);
+                Lane(area.A+shift,area.B+shift,area.Radius,Fade(tone,.61f),.04f);
                 foreach(var k in new[]{area.A,area.B,plan.Center})
                     Line(Point(k),Point(k+shift),aqua,2.1f);
             }
@@ -162,6 +163,6 @@ internal partial class Overlay
         }
         var end=Battle.Limit(Me.At,aim,spec.Reach);
         Circle(Me.At,spec.Reach);
-        DrawShape(Me,Me.At,ray,end,spec,mint,.13f,0);
+        DrawShape(Me,Me.At,ray,end,spec,tone,.13f,0);
     }
 }

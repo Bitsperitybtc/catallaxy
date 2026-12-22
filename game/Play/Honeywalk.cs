@@ -48,7 +48,7 @@ internal partial class Playfield
         float zoom=orchardPhase switch {
             0 or 1=>21.75f,2=>16.5f,3=>14.7f,4=>15,5=>10.72f,6=>18.29f,_=>16.7f
         };
-        if(!streetZoom.HasValue && Land!.Occupied==null)Lens.Size=Mathf.Lerp(Lens.Size,zoom,.029f);
+        if(!streetZoom.HasValue && Land!.Occupied==null)Span=Mathf.Lerp(Span,zoom,.029f);
         switch(orchardPhase)
         {
             case 0:
@@ -66,7 +66,7 @@ internal partial class Playfield
                     break;
                 }
                 aim=quarry.At;
-                if(V.Distance(Hero.At,aim)>Hero.Kit!.Reach-.29f || !Sim.Sight(Hero,quarry))
+                if(V.Distance(Hero.At,aim)>Battle.SwingReach(Hero,Time)-.29f || !Sim.Sight(Hero,quarry))
                     Walk(quarry.Home);
                 else {attack=true;target=quarry.Id;Destination=null;}
                 break;

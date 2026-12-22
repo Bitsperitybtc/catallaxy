@@ -26,7 +26,6 @@ internal sealed partial class Landscape
         cart=new();castle!.AddChild(cart);
         chassis=new();cart.AddChild(chassis);
         pendulum=new(){Position=P(-.154f,2.52f,0)};chassis.AddChild(pendulum);
-        Pixels.Shadow(cart,treeShadow,P(-.07f,.04f,0),4.42f);
         carriagePaint=new(){Shader=GD.Load<Shader>("res://Play/armour.gdshader")};
         var frame=new Geometry();
         var ram=new Geometry();

@@ -12,7 +12,7 @@ internal sealed partial class SpellArt
     {
         skyglass=new()
         {
-            TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseCustomData=true,Mesh=floorMark,
+            TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseCustomData=true,Mesh=new PlaneMesh{Size=Vector2.One},
             InstanceCount=Shards,VisibleInstanceCount=0
         };
         var shader=new Shader{Code=System.IO.File.ReadAllText(ProjectSettings.GlobalizePath("res://Play/skyglass.gdshader"))};
@@ -25,7 +25,7 @@ internal sealed partial class SpellArt
     void Sky(Vector3 center,float size,float progress,int layer,bool foe,float fade)
     {
         if(panels>=Shards || size<=.04f || fade<=.01f)return;
-        var basis=layer==0?new Basis(glassRight*size,new Vector3(0,.733f,.68f),-glassUp*size):
+        var basis=layer==0?new Basis(glassRight*size,Playfield.GlassOut,-glassUp*size):
             new Basis(glassRight*size,loft,Vector3.Back*size);
         skyglass.SetInstanceTransform(panels,new(basis,center));
         skyglass.SetInstanceCustomData(panels++,new(progress,layer,foe?1:0,fade));

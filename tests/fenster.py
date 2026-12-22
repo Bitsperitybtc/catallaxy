@@ -60,7 +60,7 @@ class Window:
 
     def command(self):
         return [str(GODOT),"--path",str(ROOT/"game"),"--display-driver","x11","--rendering-driver","vulkan",
-                "--rendering-method","mobile","--resolution",f"{self.width}x{self.height}","--position","0,0",
+                "--rendering-method","forward_plus","--resolution",f"{self.width}x{self.height}","--position","0,0",
                 "--disable-vsync","--max-fps","60","--audio-driver","Dummy","--","--menu","--port",str(self.port),*self.flags]
 
     def launch(self):

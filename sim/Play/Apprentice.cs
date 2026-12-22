@@ -22,10 +22,15 @@ public static class Mastery
         }
         return draft;
     }
+    // The next sensible sheet of a character that plays itself.
+    public static Loadout Suggest(Character d,int path)=>d.Sheeted?Sheet.Suggest(d.Build.Sheet?d.Build:Sheet.Novice(d.Kind),d.Experience):Suggest(path,d.Budget);
+    public static bool Unspent(Character d)=>d.Sheeted?Suggest(d,0)!=d.Build:d.Build.Points<d.Budget;
     public static bool CanStudy(Character d,int slot)=>slot is 1 or 2 && d.Level>=slot+1;
     public static bool CanLearn(Character d,Loadout draft,out int known)
     {
         known=d.Learned;
+        if(d.Sheeted)return d.Fits(draft);
+        if(draft.Sheet)return false;
         if(!draft.Valid(d.Budget))return false;
         if(d.Level==1)return draft.First==0 && draft.Second==1;
         if(known==0 && draft.First/2!=draft.Second/2)return false;

@@ -7,25 +7,28 @@ namespace Catallaxy.Play;
 
 internal sealed partial class Landscape
 {
-    void CiderHoist(Pitch w)
+    Action CiderHoist(Pitch w)
     {
         var spindle=new Joinery(House.Mill);spindle.PressScrew();
-        var screw=MovingPart(spindle,w,default,5.291f);
         var ram=new Joinery(House.Mill);ram.PressPlate();
-        var plunger=MovingPart(ram,w,default,2.1f);
         var drips=new Joinery(House.Mill);drips.JuiceStream();
-        var falls=MovingPart(drips,w,P(0,.485f,1.715f));
-        var zero=screw.Position;
-        turns.Add((w.At,tick=>
+        return ()=>
         {
-            // The thread advances .468 m on every full turn.
-            float progress=world.Config.Reduced?.142f:.5f-.5f*Cos(tick*(Tau/806));
-            float turns=progress*1.275f;
-            screw.Rotation=P(0,w.Yaw-turns*Tau,0);
-            screw.Position=plunger.Position=zero+Vector3.Down*(turns*.468f);
-            falls.Scale=P(.06f+.94f*Mathf.SmoothStep(.414f,.931f,progress),1,1);
-            falls.Visible=progress>.45f;
-        }));
+            var screw=MovingPart(spindle,w,default,5.291f);
+            var plunger=MovingPart(ram,w,default,2.1f);
+            var falls=MovingPart(drips,w,P(0,.485f,1.715f));
+            var zero=screw.Position;
+            turns.Add((w.At,tick=>
+            {
+                // The thread advances .468 m on every full turn.
+                float progress=world.Config.Reduced?.142f:.5f-.5f*Cos(tick*(Tau/806));
+                float turns=progress*1.275f;
+                screw.Rotation=P(0,w.Yaw-turns*Tau,0);
+                screw.Position=plunger.Position=zero+Vector3.Down*(turns*.468f);
+                falls.Scale=P(.06f+.94f*Mathf.SmoothStep(.414f,.931f,progress),1,1);
+                falls.Visible=progress>.45f;
+            }));
+        };
     }
 }
 

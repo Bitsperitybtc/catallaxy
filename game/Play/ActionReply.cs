@@ -33,10 +33,15 @@ internal partial class Playfield
 
 internal partial class Overlay
 {
-    static float SlotX(Slot slot)
+    // Eight keys lie in two groups like the hand on the keyboard.
+    internal float Wing=>Me.Build.Sheet?300:259;
+    internal static readonly Slot[] sixKeys=[Slot.Q,Slot.W,Slot.E,Slot.R,Slot.D,Slot.F,Slot.Dodge],
+        eightKeys=[Slot.Q,Slot.W,Slot.E,Slot.R,Slot.A,Slot.S,Slot.D,Slot.F,Slot.Dodge];
+    Slot[] BarKeys=>Me.Build.Sheet?eightKeys:sixKeys;
+    float SlotX(Slot slot)
     {
-        int i=(int)slot;
-        return -207+(i-1)*65+(i>4?15:0)+(i>6?11:0);
+        int i=Array.IndexOf(BarKeys,slot);
+        return Me.Build.Sheet?-256+i*60+(i>3?16:0)+(i>7?16:0):-207+i*65+(i>3?15:0)+(i>5?11:0);
     }
     string Why(Attempt a)
     {
@@ -45,6 +50,11 @@ internal partial class Overlay
         string w=Keys.Label(Button.W);
         return a.Result switch
         {
+            Outcome.Unlearned when Me.Build.Sheet=>Keys.Label(Button.Book)+"   ·   Skill lernen",
+            Outcome.NoPower when Me.Build.Sheet=>$"Zu wenig SP   ·   {Floor(Me.Gauge)} von {Sim.Price(Me,a.Slot)}",
+            Outcome.NoTarget when Me.Kind==Kind.Nyra=>NoPrey(a.Slot),
+            Outcome.NeedRunes when Me.Kind==Kind.Thessa=>"Keine Sphäre   ·   Grundangriffe laden sie",
+            Outcome.NoTarget when Me.Kind==Kind.Thessa=>"Kein Ziel in Reichweite unter dem Mauszeiger",
             Outcome.Unlearned=>Game.View?.You.Data.Level<2?"Ab Stufe 2   ·   Techniken am Wegstein lernen":
                 "Am Wegstein mit "+Keys.Label(Button.Book)+" lernen",
             Outcome.Gap when Me.Kind==Kind.Iven && a.Slot==Slot.Q=>"Nachbild außer Sicht oder weiter als 14 m",
@@ -70,10 +80,17 @@ internal partial class Overlay
         };
     }
 
+    string NoPrey(Slot slot)=>Battle.Skilled(Me,slot) switch
+    {
+        Art.Cut=>"Keine Klinge zum Zurückrufen",Art.Shade=>"Der Schatten steht an keinem freien Platz",
+        _=>"Kein Ziel in Reichweite unter dem Mauszeiger"
+    };
     string Requires(Slot slot,bool disabled)
     {
+        if(disabled && Me.Build.Sheet)return "";
         if(disabled)return Keys.Variant==Layout.Reference?"":Game.View?.You.Data.Level<2?"St. 2":Keys.Label(Button.Book);
         if(slot==Slot.Dodge)return "";
+        if(Me.Build.Sheet && Me.Gauge<Sim.Price(Me,slot))return "SP";
         if(slot==Slot.R && Me.Kind==Kind.Kael && Me.Empowered<=Now && Me.Gauge<100)return Floor(Me.Gauge)+"%";
         bool tech=slot is Slot.D or Slot.F;
         int n=tech?Me.Build.Technique(slot):-1;

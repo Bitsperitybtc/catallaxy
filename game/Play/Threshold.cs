@@ -156,10 +156,10 @@ internal partial class Playfield
     float roomZoom;
     void Magnify(float direction)
     {
-        float v=Math.Clamp(Lens.Size+direction,7,31);
+        float v=Math.Clamp(Span+direction,Near,Far);
         if(streetZoom.HasValue && Land?.Occupied!=null)roomZoom=v;
         else streetZoom=null;
-        Lens.Size=v;
+        Span=v;
     }
     void RoomCamera(ref Vector3 center,bool reset)
     {
@@ -168,16 +168,16 @@ internal partial class Playfield
         {
             if(!streetZoom.HasValue)
             {
-                streetZoom=Lens.Size;
-                roomZoom=Min(Lens.Size,10.48f*h.Scale/1.53f);
+                streetZoom=Span;
+                roomZoom=Min(Span,10.48f*h.Scale/1.53f);
             }
             center=center.Lerp(Clearing.Ground(h.At,.69f),.612f);
-            Lens.Size=reset || Config.Reduced?roomZoom:Mathf.Lerp(Lens.Size,roomZoom,.094f);
+            Span=reset || Config.Reduced?roomZoom:Mathf.Lerp(Span,roomZoom,.094f);
         }
         else if(streetZoom is float outside)
         {
-            Lens.Size=reset || Config.Reduced?outside:Mathf.Lerp(Lens.Size,outside,.091f);
-            if(Abs(Lens.Size-outside)<.028f){Lens.Size=outside;streetZoom=null;}
+            Span=reset || Config.Reduced?outside:Mathf.Lerp(Span,outside,.091f);
+            if(Abs(Span-outside)<.028f){Span=outside;streetZoom=null;}
         }
     }
 
@@ -191,7 +191,7 @@ internal partial class Playfield
             if(V.DistanceSquared(home.At,Hero.At)>38*38)continue;
             bool inside=Land.Occupied==home;
             V step=home.Ground(new(0,Bellhouse.Depth+(inside?.152f:.203f)));
-            var q=(Pointer-Screen(step,home.Scale*(inside?.08f:.824f)))/(Zoom*home.Scale);
+            var q=(Pointer-Screen(step,home.Scale*(inside?.08f:.824f)))/(ScaleAt(step)*home.Scale);
             if(Abs(q.X)>(inside?.79f:.701f) || Abs(q.Y)>(inside?.406f:.748f))continue;
             h=home;leaving=inside;return true;
         }
@@ -261,7 +261,7 @@ internal partial class Overlay
                 Box(new(panel.X-148,panel.Y-32,296,62),Fade(ink,.958f),gold);
                 TextAt(h.Name,panel+Vector2.Up*12,18,gold,true,1,279);
                 TextAt(button+"   ·   "+text,panel+Vector2.Down*11,15,pale,false,1,277);
-                Disc(h.Door,.56f,Fade(mint,.88f),.113f,2);
+                Disc(h.Door,.56f,Fade(mint,.88f),.113f);
             }
             else if(leaving)
             {

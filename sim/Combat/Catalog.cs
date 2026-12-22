@@ -1,26 +1,73 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Catallaxy.World;
 
 // Values are persisted. Append future classes before the explicit creature range.
 public enum Kind : byte
 {
-    Kael, Iven, Liora, Sera, Orren, Nyra, Fenna, Tamo,
+    Kael, Iven, Liora, Sera, Orren, Nyra, Fenna, Tamo, Thessa,
     Trainer=32, Moss, Otter, Root, Moth, Stag, Cairn, Ram, Newt, Willow, Matriarch, Whale, Founder,
     Bumble, Boar, Crab, Heron, Iria,
     Lynx=64, Turret, Decoy
 }
 
-public enum Slot : byte { None, Q, W, E, R, D, F, Dodge, Basic }
+// A and S belong to the classes that arrange their own bar.
+public enum Slot : byte { None, Q, W, E, R, D, F, A, S, Dodge, Basic }
 public enum Shape : byte { Self, Ray, Arc, Disc, Dash, Ally, Charge }
 
-public readonly record struct Loadout(byte A,byte B,byte C,byte First,byte Second)
+// The three paths and two technique slots of a class. Classes with a full
+// character sheet use Ranks (four bits per art), Stats (seven per value) and
+// Bar: which art lies on which of the eight keys, four bits each, zero is free.
+public readonly record struct Loadout(byte A,byte B,byte C,byte First,byte Second,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ulong Ranks=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] ulong Stats=0,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] uint Bar=0)
 {
+    public const int Keys=8;
+    public Art On(Slot slot)
+    {
+        int at=(int)slot-1;
+        uint art=Sheet && at is >=0 and <Keys?Bar>>4*at&15:0;
+        return art==0?Art.None:(Art)(art-1);
+    }
+    public Slot Key(Art art)
+    {
+        for(int i=1;i<=Keys;i++)if(On((Slot)i)==art)return art==Art.None?Slot.None:(Slot)i;
+        return Slot.None;
+    }
+    Loadout Set(Slot slot,Art art)
+    {
+        int shift=4*((int)slot-1);
+        return this with {Bar=Bar&~(15u<<shift)|(art==Art.None?0u:(uint)art+1)<<shift};
+    }
+    // Lays an art on a key. Whatever lay there takes the place it came from.
+    public Loadout Put(Slot slot,Art art)
+    {
+        var from=Key(art);var there=On(slot);
+        var next=from==Slot.None?this:Set(from,there);
+        return next.Set(slot,art);
+    }
+    public Loadout Clear(Slot slot)=>Set(slot,Art.None);
+    [JsonIgnore] public bool Sheet=>Ranks!=0;
+    [JsonIgnore] public bool Complete=>Sheet || Points==7;
+    public int Rank(Art art)=>art==Art.None?0:(int)(Ranks>>(4*(int)art)&15);
+    public int Value(Stat stat)=>(int)(Stats>>(7*(int)stat)&127);
+    public Loadout With(Art art,int rank)
+    {
+        int shift=4*(int)art;
+        return this with {Ranks=Ranks&~(15UL<<shift)|(ulong)Math.Clamp(rank,0,15)<<shift};
+    }
+    public Loadout With(Stat stat,int value)
+    {
+        int shift=7*(int)stat;
+        return this with {Stats=Stats&~(127UL<<shift)|(ulong)Math.Clamp(value,0,127)<<shift};
+    }
     public int Points => A+B+C;
     public int this[int path]=>path switch {0=>A,1=>B,2=>C,_=>throw new ArgumentOutOfRangeException(nameof(path))};
-    public bool Valid(int budget=7,int mask=63) =>
+    public bool Valid(int budget=7,int mask=63) => Sheet?World.Sheet.Valid(this):
         A<=4 && B<=4 && C<=4 && Points<=Math.Clamp(budget,0,7) &&
         First<6 && Second<6 && First!=Second && (mask&(1<<First))!=0 && (mask&(1<<Second))!=0;
     public int Technique(Slot slot) => slot switch { Slot.D=>First, Slot.F=>Second, _=>-1 };
@@ -31,27 +78,30 @@ public readonly record struct Loadout(byte A,byte B,byte C,byte First,byte Secon
         0=>this with {A=(byte)Math.Clamp(A+delta,0,4)},1=>this with {B=(byte)Math.Clamp(B+delta,0,4)},
         2=>this with {C=(byte)Math.Clamp(C+delta,0,4)},_=>this
     };
-    public override string ToString()=>$"{A}/{B}/{C} · {First+1}+{Second+1}";
+    public override string ToString()=>$"{A}/{B}/{C} · {First+1}+{Second+1}"+(Sheet?$" · {Ranks:x}/{Stats:x}":"");
 }
 
 public record Skill(string Name,string Action,Shape Shape,int Impact,int Duration,int Rest,float Reach,float Width,
-    string Counter,bool Reactive=false);
+    string Counter,bool Reactive=false,bool Holds=false);
 public record PathSpec(string Name,string[] Steps);
 public record ServiceSpec(string Name,string Action);
 public record Hero(string Title,string Trait,string Color,int Health,float Speed,int Attack,int Interval,float Reach,
     Skill[] Skills,PathSpec[] Paths,ServiceSpec[] Travel)
 {
     public Skill SkillAt(Slot s,Loadout build) => s switch {
+        <Slot.Dodge when build.Sheet => build.On(s) is var art && art!=Art.None?Skills[(int)art]:Catalog.Free,
+        Slot.A or Slot.S => Catalog.Free,
         >=Slot.Q and <=Slot.R => Skills[(int)s-1],
-        Slot.D or Slot.F => Skills[4+build.Technique(s)],
+        Slot.D or Slot.F => Skills[4+Math.Clamp(build.Technique(s),0,Skills.Length-5)],
         Slot.Dodge => Catalog.Dodge, _ => Catalog.Basic
     };
 }
 
 public static partial class Catalog
 {
-    public const int Available = 8;
+    public const int Available = 9;
     public static readonly Skill Dodge=new("Ausweichen","Spurt mit kurzer Unverwundbarkeit",Shape.Dash,0,14,132,3.48f,0,"Landung abwarten",true);
+    public static readonly Skill Free=new("Freier Platz","Zieh einen Skill aus dem Skillbaum hierher.",Shape.Self,0,1,0,0,0,"");
     public static readonly Skill Basic=new("Grundangriff","Zum Ziel schlagen oder feuern",Shape.Arc,9,25,33,2.77f,1.06f,"Aus der Reichweite laufen");
     static PathSpec Branch(string name,params string[] steps)=>new(name,steps);
     static readonly Hero Kael=new("Eidbrecher","Bewegung und Treffer laden Eidbruch.", "e75949", 1060, 6.05f,46,33,2.77f,
@@ -101,9 +151,12 @@ public static partial class Catalog
         new("Wegweiser","Eine begehbare Route zum bekannten Ziel zeigen.")
     ]);
     public static Hero Get(Kind kind)=>kind switch {
-        Kind.Kael=>Kael,Kind.Iven=>Iven,Kind.Liora=>Liora,Kind.Sera=>Sera,Kind.Orren=>Orren,Kind.Nyra=>Nyra,Kind.Fenna=>Fenna,Kind.Tamo=>Tamo,
+        Kind.Kael=>Kael,Kind.Iven=>Iven,Kind.Liora=>Liora,Kind.Sera=>Sera,Kind.Orren=>Orren,Kind.Nyra=>Nyra,Kind.Fenna=>Fenna,Kind.Tamo=>Tamo,Kind.Thessa=>Thessa,
         _=>throw new ArgumentOutOfRangeException(nameof(kind),kind,"No playable kit")
     };
+    // Classes that grow by levels, attributes and a skill tree. The others
+    // still use seven points on three paths.
+    public static bool Sheeted(Kind kind)=>kind is Kind.Nyra or Kind.Thessa;
     public static bool Playable(Kind kind)=>(int)kind<Available;
     public static string Name(Kind kind)=>kind switch {
         Kind.Trainer=>"Stoßwache",Kind.Moss=>"Mooskappe",Kind.Otter=>"Bachotter",Kind.Root=>"Wurzelwicht",

@@ -41,7 +41,7 @@ internal partial class Playfield
         subject.Say(show.Time,"Schieferbruch   ·   "+Pad.Keys.Label(Button.Use)+" prüft Kaels Geleit",144);
         crossingClass=[Put(Kind.Kael,new(-13.15f,-.06f),true),Put(Kind.Sera,new(-14.64f,-1.92f),true)];
         Sim=show.Sim;Hero=subject.Body;
-        Lens.Size=Options.Has("--close")?12.5f:23;
+        Span=Options.Has("--close")?12.5f:23;
         Land=new Landscape(this);reelFrame=Wire.Inspect(show,subject);
         LastLevel=subject.Data.Level;
         ui.Versus=subject.Data.Versus;

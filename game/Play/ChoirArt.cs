@@ -57,7 +57,7 @@ internal partial class Overlay
         Diamond(tip,full?5.8f:3.1f,tint);
         if(u!=Me)
         {
-            if(full)Disc(u.At,.93f,tint,0,2.1f);
+            if(full)Disc(u.At,.93f,tint,0);
             return;
         }
         var point=Point(u.At)+Vector2.Down*(Game.Zoom*.63f+16);
@@ -92,11 +92,11 @@ internal partial class Overlay
                 Diamond(Point(f.A,.4f),7,gold);Diamond(Point(f.B,.4f),7,gold);
                 break;
             case FieldKind.Trap:
-                Disc(f.A,f.Radius,col,.05f,2);
+                Disc(f.A,f.Radius,col,.05f);
                 for(int i=0;i<5;i++)
                 {
                     float rot=i*Tau/5+.11f;
-                    var pt=p+Offset(new V(Cos(rot),Sin(rot))*f.Radius);
+                    var pt=p+Offset(new V(Cos(rot),Sin(rot))*f.Radius,f.A);
                     Triangle(pt,pt.Lerp(p,.3f)+Vector2.Left*3,pt.Lerp(p,.3f)+Vector2.Right*3,col);
                 }
                 if(f.Start>Now)Disc(f.A,f.Radius*(f.Start-Now)/19f,gold,0);

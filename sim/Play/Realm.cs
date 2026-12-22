@@ -173,13 +173,14 @@ public sealed partial class Realm
             data=new(){Id=Data.Id(),Name=clean,Kind=kind,Health=Catalog.Get(kind).Health,
                 Position=new(-3+(Players.Count%5)*2.5f,1.3f+2.35f*(Players.Count/5%4))};
             if(!Terrain.CanStand(data.Position))data.Position=V.Zero;
+            data.OpenSheet();
             if(!bot){Data.Heroes.Add(key,data);Change("arrival",data.Id);}
         }
         var body=Sim.Spawn(data.Kind,1,data.Position,data.Build);
         body.Name=data.Name;
         body.Hp=Math.Clamp(data.Health,0,body.MaxHp);
         body.Contact=data.Contact;
-        Array.Copy(data.Timers,body.Timers,9);
+        data.Timers.CopyTo(body.Timers,0);
         CheckShore(data,body);
         if(!(Lake.Surface(body.At)?Terrain.Surface.Open(body.At):Province.Open(body.At)))body.At=Province.Place(data.Home).At;
         var player=new Player(data,body){JoinedAt=Time,LastPacket=Time,Bot=bot};
@@ -297,7 +298,7 @@ public sealed partial class Realm
             else d.Position=u.At;
             d.Health=u.Hp;
             d.Contact=u.Contact;
-            Array.Copy(u.Timers,d.Timers,9);
+            u.Timers.CopyTo(d.Timers,0);
         }
     }
     public void Save()
@@ -324,7 +325,7 @@ public sealed partial class Realm
             if(p.Choir!=0)StopSinging(p);
         }
         if(!p.InBattle && u.Input.Cast is Slot.D or Slot.F &&
-            (p.Rank<2 || (p.SkillMask&(1<<u.Build.Technique(u.Input.Cast)))==0))
+            !p.Data.Sheeted && (p.Rank<2 || (p.SkillMask&(1<<u.Build.Technique(u.Input.Cast)))==0))
         {
             var command=u.Input;
             u.LastAttempt=new(command.Number,Time,Time,0,command.Cast,command.Aim,command.Selected,Outcome.Unlearned);
@@ -402,9 +403,16 @@ public sealed partial class Realm
     }
     public void Advance(Player p,int amount)
     {
-        int prior=p.Rank;
-        p.Data.Experience=Math.Min(Progress.Steps[^1],p.Data.Experience+Math.Max(0,amount));
-        if(p.Rank>prior)p.Say(Time,$"Meisterschaft {p.Rank}   ·   B öffnet dein Talentbuch",270);
+        int prior=p.Rank,level=p.Data.BaseLevel,job=p.Data.JobLevel;
+        p.Data.Experience=Math.Min(Progress.Cap(p.Data.Kind),p.Data.Experience+Math.Max(0,amount));
+        if(p.Data.Sheeted)
+        {
+            if(p.Data.BaseLevel==level && p.Data.JobLevel==job){Dirty=true;return;}
+            Sim.Emit(Spark.Rise,p.Body,p.Body.At,default,p.Data.BaseLevel);
+            p.Say(Time,p.Data.JobLevel>job?$"Level {p.Data.BaseLevel}   ·   Job {p.Data.JobLevel}   ·   Neuer Skillpunkt, B öffnet den Skilltree":
+                $"Level {p.Data.BaseLevel}   ·   Neue Statuspunkte, B öffnet deine Werte",270);
+        }
+        else if(p.Rank>prior)p.Say(Time,$"Meisterschaft {p.Rank}   ·   B öffnet dein Talentbuch",270);
         Dirty=true;
     }
 
@@ -535,9 +543,19 @@ public sealed partial class Realm
         }
     }
 
+    // New points may be spent on the road. Taking points back needs a camp.
+    static bool Grows(Player p,Loadout kit)=>p.Data.Sheeted && Sheet.Grows(p.Data.Build,kit);
     void ApplyBuild(Player p,Loadout kit)
     {
-        if(!Peace(p) || !Province.Refuge(p.Body.At)){p.Say(Time,"Nur am sicheren Rastplatz");return;}
+        if(!Peace(p) || !Province.Refuge(p.Body.At) && !Grows(p,kit)){p.Say(Time,"Nur am sicheren Rastplatz");return;}
+        if(p.Data.Sheeted)
+        {
+            if(!p.Data.Fits(kit)){p.Say(Time,"Dafür fehlen noch Punkte");return;}
+            bool grown=kit with {Bar=0}!=p.Data.Build with {Bar=0};
+            EquipPage(p,kit);
+            if(grown)p.Say(Time,"Gelernt   ·   "+FieldNotes.Summary(p.Body.Kind,kit));
+            return;
+        }
         if(!Mastery.CanLearn(p.Data,kit,out int learned))
         {
             p.Say(Time,p.Data.Learned==0?"Zuerst ein empfohlenes Paar wählen":"Noch keine weitere Technik frei");

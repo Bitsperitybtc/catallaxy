@@ -124,13 +124,13 @@ public sealed partial class Rival
             if(escape && duty.Radius==0 && me.DrawFrom>0 && me.Gauge is >=68 and <90 && range<9.3f &&
                (mark!=default && !outside || look.Incoming!=default || range<3.8f) &&
                WindPath.Cross(arena,me,mark,target,edge,out var launch))
-                return new(launch,target,Slot.E,Selected:enemy.Id,Drawing:true);
+                return new(launch,target,Slot.E,Selected:enemy.Id,Held:Slot.Q);
             if(me.Build.C==4 || me.Gauge>=100 || me.DrawFrom>0 && now-me.DrawFrom>48 ||
                range<3.66f && !Cautious && !escape)return Cast(Slot.Q,target);
             V jog=mark!=default && !outside ? WindPath.Sidestep(axis,edge,mark,range)
                 :edge+(range>10.9f?.7f:range<7.3f?-.84f:0)*axis;
             if(duty.Radius>0 && V.Distance(me.At+jog*1.3f,duty.At)>1.86f)jog=duty.At-me.At;
-            return new(AvoidEdge(jog,1),target,Drawing:true);
+            return new(AvoidEdge(jog,1),target,Held:Slot.Q);
         }
         if(range<8.14f && Free(Slot.W))
         {
@@ -230,35 +230,8 @@ public sealed partial class Rival
         return null;
     }
 
-    Order? Shade()
-    {
-        if(Technique(4,out var breakGear))
-        {
-            if(look.Equipment)return Cast(breakGear,look.Device);
-            if(range<6.87f && (enemy.Disabled || range>3 || me.Timers[(int)Slot.Q]>now+17))return Cast(breakGear,aim);
-        }
-        if(Technique(1,out var injury) && range<7 && (enemy.Kind==Kind.Sera || range<3.65f))return Cast(injury,Anticipate(9));
-        if(range<2.94f && Free(Slot.Q))return Cast(Slot.Q);
-        if(Technique(3,out var jump) && range<3.72f && me.Rooted<=now &&
-            (enemy.Guard || look.Incoming!=default || Cautious && me.Gauge<55))return Cast(jump,enemy.At+axis*1.63f);
-        if(range<6.13f && Free(Slot.R) && (me.Gauge>=42 || enemy.Life<.46f || enemy.Disabled || me.Build.C==4 && look.Equipment))
-            return Cast(Slot.R,enemy.At);
-        if(me.Rooted<=now && range<4.68f && Technique(0,out var switchSide))return Cast(switchSide,enemy.At);
-        if(me.Rooted<=now && Free(Slot.E) && range>2.25f && range<7)
-        {
-            var echo=arena.Shadow(me,enemy.At);
-            if(echo!=null && V.Distance(echo.A,enemy.At)<2.78f && V.Distance(echo.A,me.At)<(me.Build.B==4?6.8f:9.33f))
-                return Cast(Slot.E,echo.A);
-            if(Free(Slot.W))return Cast(Slot.W,Battle.Limit(me.At,Anticipate(10)+axis*.44f,6.65f));
-        }
-        if(range<5.2f && Technique(5,out var trap))return Cast(trap,Anticipate(12));
-        if(range<6 && enemy.Kind is Kind.Iven or Kind.Tamo or Kind.Liora && Technique(2,out var fog) &&
-            me.Timers[(int)Slot.E]>now+30 && now>=feint)
-        {feint=now+180;return Cast(fog,me.At+axis*1.68f);}
-
-        if(range>6 && range<9 && Free(Slot.Dodge) && !Cautious && me.Rooted<=now)return Cast(Slot.Dodge,aim,axis);
-        return null;
-    }
+    Order? Shade()=>NightPath.Next(arena,me,new(enemy.At,Anticipate(6),Anticipate(Cautious?22:14),enemy.Life,enemy.Disabled,enemy.Id),Free);
+    Order? Elements()=>ElementPath.Next(arena,me,new(enemy.At,Anticipate(8+(Cautious?4:0)),Anticipate(Min(34,9+range*3)),enemy.Life,enemy.Disabled,enemy.Id),Free);
     Order? Hunt()
     {
         var pet=arena.Follower(me);

@@ -9,7 +9,7 @@ varying flat float nib;
 void vertex() {
     float q = UV.y;
     vec4 world = MODEL_MATRIX * vec4(UV.x - 0.5, 0.0, q, 1.0);
-    if (INSTANCE_CUSTOM.w > 5.5 && INSTANCE_CUSTOM.w < 6.5) {
+    if (INSTANCE_CUSTOM.w > 5.51 && INSTANCE_CUSTOM.w < 6.5) {
         world = MODEL_MATRIX * vec4(UV.x*(1.-q),UV.x*q,q,1.);
         world.xyz += 4.0*q*(1.-q)*INSTANCE_CUSTOM.xyz*UV.x;
     } else {
@@ -31,6 +31,11 @@ void fragment() {
     vec3 light = vec3(1.0,1.0,0.89);
     vec3 accent = vec3(1.39,.718,.203);
     vec3 out_color;
+    bool gleam=nib>17.5 && nib<19. || nib>=30.;
+    if(nib>19.5) {
+        float code=floor(fract(nib)*500.+.5),n=mod(code,20.),i=floor(code/20.);
+        t=(i+t)/max(1.,n);bulb=max(0.,4.*t*(1.-t));
+    }
     if (nib < .5) {
         // Split vane with an asymmetric trailing edge and ivory shaft.
         float barb = t*12.0-x*.81;
@@ -72,7 +77,7 @@ void fragment() {
         fade = (1.-smoothstep(edge-a,edge+a,x))*smoothstep(inner-a,inner+a,x);
         out_color = mix(dye*.31,light,smoothstep(-.02,.04,s));
         out_color = mix(out_color,accent,smoothstep(.67,.84,x/max(.01,edge)));
-    } else if (nib < 5.5) {
+    } else if (nib < 5.51) {
         // Swept blade with offset bevel, lacquer and a hand-painted gold edge.
         float w = max(.001,pow(bulb,.72));
         float v = s/w;
@@ -90,11 +95,16 @@ void fragment() {
         float white=1.-smoothstep(.009,.051+a*.34,abs(f-.916));
         out_color=mix(dye*.091,dye*1.72,core);
         out_color=mix(out_color,accent*1.31,leaf);
-        out_color+=light*(white*1.61+nick*.34);
+        bool cold=nib<5.99;
+        if(cold) {
+            leaf=0.;
+            out_color=mix(dye*.12,dye*1.3,core);
+        }
+        out_color+=(cold?vec3(.85,.95,1.1):light)*(white*1.61+nick*.34);
         fade=(.1*steel+.54*steel*steel+white*.78+leaf*.33+nick*.37);
         fade*=smoothstep(.08,.47,f)*(1.-smoothstep(.957,1.0,f));
         // The beginning and end of the gesture fade along the swing.
-        float lum=mix(clamp((nib-6.)/.44,0.,1.),COLOR.a,t);
+        float lum=mix(clamp((nib-(cold?5.53:6.))/.44,0.,1.),COLOR.a,t);
         opacity=lum;
     } else if(nib<7.5) {
         // A split in the earth with a thin hot centre. The two sides
@@ -212,6 +222,24 @@ void fragment() {
         float band=1.-smoothstep(.08,.99,x);
         fade=fall*band*(.12+fluting*.26+core*.59)*(1.-.6*t);
         out_color=dye*1.52+light*(.74*core+.179*fluting);
+    } else if(gleam) {
+        // Cold light on steel: a hard leading edge, a body that thins out
+        // behind it and nothing warm. Nyra's blades leave this.
+        float w=max(.01,pow(bulb,.55));
+        float v=s/w;
+        float lead=smoothstep(.98,.8,v)*smoothstep(.35,.82,v);
+        float body=smoothstep(-1.,.75,v)*(1.-smoothstep(.86,1.,v));
+        float hair=1.-smoothstep(.0,.05+a*.3,abs(v+.18));
+        fade=body*body*.62+lead*.9+hair*.3*bulb;
+        out_color=mix(dye*.42,dye*1.5,body)+vec3(.82,.92,1.08)*(lead*.95+hair*.25);
+    } else if(nib>16.5) {
+        // Dry ink. Matte, nearly opaque, frayed where the brush lifts.
+        float w=max(.01,pow(bulb,.42));
+        float bristle=.5+.3*sin(s*23.+t*3.)+.2*sin(s*51.-t*5.);
+        float lift=smoothstep(.62,.05,t)*.75;
+        float v=x/w;
+        fade=(1.-smoothstep(.78-a,1.,v+.16*bristle*v))*(1.-lift*smoothstep(.35,.75,bristle));
+        out_color=dye;
     } else {
         // Ivory primary feather. Split barbs angle back toward the wrist.
         float vane=pow(bulb,.72)*(.81+.21*s);

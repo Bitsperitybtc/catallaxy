@@ -66,12 +66,15 @@ internal static partial class Checks
         }
         Test(realm.Report?.Winner>0 && realm.Match==null && !a.InBattle,"round ended");
         var report=realm.Report!;
-        Test(a.Body.At==origin && a.Body.Hp==477 && a.Body.Build.Points==0 &&
+        // Coming home on a beat of the recovery already heals once.
+        int home=a.Body.Hp;
+        Test(home==477 || realm.Sim.Now%30==0 && home is >477 and <=507,"restore health");
+        Test(a.Body.At==origin && a.Body.Build.Points==0 &&
             a.Body.Timers[1]==117 && a.Data.Services[1]==9500,"restore stats and cooldowns");
         Test(realm.Data.Stories.Count==1 && realm.Data.ActiveMatch==0,"one entry");
         var reboot=new Realm(store);
         var saved=reboot.Enter(key,"Ines",Kind.Iven);
-        Test(reboot.Report?.Id==report.Id && saved.Data.Health==477 && saved.Data.Versus==Loadout.Template(1),"report after restart");
+        Test(reboot.Report?.Id==report.Id && (saved.Data.Health==477 || saved.Data.Health==home) && saved.Data.Versus==Loadout.Template(1),"report after restart");
         Console.WriteLine($"{mode} victory={report.Winner} ticks={report.Ticks} control={report.Left}/{report.Right} reason={report.Reason} players={report.Lines.Length} bots={report.Lines.Count(x=>x.Bot)} dmg={report.Lines.Sum(x=>x.Damage)}");
         return report;
     }

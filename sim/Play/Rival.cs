@@ -151,7 +151,7 @@ public sealed partial class Rival
             error=(dice.NextSingle()-.5f)*(style==Approach.Press?.89f:.59f);
         }
         var cmd=Decide(sim,self,task);
-        held=cmd with {Cast=Slot.None,Attack=cmd.Cast==Slot.None && cmd.Attack,Drawing=cmd.Cast is Slot.None or Slot.E && cmd.Drawing};
+        held=cmd with {Cast=Slot.None,Attack=cmd.Cast==Slot.None && cmd.Attack,Held=cmd.Cast is Slot.None or Slot.Dodge || me.Kind==Kind.Liora && cmd.Cast==Slot.E?cmd.Held:Slot.None};
         return cmd with {Number=now+1};
     }
     void Reset()
@@ -174,7 +174,7 @@ public sealed partial class Rival
     float range,hp;
     bool urgent;
     bool Cautious=>style==Approach.Read;
-    readonly int[] retry=new int[9];
+    readonly int[] retry=new int[(int)Slot.Basic+1];
     int lastReport=-1;
     bool Free(Slot s)=>now>=retry[(int)s] &&
         (me.Timers[(int)s]<=now+1 || arena.Next(me,s)==ActionStep.Follow);
@@ -222,9 +222,13 @@ public sealed partial class Rival
         urgent=task.Rush && far;
         if(!enemy.Valid)
         {
-            if(!objective && now-lastSpotted>42)
-                return arena.Ground is Province {Arena:WarMode.Duel} && V.DistanceSquared(me.At,War.Center)>1?
-                    new(War.Center-me.At,War.Center):default;
+            if(!objective && arena.Ground is Province {Arena:WarMode.Duel})
+            {
+                // Look around the corner where the enemy went, then search.
+                V place=(now-lastSpotted<150 && V.DistanceSquared(me.At,oldSpot)>1?oldSpot-War.Center:Court.Patrol(now));
+                return new(Court.Toward(me.At-War.Center,place)+War.Center-me.At,place+War.Center);
+            }
+            if(!objective && now-lastSpotted>42)return default;
             V target=far?goal:now-lastSpotted<51?oldSpot:goal;
             return V.DistanceSquared(me.At,target)>.26f?new(target-me.At,target):default;
         }
@@ -288,7 +292,7 @@ public sealed partial class Rival
         if(defending && (Cautious || me.Kind==Kind.Nyra))return new(edge,aim);
         Order? cast=me.Kind switch {
             Kind.Kael=>Sword(),Kind.Iven=>Runes(),Kind.Liora=>Bow(),Kind.Sera=>Music(),
-            Kind.Orren=>Shield(),Kind.Nyra=>Shade(),Kind.Fenna=>Hunt(),Kind.Tamo=>Forge(),_=>null
+            Kind.Orren=>Shield(),Kind.Nyra=>Shade(),Kind.Fenna=>Hunt(),Kind.Tamo=>Forge(),Kind.Thessa=>Elements(),_=>null
         };
         if(cast.HasValue)return cast.Value;
         float reach=me.Kit!.Reach;
@@ -297,6 +301,10 @@ public sealed partial class Rival
         bool closing=sim.Ground is Province {Arena:WarMode.Duel} && now-sim.ContestStart>2100 && hp<=enemy.Life+.05f;
         V step=axis;
         if(!ranged && range<Min(reach-.42f,2.4f))step=me.Kind==Kind.Nyra?edge:edge*.6f+axis*.38f;
+        // Between two bursts she stays out of a front liner's arm and lets the
+        // blades work. She only walks in with a step or a moon ready.
+        if(me.Kind==Kind.Nyra && !closing && !objective && !enemy.Disabled && enemy.Kind is Kind.Kael or Kind.Orren or Kind.Tamo &&
+            me.Build.Key(Art.Hook) is var hook && (hook==Slot.None || !Free(hook)) && me.Invisible<=now && range<4.6f)step=-axis+edge*.7f;
         if(ranged)
         {
             float keep=Cautious?reach*.84f:reach*.59f;

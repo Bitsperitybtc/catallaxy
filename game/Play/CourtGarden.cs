@@ -58,7 +58,7 @@ internal sealed partial class Landscape
         }
     }
 
-    readonly System.Collections.Generic.List<(Sprite3D Plant,V At)> topiary=[];
+    readonly System.Collections.Generic.List<(MeshInstance3D Plant,V At)> topiary=[];
     static bool GrassPatch(float x,float z)
     {
         if(Abs(x-Citadel.Water)<6.285f || Abs(x-Citadel.Gate)<2.023f)return false;
@@ -73,32 +73,20 @@ internal sealed partial class Landscape
     {
         var rng=new Random(58215);
         float R(float a,float b)=>a+(b-a)*rng.NextSingle();
-        var meadow=new Geometry();
         Color[] flowers=[new("ffe8a3"),new("cee7fa"),new("fffaf0"),new("ff8352")];
-        for(int j=0;j<16359;j++)
+        System.Collections.Generic.List<float> blades=[],blooms=[];
+        for(int j=0;j<92000;j++)
         {
-            float x=R(-76,76),z=R(-35,35);
+            float x=R(-78,78),z=R(-36,36);
             if(!GrassPatch(x,z))continue;
-            var col=new Color((j%3) switch {0=>"7e9849",1=>"546e43",_=>"a8b747"});
-            var a=P(x,.03f,z);
-            for(int s=-1;s<=1;s+=2)
-                meadow.Tri(a+P(.031f,0,0),a-P(.031f,0,0),a+P(s*.126f,R(.092f,.26f),-.063f),col,P(0,1,1));
-            if(j%23==0)
-            {
-                for(int l=0;l<9;l++)
-                {
-                    var q=a+P(R(-.62f,.62f),R(.06f,.28f),R(-.44f,.44f));
-                    meadow.Quad(q+P(-.056f,0,0),q+P(0,.087f,0),q+P(.07f,0,0),q+P(0,-.077f,0),flowers[j%4],P(0,1,1));
-                }
-            }
-            if(j%103==0)forest.Foliage(castle!,a,R(.44f,.86f),j,true);
+            Forest.Tussock(blades,rng,x,z,R(.5f,.85f));
+            if(j%19==0 && Drift(x*1.9f,z*1.9f)>.7f)Forest.Bloom(blooms,rng,x,z,j/19);
+            if(j%617==0)forest.Plant(castle!,Growth.Bush,P(x,0,z),R(.4f,.75f),j);
         }
-        meadow.Build(castle!,false);
+        forest.Lawn(castle!,blades,blooms);
         for(int i=0;i<2;i++)
         {
             int side=i==0?-1:1;
-            var baseAt=Citadel.Tower(i);
-            Pixels.Shadow(castle!,treeShadow,Clearing.Ground(baseAt),3.7f);
             for(int k=0;k<6;k++)
             {
                 float x=k%2==0?Citadel.Gate-1.947f:Citadel.Gate+1.944f;
@@ -106,12 +94,12 @@ internal sealed partial class Landscape
                 if(k%2==1)Ivy(g,site+P(-.581f,3.464f,0),13);
                 else Lamp(g,site,1.143f);
                 for(int j=0;j<3;j++)
-                    forest.Foliage(castle!,site+P(R(-.38f,.38f),.01f,R(-.875f,.875f)),R(.686f,.942f),j+3*k,true);
+                    forest.Plant(castle!,Growth.Bush,site+P(R(-.38f,.38f),0,R(-.875f,.875f)),R(.5f,.7f),j+3*k);
             }
             for(int j=0;j<10;j++)
             {
                 var s=P(56.86f+(j%3)*1.35f,.036f,side*(12.42f+.847f*j));
-                var hedge=forest.Foliage(castle!,s,.477f+j*.013f,j,j%3!=0);
+                var hedge=forest.Plant(castle!,j%3!=0?Growth.Bush:Growth.Tall,s,.477f+j*.013f,j);
                 if(j%3==0)topiary.Add((hedge,new(s.X,s.Z)));
             }
             // Clipped gardens along both banks and the inner cloister.
@@ -120,14 +108,14 @@ internal sealed partial class Landscape
                 float z=side*(x==7?12.43f:8.659f);
                 var a=P(x,.017f,z);
                 int type=(int)Abs(x*3)+i;
-                var spruce=forest.Foliage(castle!,a,.619f,type,false);
-                topiary.Add((spruce,new(x,z)));spruce.Modulate=new Color("c9e6be");
+                var spruce=forest.Plant(castle!,Growth.Tall,a,.6f,type,(new(.13f,.34f,.24f),new(.5f,.7f,.34f)));
+                topiary.Add((spruce,new(x,z)));
                 g.Pole(a,a+P(0,.173f,0),1.661f,1.713f,rampart,12);
                 g.Pole(a+P(0,.16f,0),a+P(0,.193f,0),1.46f,1.46f,moss,12);
                 for(int j=0;j<8;j++)
                 {
                     var off=P(Cos(j*Tau/8),0,Sin(j*Tau/8));
-                    forest.Foliage(castle!,a+off*1.153f,.543f+.061f*Cos(87.71f*j),j+type,true);
+                    forest.Plant(castle!,Growth.Bush,a+off*1.1f+P(0,.12f,0),.4f+.05f*Cos(87.71f*j),j+type);
                     if(j%2==0)g.Ball(a+off*1.55f+P(0,.322f,0),P(.291f,.23f,.27f),flowers[j/2],7,4);
                 }
             }

@@ -12,6 +12,7 @@ internal static partial class Checks
         {
             var names=new HashSet<string>();
             var kind=(Kind)k;
+            if(Catalog.Sheeted(kind))continue;
             for(int p=0;p<3;p++)
             {
                 var design=FieldNotes.Path(kind,p);
@@ -24,7 +25,7 @@ internal static partial class Checks
                 }
                 var sheet=Loadout.Template(p);
                 Test(FieldNotes.Style(kind,sheet)==Catalog.Get(kind).Paths[p].Name,"readable name");
-                Test(FieldNotes.Summary(kind,sheet).Contains(Catalog.Get(kind).SkillAt(Slot.F,sheet).Name),"summary includes second art");
+                if(!Catalog.Sheeted(kind))Test(FieldNotes.Summary(kind,sheet).Contains(Catalog.Get(kind).SkillAt(Slot.F,sheet).Name),"summary includes second art");
             }
         }
         var training=new StudyPlan(null);

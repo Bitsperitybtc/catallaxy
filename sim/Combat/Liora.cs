@@ -176,7 +176,7 @@ public sealed partial class Battle
     public bool Interrupt(Unit u,Unit v,int delay)
     {
         var a=v.Action;
-        if(a.Ready || a.Slot==Slot.Dodge || a.Landed && !(a.Slot==Slot.R && v.Kind==Kind.Sera))return false;
+        if(a.Ready || a.Slot==Slot.Dodge || a.Landed && !(a.Slot==Slot.R && v.Kind is Kind.Sera or Kind.Nyra))return false;
         if(!Disable(u,v,delay))return false;
         foreach(var f in Fields)
             if(f.Owner==v.Id && f.Kind==FieldKind.Song)f.End=Now;

@@ -70,7 +70,7 @@ internal static partial class Checks
             Console.WriteLine($"{fight.Frame} {u.Name} {a.Slot} {a.Result}");
         };
         Test(w.Match is {Launched:true,Needed:16} && crew.All(p=>!p.Bot && p.InBattle) &&
-            crew.All(p=>p.Body.Build.Points==7),"32 active seats");
+            crew.All(p=>p.Body.Build.Complete),"32 active seats");
         while(fight.Frame<Breach.End)
         {
             fight.Next();

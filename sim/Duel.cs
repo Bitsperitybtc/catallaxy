@@ -13,12 +13,14 @@ public enum Act
     Idle, Basic, Cut, Reverse, Lift, Parry, Counter, Hook, Pull, Dash, Awaken,
     Thrust, Sweep, Smash, Feint, Step, Stun, Down
 }
-public enum Cue { Slash, Dash, Cast, Hit, Hurt, Slam, Down, Win, Parry, Awaken, Tether, Warn, Bow, Gale, Chime, Cadence, Footsteps, Hush, Lullaby, Horn, Stone, Avalanche, Toll, Smith, Turn, Hiss, Barrage, Buckler, Ebony, Fold, Crescent, Whistle, Twin, Claw, Latch, Muzzle, Rotor, Blowoff, Timber, Breach, Pulley, Beacon, Summons, Coda, Hold, Clasp, RuneRise, RuneFall, Draw, FirstBell, Plate, Veil, Signal, Fracture, Cables, Unready, StepOrder, Challenge, Feint, Anchor, Crack, Slip, Shell, Sand, Heart, Pin, Cross, Vault, Vane, Flock, Loose, Loop, Bearing, Bird,
+public enum Cue { Hurl, Ricochet, Lodge, Homing, Barb, Nightfall, Riposte, Pilfer, Venom, Inferno, Thunder, Suction, Icebound, Shards, Kickoff, Execute, Phase, Slash, Dash, Cast, Hit, Hurt, Slam, Down, Win, Parry, Awaken, Tether, Warn, Bow, Gale, Chime, Cadence, Footsteps, Hush, Lullaby, Horn, Stone, Avalanche, Toll, Smith, Turn, Hiss, Barrage, Buckler, Ebony, Fold, Crescent, Whistle, Twin, Claw, Latch, Muzzle, Rotor, Blowoff, Timber, Breach, Pulley, Beacon, Summons, Coda, Hold, Clasp, RuneRise, RuneFall, Draw, FirstBell, Plate, Veil, Signal, Fracture, Cables, Unready, StepOrder, Challenge, Feint, Anchor, Crack, Slip, Shell, Sand, Heart, Pin, Cross, Vault, Vane, Flock, Loose, Loop, Bearing, Bird,
     Sweep, Reap, Upstroke, Pierce, Rebound, Windlass, Inlay, Uphold, Backlash, Riven, Splinter, Banner, Fetters, Brace, Strafe,
     Quartz, Stylus, Prism, Rain, Reserve, Echo, String, Spool, Gemlock, Gather, Glass, Descent, Tide, Helix, Dome, Breaking, Rift,
     Baton, Breath, Choir, Magnolia, Chandelier, Bronze, Peal, Overtone, Measure, Answer, ChoirBass, StrikeBell,
     Vow, Cantor, Antiphon, Pilgrim, Benediction, Rest, Release, Discord, Wingbeats, Lintel, PathChime,
-    Nectar, Sneeze, Trot, Basket, Rattle, Snapper, Bobber, Harpoon, Satchel, Pearl, Clink }
+    Nectar, Sneeze, Trot, Basket, Rattle, Snapper, Bobber, Harpoon, Satchel, Pearl, Clink,
+    Stitch, Knot, Rip, Critical, Moonset,
+    Ignite, Blast, Geyser, Quake, Whirl, Overture, Comet, Shield, Mote }
 public readonly record struct Effect(Cue Cue,V At,V Direction,int Value=0);
 public readonly record struct Command(V Move,V Aim,Ability Key=Ability.None,bool Attack=false);
 public readonly record struct Motion(int Impact,int Duration,float Range=0,float Angle=0,int Damage=0);

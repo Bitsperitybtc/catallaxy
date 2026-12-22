@@ -33,10 +33,12 @@ public sealed class Playback
             if(push!=default)position=s.Sim.Ground.Path(u,position,position+push);
         }
         bool cancel=Battle.InterruptsBasic(u,cmd,s.Sim.Now) && u.Stunned<=s.Sim.Now && u.Rooted<=s.Sim.Now;
-        if(!cancel && !Battle.FreeFeet(u,s.Sim.Now) || s.You.Casting!=null || cmd.Move==default ||
-            cmd.Cast!=Slot.None)return position;
+        if(!cancel && !Battle.FreeFeet(u,s.Sim.Now) || s.You.Casting!=null || cmd.Cast!=Slot.None ||
+            cmd.Move==default && u.Drift==default)return position;
         var walk=Battle.Normal(cmd.Move,default);
-        return s.Sim.Walk(u,position,position+walk*(Battle.StepPace(u,walk,s.Sim.Now)/60));
+        // Skid reads the ground below the figure and keeps its slide in Me.
+        u.At=position;
+        return s.Sim.Walk(u,position,position+s.Sim.Skid(u,walk*(Battle.StepPace(u,walk,s.Sim.Now)/60)));
     }
     public void Receive(Snapshot next)
     {
@@ -88,7 +90,7 @@ public sealed class Playback
         }
         var u=Frame.Me;
         var moved=predict?Walk(Frame,u.At,cmd):u.At;
-        if(u.Kind==Kind.Liora && cmd.Drawing && u.DrawFrom>0)
+        if((u.Kind==Kind.Liora || u.Holding!=Slot.None) && cmd.Drawing && u.DrawFrom>0)
             u.Face=Battle.Normal(cmd.Aim-moved,u.Face);
         else if(moved!=u.At && u.DrawFrom<=0)u.Face=Battle.Normal(moved-u.At,u.Face);
         LocalStride=moved-u.At;

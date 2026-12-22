@@ -15,7 +15,7 @@ internal partial class Playfield
         if(Land?.Occupied is not {} h || InMatch || !Hero.Alive || Hero.InCombat(Time) ||
            Pad.Panel!=Layer.Game || Pad.Aiming!=Slot.None || Input.IsKeyPressed(Key.Ctrl))return null;
         var pos=Screen(h.Tenant,.864f);
-        var q=(Pointer-pos)/Zoom;
+        var q=(Pointer-pos)/ScaleAt(h.Tenant);
         if(Abs(q.X)<=.63f && Abs(q.Y)<=.932f)return h;
         var tag=Pointer-Screen(h.Tenant,2.1f)+new Vector2(0,13);
         return Abs(tag.X)<54 && Abs(tag.Y)<17?h:null;

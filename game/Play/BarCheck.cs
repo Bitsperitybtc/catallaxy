@@ -41,7 +41,10 @@ internal partial class Playfield
             }
             uiActions++;
         }
-        Vector2 Bar(float x,float y)=>new(720+Config.Scale*x,790+Config.Scale*y);
+        Loadout BarKit()=>Catalog.Sheeted(Hero.Kind)?Sheet.Veteran(Hero.Kind):Loadout.Template(1);
+        // Eight keys push the world shortcuts further out.
+        float far=ui.Wing-259;
+        Vector2 Bar(float x,float y)=>new(720+Config.Scale*(x>200?x+far:x),790+Config.Scale*y);
         Vector2 Center(float x,float y)=>new(720+Config.Interface*(x-720),405+Config.Interface*(y-405));
         if(f==0)
         {
@@ -97,14 +100,14 @@ internal partial class Playfield
         if(f==51)
         {
             Require(Pad.Panel==Layer.Book,"open book");
-            Click(Center(598,427));
+            ui.StudyDraft(BarKit());
         }
         if(f==53){PointerAt(Center(663,372));Snap("Buch");}
         if(f==55)Click(Center(1215,667));
         if(f==57)
         {
-            Require(Pad.Panel==Layer.Game && Hero.Build==Loadout.Template(1),"apply preset");
-            PointerAt(Bar(-12,-41));Snap("Signatur");
+            Require(Pad.Panel==Layer.Game && Hero.Build==BarKit(),"apply draft");
+            PointerAt(ui.SkillCenter(Slot.R));Snap("Signatur");
         }
         if(f==58)Require(ui.HoverSlot==Slot.R,"signature hint");
         if(f==59)Tap(Key.Escape);

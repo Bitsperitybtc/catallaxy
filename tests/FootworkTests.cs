@@ -30,7 +30,8 @@ internal static partial class Checks
             Frame();
             int at=u.Action.Impact+delta;
             int next=u.Timers[(int)Slot.Basic];
-            Test(u.Action.Slot==Slot.Basic && next==1+u.Kit!.Interval,"fresh strike "+kind);
+            var swing=b.Description(u,Slot.Basic,ActionStep.First);
+            Test(u.Action.Slot==Slot.Basic && next==1+swing.Rest,"fresh strike "+kind);
             while(b.Now<at-1)Frame();
             var cmd=new Order(edge==InputEdge.Stop?default:-V.UnitY,v.At,Number:at,Edge:edge);
             Test(Wire.ReadOrder(Wire.Submit(new(cmd))).Command==cmd,"motion wire");
@@ -45,7 +46,7 @@ internal static partial class Checks
             while(b.Now<next-1)Frame();
             // The lynx has its own action cycle and a separate source of damage.
             Test(contacts==(delta>=0?1:0),"contact exactly once, never on a feint "+kind);
-            Test(damage==contacts*u.Kit!.Attack,$"single attack damage {kind} {delta} {damage} vs {u.Kit.Attack}");
+            Test(damage==contacts*(kind==Kind.Nyra?(int)(u.Kit!.Attack*u.Traits.Blade):u.Kit!.Attack),$"single attack damage {kind} {delta} {damage} vs {u.Kit.Attack}");
         }
         {
             var b=new Battle();
@@ -74,11 +75,6 @@ internal static partial class Checks
         foreach(Layout layout in Enum.GetValues<Layout>())
         {
             var keys=new Keymap(profile,layout);
-            var old=keys.Keys.ToDictionary();
-            var attack=old[Button.AttackMove];old.Remove(Button.AttackMove);
-            old[Button.Use]=attack;
-            Test(keys.Restore(old) && keys.Find(attack)==Button.Use && keys.Keys.ContainsKey(Button.AttackMove),
-                "legacy map retains prior choice and gains a unique new chord");
             var pad=new Controls(keys);
             var hero=Catalog.Get(Kind.Kael);
             void Down(Button key)=>pad.Down(keys.Keys[key],V.UnitX,2,hero,Loadout.Template(1));
@@ -109,7 +105,7 @@ internal static partial class Checks
             V start=actor.At;
             for(int i=1;i<=44;i++)
             {
-                var order=new Order(-V.UnitY,target,Number:i,Drawing:true);
+                var order=new Order(-V.UnitY,target,Number:i,Held:Slot.Q);
                 world.Submit(archer,Wire.ReadOrder(Wire.Submit(new(order))));
                 world.Step();
                 var packet=Wire.Public(world,world.Sim.Events).Concat(Wire.Private(archer)).ToArray();

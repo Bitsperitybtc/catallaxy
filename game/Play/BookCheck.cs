@@ -8,6 +8,7 @@ internal partial class Overlay
     internal Loadout StudySheet=>page;
     internal bool ReadingRank(int path,int depth)=>leafTab==Leaf.Talents && selectedBranch==path && selectedRank==depth;
     internal bool ReadingArt(int id)=>leafTab==Leaf.Techniques && selectedArt==id;
+    internal void StudyDraft(Loadout kit)=>Recall(kit);
     internal int InkChecks;
     void CheckInk(string section,bool fits)
     {
@@ -27,8 +28,10 @@ internal partial class Playfield
     void InspectBook()
     {
         const int steps=114;
-        int n=(Clock-1)/steps,t=(Clock-1)%steps;
-        if(n==Catalog.Available)
+        // --hero X --single checks one class, so that eight can run at once.
+        bool single=Options.Has("--single");
+        int turn=(Clock-1)/steps,n=turn+(single?(int)Options.Hero:0),t=(Clock-1)%steps;
+        if(turn==(single?1:Catalog.Available))
         {
             GD.Print($"BOOK_INPUT_OK checks={studyTests} copy={ui.InkChecks} classes={n} nodes={n*12} techniques={n*6}");
             CloseGame();return;
@@ -59,14 +62,15 @@ internal partial class Playfield
         var first=Loadout.Template(0);
         var last=Loadout.Template(2);
         PointerAt(At(1340,130));
+        if(Catalog.Sheeted((Kind)n)){InspectSheet((Kind)n,t,Click,Tap,Need,At);Present(false);return;}
         if(t is >=1 and <=30)Need(Pad.Panel==Layer.Book && Hero.Build==first && !Hero.Input.HasAction,"draft is isolated");
         switch(t)
         {
             case 0:
                 Train((Kind)n,Exercise.Free,first);Tap(Key.B);break;
             case 1:
-                Need(ui.StudySheet==first,"start");Snap("Wege");break;
-            case 2:Click(1090,351);break;
+                Need(ui.StudySheet==first,"start");break;
+            case 2:ui.StudyDraft(last);break;
             case 3:Need(ui.StudySheet==last,"select path");Snap("Auswahl");break;
             case 4:Click(716,109);break;
             case >=5 and <=16:
@@ -99,7 +103,7 @@ internal partial class Playfield
             case 34:Tap(Key.Q);Tap(Key.F1);Tap(Key.T);Tap(Key.C);break;
             case 35:Need(Pad.Panel==Layer.Book && (int)Hero.Kind==n && Hero.Build==first && Room!.Commands.Count==0,"no leakage");Tap(Key.Escape);break;
             case 36:Need(Pad.Panel==Layer.Game && Hero.Build==first,"cancel");Tap(Key.B);break;
-            case 37:Click(1070,365);break;
+            case 37:ui.StudyDraft(last);break;
             case 38:Click(1187,683);break;
             case 39:Need(Pad.Panel==Layer.Game && Hero.Build==last && Config.Custom[Hero.Kind]==last,"save");Tap(Key.B);break;
             case >=40 and <=105:
@@ -115,5 +119,60 @@ internal partial class Playfield
             case 113:GD.Print($"BOOK_REVIEWED {Hero.Kind} nodes=12 techniques=6");break;
         }
         Present(false);
+    }
+
+    // Every node, every attribute and every button of the sheet, through the
+    // same mouse events a player sends.
+    void InspectSheet(Kind kind,int t,Action<float,float> click,Action<Key> tap,Action<bool,string> need,Func<float,float,Vector2> at)
+    {
+        var start=Sheet.Suggest(Sheet.Novice(kind),600);
+        Loadout Page()=>ui.StudySheet;
+        void Drag(Vector2 from,Vector2 to)
+        {
+            var a=at(from.X,from.Y);var b=at(to.X,to.Y);
+            void Press(Vector2 p,bool down)
+            {
+                using var ev=new InputEventMouseButton{Position=p,ButtonIndex=MouseButton.Left,Pressed=down};
+                GetViewport().PushInput(ev,true);
+            }
+            PointerAt(a);Press(a,true);PointerAt(b);Press(b,false);
+        }
+        switch(t)
+        {
+            case 0:Train(kind,Exercise.Free,start);tap(Key.B);break;
+            case 1:need(Pad.Panel==Layer.Book && Page()==start,"sheet opens");Snap("Skills");break;
+            case >=2 and <=17:
+                if(t-2>=Sheet.Count(start))break;
+                var node=Overlay.NodeAt((Art)(t-2),kind);
+                click(node.X-50,node.Y+25);need(Page()==start,"node only selects");
+                if(t is 3 or 5 or 6 or 12 or 16)Snap("Skill-"+(t-2));
+                break;
+            case 20:
+                var plus=Overlay.NodeAt(Art.Cut,kind);click(plus.X+49,plus.Y-2);
+                need(Page()==start.With(Art.Cut,start.Rank(Art.Cut)+1),"plus");break;
+            case 22:Snap("Gelernt");break;
+            case 24:
+                var minus=Overlay.NodeAt(Art.Cut,kind);click(minus.X+11,minus.Y-2);need(Page()==start,"minus");break;
+            case 26:click(651,688);need(Page()!=start,"undo");break;
+            case 28:click(783,688);need(Page()==start,"restore");break;
+            case 30:click(765,108);break;
+            case 32:Snap("Status");click(707,228);need(Page()==start.With(Stat.Str,start.Value(Stat.Str)+1),"raise strength");break;
+            case 34:Snap("Status-Entwurf");click(634,228);need(Page()==start,"lower strength");break;
+            case 36:click(579,108);break;
+            case 38:
+                click(929,688);need(Page()==Sheet.Veteran(kind),"recommendation");break;
+            case 40:Snap("Meister");need(Hero.Build==start,"draft is isolated");click(1155,688);break;
+            case 42:need(Pad.Panel==Layer.Game && Hero.Build==Sheet.Veteran(kind) && Config.Custom[kind]==Sheet.Veteran(kind),"save");tap(Key.B);break;
+            case 44:tap(Key.Escape);break;
+            case 46:need(Pad.Panel==Layer.Game,"close");break;
+            // Drag the second technique onto the last key, then back over the first.
+            case 50:tap(Key.B);break;
+            case 52:Drag(Overlay.NodeAt(Art.Shade,kind)+new Vector2(-45,-12),Overlay.KeyCenter(Slot.S));break;
+            case 53:need(Page().On(Slot.S)==Art.Shade,"drag from the tree");Snap("Ziehen");break;
+            case 55:Drag(Overlay.KeyCenter(Slot.S),Overlay.KeyCenter(Slot.Q));break;
+            case 56:need(Page().On(Slot.Q)==Art.Shade,"drag between keys");break;
+            case 58:tap(Key.Escape);break;
+            case 113:GD.Print($"BOOK_REVIEWED {Hero.Kind} arts={Sheet.Count(start)} stats={Sheet.Stats}");break;
+        }
     }
 }

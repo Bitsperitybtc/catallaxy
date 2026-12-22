@@ -72,6 +72,9 @@ public sealed class Sound
     {
         float duration=cue switch{
             Cue.Nectar=>.966f,Cue.Sneeze=>.68f,Cue.Trot=>1.054f,Cue.Basket=>.64f,Cue.Rattle=>.87f,Cue.Snapper=>.48f,
+            Cue.Stitch=>.19f,Cue.Hurl=>.3f,Cue.Ricochet=>.5f,Cue.Lodge=>.24f,Cue.Homing=>.34f,Cue.Barb=>.32f,Cue.Nightfall=>1.5f,Cue.Riposte=>.62f,Cue.Pilfer=>.5f,Cue.Venom=>.56f,Cue.Inferno=>1.1f,Cue.Thunder=>1.25f,Cue.Suction=>1.2f,Cue.Icebound=>.9f,Cue.Shards=>.7f,Cue.Kickoff=>.3f,Cue.Execute=>1.5f,Cue.Phase=>.42f,Cue.Knot=>.52f,Cue.Rip=>.4f,Cue.Critical=>.46f,Cue.Moonset=>1.2f,
+            Cue.Ignite=>.36f,Cue.Blast=>.9f,Cue.Geyser=>.85f,Cue.Quake=>.8f,Cue.Whirl=>.62f,
+            Cue.Overture=>1.35f,Cue.Comet=>2f,Cue.Shield=>.62f,Cue.Mote=>.19f,
             Cue.Satchel=>.718f,Cue.Pearl=>1.307f,Cue.Clink=>.486f,
             Cue.Bobber=>.668f,Cue.Harpoon=>.5f,
             Cue.Lintel=>.878f,Cue.PathChime=>1.217f,
@@ -96,11 +99,12 @@ public sealed class Sound
         int total=(int)(Rate*duration);
         var samples=new byte[total*2];
         var random=new Random(24);
-        float noise=0,breeze=0;
+        float noise=0,breeze=0,rumble=0;
         for(int i=0;i<total;i++)
         {
             float t=(float)i/Rate, u=t/duration;
             noise=.68f*noise+.32f*(2*random.NextSingle()-1);
+            rumble+=.05f*(noise-rumble);
             float Tone(float hz,float rate=0)=>Sin(Tau*t*(hz+t*rate/2));
             float Bell(float start,float hz)
             {
@@ -147,6 +151,43 @@ public sealed class Sound
                 Cue.Clink=>.58f*Lock(.026f,179)+.41f*Lock(.076f,308)+.267f*Bell(.087f,1232),
                 Cue.Lintel=>.621f*Lock(.015f,177)+.171f*Lock(.106f,271)+.246f*Bell(.091f,1174.66f)+
                     .133f*Bell(.106f,1179.19f)+.106f*Bell(.198f,1758.21f),
+                // Nyra: thread through cloth, a snapping knot, torn silk
+                Cue.Hurl=>(1.5f*noise*Sin(PI*u)+.16f*Tone(620,900)*Sin(PI*u))*(.6f+.4f*Sin(Tau*t*31)),
+                Cue.Ricochet=>.75f*Lock(0,392)+.34f*Bell(.001f,2217)+.25f*Bell(.004f,3520)+.2f*Tone(2900,-1900)*Exp(-9*t),
+                Cue.Lodge=>.95f*Lock(0,171)+.42f*Lock(.012f,520)+.18f*Sin(Tau*t*(410+30*Sin(t*190)))*Exp(-17*t),
+                Cue.Homing=>1.3f*noise*u*u*(1-u)*4+.22f*Tone(320,2300)*Sin(PI*u)+.4f*Lock(.23f,640),
+                // The thread whirs out, the dome falls like a lid, steel answers steel
+                Cue.Barb=>1.2f*noise*u*(1-u)*4*(.5f+.5f*Sin(Tau*t*(46+90*u)))+.3f*Tone(520,2600)*Exp(-7*t)+.5f*Lock(.004f,430),
+                Cue.Nightfall=>.8f*Tone(52,-14)*Exp(-2.4f*t)+3f*rumble*Sin(PI*Sqrt(u))+.22f*Bronze(.05f,146.8f)+.16f*Bronze(.09f,174.6f)+.7f*noise*Exp(-4*t)*u,
+                Cue.Riposte=>.8f*Bell(.001f,1244)+.5f*Bell(.004f,2489)+.7f*Lock(.0f,320)+1.5f*noise*Exp(-16*t)+(t>.11f?1.3f*noise*Exp(-24*(t-.11f)):0),
+                Cue.Pilfer=>.9f*noise*Exp(-18*t)+.42f*Tone(980,-1500)*Exp(-8*t)+.3f*Bell(.09f,1568)+.3f*Bell(.14f,2093)+.26f*Bell(.19f,2637),
+                Cue.Venom=>.5f*Tone(240,260)*(.5f+.5f*Sin(Tau*t*31))*Exp(-6*t)+.8f*noise*Exp(-9*t)*(.4f+.6f*Sin(Tau*t*17))+.2f*Bell(.03f,622),
+                Cue.Shards=>1.5f*noise*Exp(-11*t)+.4f*Bell(.0f,2637)+.32f*Bell(.03f,3322)+.3f*Bell(.07f,2093)+.24f*Bell(.12f,3951)+.2f*Bell(.17f,2960)+.5f*Tone(96,-90)*Exp(-12*t),
+                Cue.Kickoff=>.9f*Tone(118,-300)*Exp(-15*t)+.6f*Lock(.0f,150)+1.1f*noise*Exp(-20*t),
+                Cue.Execute=>.95f*Tone(49,-13)*Exp(-2.6f*t)+.7f*Lock(0,196)+.6f*Lock(.075f,147)+1.7f*noise*Exp(-9*t)+.35f*Bronze(.08f,110)+.2f*Bronze(.09f,155.6f),
+                Cue.Phase=>.4f*Bell(0,880)+.3f*Bell(.03f,1318.5f)+.12f*Tone(220),
+                Cue.Stitch=>.21f*Tone(1850,3900)*Exp(-19*t)+.33f*Bell(.012f,2349)+.52f*noise*Exp(-27*t),
+                Cue.Knot=>.62f*Tone(148,-260)*Exp(-9*t)+.71f*Lock(.001f,466)+.37f*Bell(.014f,1174.66f)+.29f*Bell(.047f,1760)+.95f*noise*Exp(-15*t),
+                Cue.Rip=>1.7f*noise*Pow(.5f+.5f*Cos(t*151),2)*Exp(-5*t)+.31f*Tone(1420,-4600)*Exp(-9*t)+.24f*Bell(.021f,1568),
+                Cue.Critical=>.83f*Lock(.001f,214)+.55f*Bell(.003f,1318.5f)+.42f*Bell(.027f,1975.5f)+.4f*Tone(102,-170)*Exp(-11*t)+1.1f*noise*Exp(-22*t),
+                Cue.Moonset=>.74f*Tone(74,-41)*Exp(-3.4f*t)+.48f*Bronze(.002f,220)+.41f*Bronze(.03f,659.26f)+.38f*Bell(.09f,1318.5f)+
+                    .3f*Bell(.17f,1975.5f)+1.4f*noise*Exp(-6*t),
+                Cue.Inferno=>2.4f*noise*Sqrt(u)*Exp(-3.4f*t)+2.8f*rumble*Exp(-3*t)+.6f*Tone(66,70)*Sin(PI*u)*Exp(-2*t),
+                Cue.Thunder=>2.1f*noise*Exp(-26*t)+.7f*Tone(2400,-7000)*Exp(-22*t)+(t>.03f?3.4f*rumble*Exp(-3.2f*(t-.03f))+.8f*Tone(61,-18)*Exp(-4*(t-.03f)):0)+(t>.16f?.8f*noise*Exp(-14*(t-.16f)):0),
+                Cue.Suction=>1.6f*noise*u*Sqrt(1-u)+.5f*Tone(90,190)*Sin(PI*u)+1.8f*rumble*Sin(PI*u),
+                Cue.Icebound=>.5f*Bell(.0f,2093)+.4f*Bell(.03f,2793)+.36f*Bell(.06f,3136)+.3f*Bell(.1f,4186)+1.2f*noise*Exp(-13*t)+.5f*Tone(130,-80)*Exp(-9*t),
+                // Thessa: a breath of flame, boiling water, rolling stone, torn air
+                Cue.Ignite=>(1.5f*noise*(.55f+.45f*Sin(t*63))+.3f*Tone(180,520))*Min(1,t*30)*Exp(-7*t)+.18f*Bell(.01f,880),
+                Cue.Blast=>.95f*Tone(92,-120)*Exp(-6*t)+4.6f*rumble*Exp(-3.2f*t)+1.5f*noise*Exp(-11*t)+.3f*noise*Pow(.5f+.5f*Sin(t*97),6)*Exp(-2.5f*t),
+                Cue.Geyser=>(1.35f*noise*(.6f+.4f*Sin(t*31))+2.4f*rumble)*Min(1,t*16)*Exp(-3.6f*t)+.34f*Tone(210,460)*Exp(-6*t)+.16f*Bell(.05f,1244)+.13f*Bell(.13f,1661),
+                Cue.Quake=>.9f*Tone(64,-38)*Exp(-5*t)+4.2f*rumble*Exp(-4*t)+.7f*Lock(.0f,97)+.55f*Lock(.07f,141)+.42f*Lock(.16f,118)+.3f*Lock(.27f,163),
+                Cue.Whirl=>(1.5f*noise*(.5f+.5f*Sin(t*47))+.18f*Tone(520,900))*Sin(PI*Sqrt(u)),
+                Cue.Overture=>(.2f*Tone(146.83f)+.18f*Tone(220,6)+.16f*Tone(293.66f,12)+.13f*Tone(440,60))*Min(1,t*5)*(.5f+u)+
+                    (.7f*noise+3*rumble)*u*u*1.4f+.3f*Bell(.3f,587.33f)+.3f*Bell(.5f,739.99f)+.32f*Bell(.83f,880),
+                Cue.Comet=>1.2f*Tone(58,-14)*Exp(-2.1f*t)+.8f*Tone(121,-170)*Exp(-7*t)+6.4f*rumble*Exp(-1.7f*t)+1.8f*noise*Exp(-7*t)+
+                    .42f*Bronze(.02f,146.83f)+.34f*Bronze(.05f,440)+.2f*Bell(.16f,1174.66f)+.35f*noise*Pow(.5f+.5f*Sin(t*83),8)*Exp(-1.6f*t),
+                Cue.Shield=>.4f*Bell(.0f,698.46f)+.38f*Bell(.06f,1046.5f)+.3f*Bell(.14f,1396.9f)+.6f*noise*Sin(PI*Sqrt(u))*Exp(-4*t)+.2f*Tone(330,220)*Sin(PI*u),
+                Cue.Mote=>.42f*Tone(780,-1500)*Exp(-15*t)+.3f*Bell(.003f,1318.5f)+.5f*noise*Exp(-26*t),
                 // D – A – G, first on the glass weights in the blue watch.
                 Cue.Nectar=>(.351f*Tone(167,125)+.177f*Tone(332,251)+.21f*Tone(501,373))*(.81f+.166f*Sin(t*93))+
                     .17f*Bell(.091f,1468)+.18f*Bell(.303f,1759)+.283f*noise*Sin(t*37),

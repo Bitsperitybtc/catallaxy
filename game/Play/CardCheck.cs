@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Catallaxy.World;
 using Godot;
 namespace Catallaxy.Play;
@@ -14,7 +15,7 @@ internal partial class Overlay
             GD.PushError($"CARD_FAIL {Me.Kind} {Me.Build} {slot} {s.Name} {section} {h}");GetTree().Quit(1);
         }
         Need(CardSamples==Game.Clock-1,"one card per tick");
-        Need(slot==(Slot)(1+CurrentIndex%7),"active ability");
+        Need(slot==Playfield.Cards[CurrentIndex].Slot,"active ability");
         Need(Length(SkillTimes(Me.Kind,Me.Build,slot,s,step),14)<=w-112,"timings");
         Need(Length(s.Name,18,true)<=w-218,"name");
         Need(h<=291,"height");
@@ -29,26 +30,28 @@ internal partial class Overlay
 
 internal partial class Playfield
 {
-    // Real hover hit tests on all 24 recommended builds. No commands are fired.
+    // Real hover hit tests on every key of all recommended builds. No
+    // commands are fired.
+    internal static readonly (Kind Kind,int Path,Slot Slot)[] Cards=[..
+        from kind in Enumerable.Range(0,Catalog.Available)
+        from path in Enumerable.Range(0,3)
+        from slot in Catalog.Sheeted((Kind)kind)?Overlay.eightKeys:Overlay.sixKeys
+        select ((Kind)kind,path,slot)];
     void CardSamples()
     {
-        const int slots=7,paths=3;
-        const int count=Catalog.Available*slots*paths;
         int n=(Clock-1)/2;
-        if(n==count)
+        if(n==Cards.Length)
         {
-            if(ui.CardSamples!=2*count)
+            if(ui.CardSamples!=2*Cards.Length)
             {
-                GD.PushError($"CARD_MISSING cards={ui.CardSamples} expected={2*count}");
+                GD.PushError($"CARD_MISSING cards={ui.CardSamples} expected={2*Cards.Length}");
                 GetTree().Quit(1);return;
             }
             GD.Print($"CARDS_OK views={ui.CardSamples} longest={ui.LongestCard} {Pad.Keys.Profile} {Pad.Keys.Variant}");
             CloseGame();return;
         }
-        int col=n%slots,path=n/slots%paths;
-        var kind=(Kind)(n/(slots*paths));
-        if(col==0 && Clock%2==1)Train(kind,Exercise.Free,Loadout.Template(path));
-        var slot=(Slot)(col+1);
+        var (kind,path,slot)=Cards[n];
+        if(slot==Slot.Q && Clock%2==1)Train(kind,Exercise.Free,Loadout.Template(path));
         PointerAt(ui.SkillCenter(slot));
         if(Clock%2==0 && (path==1 && slot==Slot.R || kind<=Kind.Sera &&
             (path==0 && slot is Slot.Q or Slot.W || path==2 && slot is Slot.Q or Slot.E or Slot.D or Slot.F)))

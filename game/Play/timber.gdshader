@@ -94,10 +94,10 @@ void fragment(){
     // The alpha on these opaque meshes is a pigment index.
     vec3 n=normalize(slope);
     vec2 p=site.xz+site.y*vec2(.416,-.783);
-    vec2 mark=floor(p*81.)/81.;
+    vec2 mark=p;
     float type=COLOR.a;
     float chalk=stroke(mark*1.94)+.71*stroke(mark*5.61)+.43*stroke(mark*18.7);
-    float pits=stroke(floor(mark*64.));
+    float pits=stroke(mark*47.)*.6;
     float broad=stroke(mark*.833);
     float grain=pits*.044+chalk*.095;
     vec3 base=COLOR.rgb;

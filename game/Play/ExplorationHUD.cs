@@ -127,10 +127,15 @@ internal partial class Overlay
             LabelAt(Province.Name(Me.At),55,43,21,pale,true,0,266);
             if(pending && Now-writing>27)
                 LabelAt("Spielstand wird gesichert …",41,73,15,mint,false,0,202);
-            else LabelAt($"{d.Name}   ·   Stufe {d.Level}",41,73,16,muted);
+            else LabelAt(d.Sheeted?$"{d.Name}   ·   Base {Sheet.Base(d.Experience)}   ·   Job {Sheet.Job(d.Experience)}":$"{d.Name}   ·   Stufe {d.Level}",41,73,16,muted,false,0,213);
             LabelAt($"{d.Experience} EP",318,73,15,gold,false,-1);
             int start=Progress.Steps[d.Level-1];
-            Meter(new(41,90,277,5),d.Level<8?(d.Experience-start)/(float)(Progress.Steps[d.Level]-start):1,mint);
+            if(d.Sheeted)
+            {
+                Meter(new(41,87,277,3),Sheet.BaseProgress(d.Experience),mint);
+                Meter(new(41,94,277,3),Sheet.JobProgress(d.Experience),gold);
+            }
+            else Meter(new(41,90,277,5),d.Level<8?(d.Experience-start)/(float)(Progress.Steps[d.Level]-start):1,mint);
             if(Pad.Panel==Layer.Game)BagShortcut(d.Bag);
         }
         if(Pad.Panel==Layer.Game)

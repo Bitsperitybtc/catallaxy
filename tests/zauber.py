@@ -84,7 +84,7 @@ def render(out,heroes):
                 for take,opts in variants.items():
                     name=directory/f"{camera}-{take}"
                     print(hero,name.name,flush=True)
-                    cmd=[*base,"--rendering-method","mobile","--rendering-driver","vulkan",
+                    cmd=[*base,"--rendering-method","forward_plus","--rendering-driver","vulkan",
                          "--fixed-fps","60","--disable-vsync","--write-movie",str(name.with_suffix(".avi")),
                          "--","--train","--signature","--hero",hero,"--once","--cues","--reel","--high",*opts]
                     if camera=="Nah":cmd.extend(["--zoom","11"])

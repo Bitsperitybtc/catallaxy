@@ -33,12 +33,7 @@ internal static partial class Checks
                     t.Press(Slot.E);t.Wait(25);
                     break;
             }
-            if(kind==Kind.Nyra && kit.Technique(slot)==0)
-            {
-                t.Victim.At=new V(3,0);
-                t.Press(slot,t.Victim.At,t.Victim.Id);
-            }
-            else t.Press(slot,mate.At,mate.Id);
+            t.Press(slot,mate.At,mate.Id);
             Test(t.Hero.LastAttempt.Result==Outcome.Started && t.Hero.Action.Slot==slot,$"execute {kind} {kit} {slot}");
             t.Wait(75);
             Test(t.Hero.Action.Ready && t.Hero.Timers[(int)slot]>t.Sim.Now,$"complete {kind} {kit} {slot}");
@@ -86,6 +81,7 @@ internal static partial class Checks
         for(int i=0;i<Catalog.Available;i++)
         {
             Reproduce((Kind)i);
+            if(Catalog.Sheeted((Kind)i))continue;
             for(byte a=0;a<6;a++)
             for(byte b=0;b<6;b++)
             if(a!=b)

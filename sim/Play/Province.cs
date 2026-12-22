@@ -11,6 +11,27 @@ public readonly record struct SpanSite(V Left,V Right,string Name);
 public readonly record struct Barrier(V Center,V Half)
 {
     public bool Contains(V p)=>Abs(p.X-Center.X)<Half.X && Abs(p.Y-Center.Y)<Half.Y;
+    public bool Cuts(V from,V to)
+    {
+        V d=to-from,a=from-Center;float enter=0,leave=1;
+        for(int i=0;i<2;i++)
+        {
+            if(Abs(d[i])<1e-6f){if(Abs(a[i])>=Half[i])return false;continue;}
+            float p=(-Half[i]-a[i])/d[i],q=(Half[i]-a[i])/d[i];
+            enter=Max(enter,Min(p,q));leave=Min(leave,Max(p,q));
+        }
+        return enter<leave;
+    }
+    public static bool Any(Barrier[] walls,V p)
+    {
+        foreach(var wall in walls)if(wall.Contains(p))return true;
+        return false;
+    }
+    public static bool Blocks(Barrier[] walls,V from,V to)
+    {
+        foreach(var wall in walls)if(wall.Cuts(from,to))return true;
+        return false;
+    }
 }
 
 // Distances in metres. Renderer, input preview, local prediction and authority
@@ -32,7 +53,7 @@ public sealed partial class Province : IGround
         float x=Abs(p.X),z=Abs(p.Y-War.Center.Y);
         return Arena switch {
             WarMode.Siege=>Citadel.Floor(p-War.Center,Doors),
-            WarMode.Duel=>x<=15 && z<=9,
+            WarMode.Duel=>Court.Floor(p-War.Center),
             WarMode.Bridge=>x<=22 && z<=10 && (x>=4.37f || z<=5.2f),
             _=>Open(p)
         };
@@ -116,6 +137,14 @@ public sealed partial class Province : IGround
            (u.Side==War.West && place.X>64 || u.Side==War.East && place.X< -64))return false;
         return CanStand(place);
     }
+    public bool Deep(V p)=>Water(p) && !CanStand(p);
+    const float Bank=.75f;
+    public bool Damp(V p)=>Arena==WarMode.Duel && p.Y is >300 and <462?Court.Damp(p-War.Center):Lake.Surface(p) && (Water(p) || Water(p+new V(Bank,0)) || Water(p-new V(Bank,0)) || Water(p+new V(0,Bank)) || Water(p-new V(0,Bank)));
+    public bool Solid(V p)=>!CanStand(p) && (Arena!=WarMode.Peace && p.Y is >300 and <462 || !Water(p) && !Chasm(p));
+    // Leaps stay out of the keep, the drowned halls and the foundry. Their
+    // doors are the game there.
+    public bool Vault(Unit u,V from,V to)=>CanLand(u,to) && !Lake.Below(from) && !Lake.Below(to) && Chart.SamePage(from,to) &&
+        !(Max(from.Y,to.Y)>120 && Arena is WarMode.Peace or WarMode.Siege);
     public V Path(Unit u,V from,V to)
     {
         if(Arena==WarMode.Siege && from.Y is >300 and <462)
@@ -146,6 +175,7 @@ public sealed partial class Province : IGround
         if(Lake.Below(from))return Lake.Sight(from,to,LakePaths);
         if(from.Y>462)return Citadel.Clear(from-Citadel.Peace,to-Citadel.Peace,Access.All);
         if(from.Y>300 && Arena==WarMode.Siege)return Citadel.Clear(from-War.Center,to-War.Center,Doors);
+        if(from.Y>300 && Arena==WarMode.Duel)return !Barrier.Blocks(Court.Walls,from-War.Center,to-War.Center);
         if(from.Y>120)return true;
         if(Max(from.X,to.X)>321)
         {

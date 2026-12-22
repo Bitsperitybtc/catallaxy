@@ -37,12 +37,13 @@ common={'Idle':(150,None),'Run':(24,None),
     'Point':(64,[(0,*ready),(16,*point),(49,*point),(64,*ready)]),
     'Pose':(95,[(0,*ready),(13,*gather),(31,*raise_arm),(75,*raise_arm),(95,*ready)])}
 
-import gestures,footwork,partners,encounters,canon
+import gestures,footwork,partners,encounters,canon,moves,elements
 common['Song']=(160,None)
 sets['Fenna']=partners.fenna
 sets['Tamo']=partners.tamo
 sets['Orren']=footwork.marchset
-sets['Nyra']=footwork.moonset
+sets['Nyra']=dict(moves.clips)
+sets['Thessa']=dict(elements.clips)
 sets['Liora']=gestures.archer
 sets['Sera']=encounters.bells(gestures)
 sets['Iven'].update(encounters.runes(ready,raise_arm,gather,release,sigil,sweep,lift,plant,point))
@@ -50,7 +51,7 @@ sets['Liora'].update(encounters.wind(gestures))
 sets['Sera'].update(cantata.clips)
 for actor,stance,weight in [
         ('Iven',ready,.84),('Liora',gestures.bow,.72),('Sera',gestures.conduct,.83),
-        ('Nyra',footwork.veil,.88),('Orren',footwork.march,1.3),
+        ('Nyra',moves.stand,.88),('Thessa',elements.stand,.8),('Orren',footwork.march,1.3),
         ('Fenna',partners.keep,.91),('Tamo',partners.mill,1.11)]:
     sets[actor].update(encounters.recover(stance,weight))
 
@@ -60,9 +61,11 @@ def animate(name,n,keys,t):
     u=t/n; a=tau*u
     twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=at(keys,t) if keys else gestures.bow if hero=='Liora' else gestures.conduct if hero=='Sera' else ready
     if not keys and hero in ('Orren','Nyra'):
-        twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=footwork.march if hero=='Orren' else footwork.veil
+        twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=footwork.march if hero=='Orren' else moves.stand
     if not keys and hero in ('Fenna','Tamo'):
         twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=partners.keep if hero=='Fenna' else partners.mill
+    if not keys and hero=='Thessa':
+        twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=elements.stand
     if name=='Song':
         twist,lean,low,yaw,pitch,x,y,z,lx,ly,lz,lp=canon.sing(hero,t)
     breath=sin(a) if idle else sin(a)*1.63 if name=='Song' else 0
@@ -99,11 +102,26 @@ def animate(name,n,keys,t):
         if name in ('Wave','Point'):lp=1.42
     if hero=='Nyra':
         if run:
-            lean=.52+.064*sin(2*a)
-            lx,ly,lz,lp=.636,.218-.151*sin(a),.275+.124*cos(a),-.21
-            pitch=-.243+.116*cos(a);yaw=-2.375+.153*sin(a)
-        if name=='R':hop=.768*sin(pi*max(0,min(1,(t-19)/11)))**1.25
-        if name=='Art0':hop=.48*sin(pi*max(0,min(1,t/12)))
+            # Chest low, both blades trailing behind the hips like wings.
+            # The shoulders answer the stride, the hands hardly move.
+            lean=.8+.05*sin(2*a);twist=.2*cos(a-.34)
+            x,y,z=-.74,.5+.07*sin(a),.34+.05*cos(2*a)
+            lx,ly,lz,lp=.76,.46-.07*sin(a),.4+.05*cos(2*a+.6),.02+.07*sin(2*a)
+            pitch=-.06+.07*sin(2*a+.8);yaw=-2.72+.06*sin(a)
+        if idle:
+            # Weight sinks and shifts; once per cycle the right blade turns
+            # over in her fingers.
+            low+=.05+.022*sin(a);twist+=.05*sin(a);lean+=.05
+            flick=moves.ramp(t,58,72)
+            yaw-=tau*flick;pitch+=.42*sin(pi*flick);z+=.12*sin(pi*flick)
+        hop=moves.lift(name,t)
+    if hero=='Thessa':
+        if run:
+            lean=.33+.05*sin(2*a)
+            x,y,z=-.78,-.02+.1*sin(a),.3+.05*cos(2*a)
+            yaw=-2.2+.08*sin(a);pitch=.72+.06*cos(2*a)
+            lx,ly,lz=.52,-.42-.08*sin(a),.42+.04*cos(2*a)
+        hop=elements.lift(name,t)
     if hero=='Fenna':
         if run:
             lean=.391+.069*sin(2*a)
@@ -170,6 +188,12 @@ def animate(name,n,keys,t):
             step,height,toe=cantata.feet(name,s,t,n,hop)
             target=V((s*.219,step-.156*s,.144+height))
         if hero=='Iven' and name in starfall.clips:target.x=s*.225
+        if hero=='Nyra' and keys:
+            step,height,toe=moves.feet(name,s,t,n,hop,step,height,toe)
+            target=V((target.x,step-.156*s,.144+height))
+        if hero=='Thessa' and keys:
+            step,height,toe=elements.feet(name,s,t,n,hop,step,height,toe)
+            target=V((target.x,step-.156*s,.144+height))
         ankle=pose.limb('Thigh'+side,'Shin'+side,'Foot'+side,target,V((s*.22,-1,0)))
         pose.set('Foot'+side,Rz(.198*s)@Rx(-toe),ankle)
         p0=pose.point('Helm',origin('Lid'+side))
@@ -187,6 +211,8 @@ def animate(name,n,keys,t):
                 bend+=.55*sin(pi*max(0,min(1,(t-1-j*.64)/13)))
             if hero=='Sera' and name in cantata.clips:
                 bend+=.44*cantata.pulse(name,t-j*.79-1,5.7)
+            if hero=='Nyra':bend+=moves.trails(name,t,n,j)
+            if hero=='Thessa':bend=bend*.8+elements.trails(name,t,n,j)
             pose.set('Silk'+side+str(j),Rz(twist*(.69-j*.148)-.123*sin(phase))@Rx(bend)@Ry(-s*.09))
     for j in range(4):
         phase=a-j*.56
@@ -196,6 +222,8 @@ def animate(name,n,keys,t):
     if hero=='Sera':cantata.chimes(pose,name,t,n,hop)
     if hero=='Orren':footwork.pennon(pose,t,n,name)
     partners.follow(pose,hero,name,t,n)
+    if hero=='Nyra':moves.finish(pose,name,t,n)
+    if hero=='Thessa':elements.finish(pose,name,t,n)
     return pose
 
 hero=sys.argv[sys.argv.index('--')+1]
@@ -203,7 +231,7 @@ rig=sculpt.build(hero)
 folder=root.parent.parent/'game'/'models'
 folder.mkdir(exist_ok=True)
 clips=common|sets[hero]
-publish(rig,clips,animate,folder/(hero+'.glb'),dense=('Run',*starfall.clips) if hero=='Iven' else ('Run',*cantata.clips) if hero=='Sera' else ('Run',))
+publish(rig,clips,animate,folder/(hero+'.glb'),dense=('Run',*starfall.clips) if hero=='Iven' else ('Run',*cantata.clips) if hero=='Sera' else moves.dense if hero=='Nyra' else elements.dense if hero=='Thessa' else ('Run',))
 rig.hide_set(True)
 bpy.ops.wm.save_as_mainfile(filepath=str(root/(hero+'.blend')),compress=True)
 print(f"Published {hero} · {len(model.joints)} bones · {len(model.body.faces)} faces · {len(clips)} clips")

@@ -34,7 +34,6 @@ internal sealed partial class Landscape
         foreach(var rock in Province.Outcrops)
         {
             var a=Clearing.Ground(rock);
-            Pixels.Shadow(world,treeShadow,a,3.54f);
             var col=rock.X>554?granite:marble;
             g.Ball(a+P(0,.41f,0),P(1.41f,1.51f,1.36f),Tint(col,.81f),8,5);
             g.Ball(a+P(-.52f,.61f,.071f),P(.96f,.86f,1.31f),col,7,5);
@@ -112,7 +111,6 @@ internal sealed partial class Landscape
     {
         var shape=mesh.Build(world);
         shape.MaterialOverride=engraved;
-        Pixels.Shadow(world,treeShadow,Clearing.Ground(origin),1.32f*width);
         arches.Add((shape,origin,width));
     }
     void Front(V place,int now)
@@ -125,6 +123,7 @@ internal sealed partial class Landscape
         stars=Mathf.MoveToward(stars,skyNow==Weather.Stars?1:0,change);
         ground.SetShaderParameter("mist",fog);ground.SetShaderParameter("midnight",stars);
         ground.SetShaderParameter("wet",rain);ground.SetShaderParameter("air",now/60f);
+        forest.Hour("moonlight",stars);
         if(Abs(place.X-804)<38 || Abs(place.X-129)<38)
         {
             undercurrent.SetShaderParameter("night",stars);

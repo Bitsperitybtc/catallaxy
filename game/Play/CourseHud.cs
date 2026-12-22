@@ -27,8 +27,7 @@ internal partial class Overlay
             {
                 var shade=course.Stage==0?gold:windGreen;
                 float r=.61f;
-                Disc(site,r,Fade(ink,.89f),.096f,4);
-                Disc(site,r,shade,.086f,1.9f);
+                Disc(site,r,shade,.086f);
                 var center=Point(site);
                 if(course.Stage==0)return;
                 float beat=Config.Reduced?0:MathF.Sin(Now*.08f)*2;

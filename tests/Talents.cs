@@ -97,6 +97,7 @@ internal static partial class Checks
         for(int i=0;i<Catalog.Available;i++)
         {
             var kind=(Kind)i;var hero=Catalog.Get(kind);
+            if(Catalog.Sheeted(kind))continue;
             CheckMastery(kind);
             for(int j=0;j<12;j++)
             {
@@ -119,7 +120,7 @@ internal static partial class Checks
             }
         }
         foreach(string error in errors)Console.WriteLine(error);
-        Test(errors.Count==0 && count==12*Catalog.Available,"differential checks "+count+" errors="+errors.Count);
+        Test(errors.Count==0 && count==12*Enumerable.Range(0,Catalog.Available).Count(i=>!Catalog.Sheeted((Kind)i)),"differential checks "+count+" errors="+errors.Count);
         Console.WriteLine($"OK  {count} talent thresholds on either side · {checks-initial} mastery assertions");
     }
 

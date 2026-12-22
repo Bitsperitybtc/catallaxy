@@ -37,12 +37,12 @@ internal static partial class Tournament
     static IEnumerable<Fixture> Fixtures(int series,int samples,string mode,string only)
     {
         var matchups=new List<(Kind,Loadout,Kind,Loadout)>();
-        for(int i=0;i<8;i++)for(int x=0;x<3;x++)
+        for(int i=0;i<Catalog.Available;i++)for(int x=0;x<3;x++)
         {
             var a=(Kind)i;var build=Loadout.Template(x);
             if(mode=="ref")
             {
-                for(int j=i+1;j<8;j++)for(int y=0;y<3;y++)matchups.Add((a,build,(Kind)j,Loadout.Template(y)));
+                for(int j=i+1;j<Catalog.Available;j++)for(int y=0;y<3;y++)matchups.Add((a,build,(Kind)j,Loadout.Template(y)));
             }
             else if(mode is "focus" or "reserve")
             {
@@ -75,7 +75,7 @@ internal static partial class Tournament
     sealed class Count
     {
         public int Lock,Longest,Streak,Root,Misses,Actions,Distance,Basics;
-        public readonly int[] By=new int[9];
+        public readonly int[] By=new int[(int)Slot.Basic+1];
         public void Track(Unit u,int t)
         {
             if(!u.Alive){Streak=0;return;}
@@ -94,7 +94,7 @@ internal static partial class Tournament
             u.Hp,u.MaxHp,u.Stats.Damage,u.Stats.Healing,u.Stats.Absorbed,Lock,Longest,Root,Misses,Distance,Actions,
             string.Join(',',By.Skip(1)));
     }
-    static string Header(string prefix)=>string.Join(',',"hero,path,pair,style,seed,hp,max,dmg,heal,shield,lock,chain,root,miss,mm,casts,Q,W,E,R,D,F,dodge,basic"
+    static string Header(string prefix)=>string.Join(',',"hero,path,pair,style,seed,hp,max,dmg,heal,shield,lock,chain,root,miss,mm,casts,Q,W,E,R,D,F,A,S,dodge,basic"
         .Split(',').Select(s=>prefix+s));
     readonly record struct Result(Fixture Match,int Outcome,int Ticks,string Line);
     static Result Duel(Fixture fix)

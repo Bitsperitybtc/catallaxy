@@ -47,24 +47,26 @@ internal sealed partial class Landscape
         readonly int key;
         readonly V delta;
         readonly MeshInstance3D[] bays;
+        Geometry[] boards;
         readonly Vector3[] bases;
         int direction=1,last=-5000;
         float reach;
-        public Catwalk(Node3D world,SpanSite link)
+        // Numbers only, so a worker can saw the boards.
+        public Catwalk(SpanSite link)
         {
             site=link;key=1+Province.ClosestSpan(link.Left);
             delta=link.Right-link.Left;
             int n=(int)Round(delta.X/.625f);
             bays=new MeshInstance3D[n];
+            boards=new Geometry[n];
             bases=new Vector3[n];
-            var g=new Geometry();
             var seed=new Random(639);
             Vector3 point(int i,float u)=>Clearing.Ground(site.Left+delta*((i+u)/n));
             for(int i=0;i<n;i++)
             {
                 var origin=bases[i]=point(i,.5f);
                 float width=delta.X/n;
-                g.Clear();
+                var g=boards[i]=new Geometry();
                 // Boards run north-south, so the deck still meets the
                 // original four supports on the oblique mountain crossing.
                 for(int j=0;j<2;j++)
@@ -107,9 +109,16 @@ internal sealed partial class Landscape
                         g.Pole(end,end-P(0,.31f,0),.083f,.071f,brass,6);
                     }
                 }
-                var board=bays[i]=g.Build(world);
-                board.Visible=false;
             }
+        }
+        public void Hang(Node3D world)
+        {
+            for(int i=0;i<bays.Length;i++)
+            {
+                bays[i]=boards[i].Build(world);
+                bays[i].Visible=false;
+            }
+            boards=[];
         }
 
         static float Deck(float t)=>.307f-.173f*4*t*(1-t);
@@ -172,14 +181,23 @@ internal sealed partial class Landscape
     }
 
     readonly Catwalk[] planks=new Catwalk[Province.Crossings.Length];
+    readonly bool[] sawn=new bool[Province.Crossings.Length];
     void HangBridges(V camera,int time)
     {
         for(int i=0;i<planks.Length;i++)
         {
             // Warm up outside the widest zoom. Distant regions and siege
             // scenes don't need these meshes at all.
-            if(planks[i]==null && Abs(camera.X-Province.Crossings[i].Left.X)<57 && camera.Y<80)
-                planks[i]=new Catwalk(world,Province.Crossings[i]);
+            if(!sawn[i] && Abs(camera.X-Province.Crossings[i].Left.X)<57 && camera.Y<80)
+            {
+                sawn[i]=true;
+                int slot=i;
+                Raise(Province.Crossings[i].Left,30,()=>
+                {
+                    var walk=new Catwalk(Province.Crossings[slot]);
+                    return ()=>{walk.Hang(world);planks[slot]=walk;};
+                });
+            }
             planks[i]?.Step(world,camera,time);
         }
     }
