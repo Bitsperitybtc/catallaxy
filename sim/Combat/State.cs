@@ -21,7 +21,7 @@ public enum Spark : byte
     Explode, Erupt, Raise, Strike, Whirl, Spring, Chord, Crumble, Gust, Roll, Orb, Orbhit, Shiver, Freeze, Thaw, Steam, Splash,
     Ricochet, Stick, Grasp, Beckon, Vault, Doom, Reap, Pinned, Hooked, Riposte, Steal, Coat, Envenom, Nightfall,
     Kindle, Zap, Suck, Encase, Release,
-    Gird, Sunder, Sip, Discharge
+    Gird, Sunder, Sip, Discharge, Answer
 }
 
 public readonly record struct Flash(int Tick,Spark Spark,int Actor,int Target,V At,V Direction,

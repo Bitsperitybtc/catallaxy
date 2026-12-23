@@ -37,7 +37,7 @@ public static partial class Wire
 {
     // Lake paths and the timing of all four beats are shared by spectators
     // and players. The new Dive command must name the current expedition.
-    public const int Version=21;
+    public const int Version=22;
     const int StateVersion=18;
     public const int Port=42670;
     public const int Interval=3;

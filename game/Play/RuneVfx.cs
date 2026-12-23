@@ -152,7 +152,10 @@ internal partial class Overlay
                 case Art.Cut or Art.Shade when Me.Holding==slot && Now-Me.DrawFrom>=Battle.TapTime:return true;
                 case Art.Cut:Lane(Me.At,Me.At+dir*info.Reach,info.Width,tone,.1f);return true;
                 case Art.Shade:Disc(goal,.6f,tone);return true;
-                case Art.Rift:Disc(goal,info.Width,tone);Disc(goal,.95f,tone);return true;
+                case Art.Rift:
+                    Disc(goal,info.Width,tone);Disc(goal,.95f,tone);
+                    foreach(var f in Sim.Answering(Me,goal))Disc(f.A,Battle.AnswerRadius(f),tone);
+                    return true;
                 case Art.Steal:Prey(Sim.Prey(Me,Game.Aim,Game.Focus,info.Reach),tone);return true;
                 case Art.Venom:if(Sim.Shadow(Me) is {} shade)Disc(shade.A,Battle.CoatRange,new Color("7fcf4a"));return true;
                 default:return false;
@@ -169,7 +172,13 @@ internal partial class Overlay
                 return true;
             case Art.Rock when Me.Stones>0 || Me.Holding==slot && Battle.Charged(Me,Now-Me.DrawFrom)>0:Disc(Me.At,Me.Stones>0?Battle.SunderReach:Battle.GirdReach,tone);return true;
             case Art.Rock or Art.Vortex:Disc(goal,info.Width,tone);return true;
-            case Art.Concord:Disc(goal,info.Width,tone);Disc(goal,Battle.ConcordCore,tone);return true;
+            case Art.Concord:
+                Disc(goal,info.Width,tone);
+                var choir=Sim.Choir(Me,goal,info.Width);
+                if(Battle.Kinds(choir)>=Battle.CometKinds)Disc(goal,Battle.ConcordCore,tone);
+                foreach(var voice in choir)
+                    if(voice.A==voice.B)Disc(voice.A,voice.Radius,SpellArt.Dye(voice.Kind));else Lane(voice.A,voice.B,voice.Radius,SpellArt.Dye(voice.Kind),.1f);
+                return true;
             case Art.Orbs when Sim.OnSelf(Me,Game.Aim):Prey(Me,mint);return true;
             case Art.Orbs:Prey(Sim.OrbTarget(Me,Game.Aim,Game.Focus,slot),tone);return true;
             case Art.Bolt:if(Sim.BoltTarget(Me,Game.Aim,Game.Focus,slot) is {} node)Disc(node.At,.9f,tone);return true;

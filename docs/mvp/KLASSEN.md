@@ -115,7 +115,7 @@ Nyra spielt mit Schatten und Haken: **Wo eine Wand, eine liegende Klinge oder de
 | Mondklinge | Tippen: eine von zwei Klingen werfen, sie prallt ab und bleibt liegen. Halten: Die Klinge fliegt im Bogen los, wohin die Maus beim Drücken zeigte, und bleibt genau am Zeiger liegen. Sind beide fort, ruft dieselbe Taste sie zurück | Zwei Abpraller | Jeder Abpraller macht schärfer | Sucht nach dem Abpraller ihr Ziel |
 | Schattenbild | Tippen: Schatten vorausschicken, auch über Wände. Halten: Er steht Nyra am gewählten Punkt immer genau gegenüber. Er macht Klinge, Tanz und Gift nach. Erneut drücken tauscht die Plätze | Tausch bremst an beiden Plätzen | Ein Rückweg | Trifft härter, eigene Mondphase |
 | Fadenhaken | Wand, liegende Klinge oder Schatten: hinreißen und zum gezeigten Punkt weiterschleudern, noch einmal drücken lenkt im Flug um. Gegner: zu ihm ziehen. Kleine Monster kommen her | Nach Wand, Klinge oder Schatten doppelt so schnell bereit | Schneidet im Vorbeiflug | Nach Wand, Klinge oder Schatten sofort ein zweiter Haken |
-| Mondsturz | Sprung und Sturz, richtet schwache Gegner hin | Aufprall verlangsamt | Zieht zur Mitte | Hinrichtung macht kurz unsichtbar |
+| Mondsturz | Kreis folgt kurz dem Zeiger, dann Sturz. Klingen und Schatten in der Nähe schlagen mit zu. Richtet schwache Gegner hin | Aufprall verlangsamt | Zieht zur Mitte | Hinrichtung macht kurz unsichtbar |
 | Klingentanz | Viele Hiebe vor Nyra, Gehen bleibt möglich | Letzter Hieb weit härter | Nagelt an die Wand | Zwei Mondphasen |
 | Nebelgang | Drei Sekunden unsichtbar. Angriffe und Treffer lassen nur kurz aufflackern. Der erste Hieb springt ans Ziel | Löst Fesseln | Ein Trugbild läuft weiter | Zwei Mondphasen |
 | Finsternis | Kuppel: niemand sieht hinein oder hinaus, nur Nyra | Schneller darin | Gegner langsamer | Klingen kehren sofort zurück |
@@ -219,7 +219,7 @@ Thessa kontrolliert das Feld und verdient sich ihren Schaden durch Vorbereitung.
 | Blitzschlag | Gegner, Fels, Teich oder den eigenen Ring anklicken. Der Strom läuft weiter, nochmal drücken entlädt ihn | Sechs statt drei Sprünge | Mehrere getroffen: eine Luftsphäre | Läuft nach der ersten Entladung noch einmal weiter |
 | Sog | Zieht Gegner, Monster und eigene Felsen stetig zur Mitte | Größer | Zieht Teiche und Flammen mit | Stößt am Ende hoch |
 | Eishülle | Thessa oder Verbündete unverwundbar, aber unbeweglich | Heilt | Aufbrechen macht nass | Löst Fesseln |
-| Weltenklang | Alle vier Elemente, zuletzt der Komet | Bremst | Zieht zur Mitte | Hält fest |
+| Weltenklang | Alles Aufgebaute im Kreis bricht zugleich los, ab drei Elementen kommt der Komet. Ohne Aufbau nur ein Windstoß | Bremst | Zieht Gegner und eigene Elemente zur Mitte | Der Komet hallt nach |
 | Windsprung | Sprung, Wasser auf dem Weg gefriert und trägt. Am Start bleibt ein Wirbel | Landung stößt | Zweiter Sprung | Wirbel saugt |
 | Quellsegen | Schild und Teich | Löst Fesseln | Zweiter Verbündeter | Heilt |
 | Leertaste Windstoß | Schiebt Gegner und eigene Felsen weg, friert Nasse und Wasser ein, Thessa fliegt zurück | – | – | – |

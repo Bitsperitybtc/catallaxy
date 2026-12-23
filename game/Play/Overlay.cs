@@ -309,7 +309,7 @@ internal partial class Overlay : Control
             if(!u.Pet || Game.Focus==u.Id)TextAt(u.Name,p+new Vector2(0,-17),15,Game.Focus==u.Id?gold:white,false,1,152,true);
             Meter(new(start,new(w,7)),u.Hp/(float)u.MaxHp,c.Darkened(.16f));
             LostHealth(u,start,w,7);
-            if(enemy)VerdictNotch(u,start,w,7);
+            VerdictNotch(u,start,w,7);
             for(int j=1;j<5;j++)Line(start+new Vector2(w*j/5,0),start+new Vector2(w*j/5,7),ink,1);
             if(u.Shield>0)Meter(new(start+Vector2.Up*5,new(w,2)),u.Shield/(u.MaxHp*.2f),aqua);
             if(Config.Symbols)

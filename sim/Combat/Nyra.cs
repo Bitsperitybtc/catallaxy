@@ -473,12 +473,29 @@ public sealed partial class Battle
     void Hurry(ref ActionState a){if(a.Charge>0)a.Impact=Math.Max(Now+2,a.Impact-a.Charge);}
     // The point a mirrored shadow keeps between itself and her.
     public V Centre(Unit u,V aim)=>Limit(u.At,aim,NightTable.Row(Art.Shade).Reach.At(u.Build.Rank(Art.Shade))*.5f);
+    // While she hangs in the moon the circle follows the pointer.
+    void Seek(Unit u)
+    {
+        ref var a=ref u.Action;
+        if(Now-a.Start>MoonAim || !u.Input.Finite || u.Input.Aim==default)return;
+        float reach=NightTable.Row(Art.Rift).Reach.At(RankOf(u,a.Slot));
+        a.Goal=a.To=Landing(u,Limit(a.Goal,Limit(a.Origin,u.Input.Aim,reach),MoonTrack),true);
+    }
+    // Everything of hers that will join a fall at this place.
+    public List<Field> Answering(Unit u,V at)
+    {
+        var all=new List<Field>();
+        foreach(var f in Fields)
+            if(f.Owner==u.Id && f.Kind is FieldKind.Moonblade or FieldKind.Shadow && f.Active(Now) && V.Distance(f.A,at)<=CallReach)all.Add(f);
+        return all;
+    }
+    public static float AnswerRadius(Field f)=>f.Kind==FieldKind.Shadow?ShadeFall:BladeLeap;
     // She hangs in the moon first, then falls. On the thread the start is soft
     // and the end is fast, so arriving feels like a snap.
     static V Arcing(ActionState a,int now,bool leap)
     {
         float t=(now-a.Start)/(float)Math.Max(1,a.Impact-a.Start);
-        if(leap)t=Math.Clamp((now-a.Start-LeapRise)/(float)(LeapTime-LeapRise-6),0,1);
+        if(leap)t=Math.Clamp((now-a.Start-MoonAim)/(float)(LeapTime-MoonAim-6),0,1);
         else t=Math.Clamp(t,0,1)*(.72f+.28f*Math.Clamp(t,0,1));
         return V.Lerp(a.Origin,a.To,Math.Clamp(t,0,1));
     }
@@ -860,18 +877,38 @@ public sealed partial class Battle
         Emit(Spark.Burst,u,u.At,a.Direction,rank);
         float power=Power(u,Art.Rift);
         bool any=false;
+        // Blades leap up and return to her hand, the shadow falls with her and
+        // is spent. Whatever lies outside the circle stays for the way out.
+        var anchors=Answering(u,u.At);
+        foreach(var f in anchors)
+        {
+            f.End=Now;
+            Emit(Spark.Answer,u,f.A,Normal(u.At-f.A,a.Direction),rank,step:f.Kind==FieldKind.Shadow?1:0);
+            if(f.Kind==FieldKind.Shadow)u.AltEnd=0;else Catch(u,f.A,false);
+        }
         foreach(var v in Actors)
         {
-            float d=V.Distance(v.At,u.At);
-            if(!Enemies(u,v) || d>s.Width+v.Radius)continue;
-            int phase=Phase(u,v)?.Health??0;
+            if(!Enemies(u,v))continue;
+            float d=V.Distance(v.At,u.At),share=0;
+            bool below=d<=s.Width+v.Radius;
             // The middle of the moon hits hardest.
-            if(HitFrom(u,v,(int)(power*(d<.95f?1.3f:1)),false,false,u.At))
+            if(below)share=d<.95f?MoonCore:1;
+            int phase=Phase(u,v)?.Health??0,answers=0;
+            foreach(var f in anchors)
             {
-                any=true;Coat(u,v);
+                if(V.Distance(v.At,f.A)>AnswerRadius(f)+v.Radius)continue;
+                answers++;share+=f.Kind==FieldKind.Shadow?ShadeAnswer*ShadeShare(u.Build.Rank(Art.Shade)):BladeAnswer;
+            }
+            if(share<=0)continue;
+            if(HitFrom(u,v,(int)(power*Min(MoonCap,share)),false,false,u.At))
+            {
+                any=true;Coat(u,v,1+answers);
+                // Every answer is a phase of its own. Three of them fill the moon.
+                if(answers>0)Feeding(u,v,default,answers);
                 if(rank>=4)v.Slow=Math.Max(v.Slow,Now+60);
                 if(rank>=7 && v.Alive && d>1.2f)Push(u,v,Limit(v.At,u.At,d-1)-v.At);
             }
+            if(!below)continue;
             if(!v.Alive || v.Safe>Now || v.Invulnerable || v.Guard>Now || v.Hp>v.MaxHp*Verdict(u,v,phase))continue;
             Emit(Spark.Doom,u,v.At,a.Direction,v.Hp,v.Id);
             ApplyLoss(u,v,v.Hp+v.Shield,u.At);
@@ -945,7 +982,7 @@ public sealed partial class Battle
                 if(f.Health>=7)foreach(var v in Actors)if(Enemies(u,v) && v.Safe<=Now && f.Contains(v.At))v.Slow=Math.Max(v.Slow,Now+3);
                 return true;
             case FieldKind.Shadow or FieldKind.Mirage:
-                if(f.Sort==1)
+                if(f.Sort==1 && !Leaping(u))
                 {
                     // Always on the far side of the centre. Walls do not stop
                     // it, but it never stands inside one.

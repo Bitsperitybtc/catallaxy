@@ -66,9 +66,10 @@ public sealed partial class Battle
     // Orbs
     public const int OrbLimit=5,VolleyGap=6,WishTime=90,BrushRest=30;
     public const float OrbSpeed=.46f,OrbLeap=5,WishRange=8,BrushReach=1.55f,BrushForce=.45f,SipHeal=.03f,SipShield=.05f;
-    // The chord: water, wind and stone enter, then the comet.
-    public const int ConcordTime=72,WaterBeat=18,WindBeat=30,StoneBeat=50;
-    public const float ConcordCore=1.6f;
+    // The chord. Shares of its power: the bare gust, every element that
+    // touches somebody, the comet that comes for CometKinds of them, the echo.
+    public const int ConcordTime=72,CometKinds=3,EchoTime=42;
+    public const float ConcordCore=1.6f,ChordGust=.35f,ChordVoice=.33f,ChordComet=.25f,ChordCap=1.4f,ChordEcho=.4f,ChordPull=.034f;
 
     static float Cell(Grow g,Unit u,Art art)=>g.At(u.Build.Rank(art));
     static float SpellPower(Unit u,Art art,float raw)=>raw*u.Traits.Moon*MageTable.Damage*ElementBook.Skill(u.Build,ElementBook.Of(art));

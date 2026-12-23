@@ -397,6 +397,7 @@ public sealed partial class Battle
     void Travel(Unit u)
     {
         if(u.Kind==Kind.Orren && u.Action.Slot==Slot.E)ChargeOrren(u);
+        if(!u.Action.Landed && Leaping(u))Seek(u);
         var a=u.Action;
         if(a.Ready || u.Rooted>Now || u.Stunned>Now || a.Origin==a.To)return;
         if(u.Kind==Kind.Kael && a.Slot==Slot.E && a.Step==ActionStep.Follow && u.Build.C>=3 &&

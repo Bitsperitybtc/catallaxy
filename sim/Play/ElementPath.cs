@@ -75,7 +75,12 @@ public static class ElementPath
         bool flood=Holds(Art.Flood,out var water);
         // Creatures are gathered first and struck once.
         if(Holds(Art.Vortex,out var vortex) && range<Reach(vortex) && (foe.Held || Crowd(sim,u,foe.At)>1))return Cast(vortex,foe.Soon);
-        if(Holds(Art.Concord,out var chord) && range<Reach(chord) && (foe.Held || foe.Life<.5f))return Cast(chord,foe.Soon);
+        if(Holds(Art.Concord,out var chord) && range<Reach(chord))
+        {
+            // An empty circle is wasted. Two elements are worth it, one if he cannot leave.
+            int kinds=Battle.Kinds(sim.Choir(u,foe.Soon,sim.Description(u,chord,ActionStep.First).Width-.6f));
+            if(kinds>=2 || kinds==1 && (foe.Held || foe.Life<.4f))return Cast(chord,foe.Soon);
+        }
         if(range is >2.2f and <6 && Holds(Art.Blaze,out var blaze))return Hold(blaze,foe.At);
         if(range is >2.2f and <5 && body is {Player:true,Kit.Reach:<4} && Holds(Art.Bulwark,out var wall))return Hold(wall,foe.At);
         // Close by the pool alone has to do, the wind comes next.

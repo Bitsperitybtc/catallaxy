@@ -49,7 +49,8 @@ public static class ArtNotes
                 Row("Treffer",Hit);Row("Reichweite",Metres(spec!.Reach));Row("Schwung von der Wand",Metres(Battle.SwingLength(n)));
                 Row("Ohne Halt",Metres(spec.Reach*.68f));break;
             case Art.Rift:
-                Row("Schaden",Hit);Row("In der Mitte",Whole(Battle.Power(u,art)*1.3f));
+                Row("Schaden",Hit);Row("In der Mitte",Whole(Battle.Power(u,art)*Battle.MoonCore));
+                Row("Je Klinge","+"+Whole(Battle.Power(u,art)*Battle.BladeAnswer));Row("Schatten","+"+Whole(Battle.Power(u,art)*Battle.ShadeAnswer*Battle.ShadeShare(System.Math.Max(1,kit.Rank(Art.Shade)))));
                 Row("Hinrichtung unter",Share(100*Battle.Verdict(u)));Row("je Mondphase","+"+Share(2.5f));
                 Row("Sprungweite",Metres(spec!.Reach));break;
             case Art.Dance:Row("Hiebe",$"{Battle.DanceHits(n)} × {Hit}");Row("Reichweite",Metres(spec!.Reach));break;
@@ -92,7 +93,8 @@ public static class ArtNotes
                 Row("Hervorbrechen",Hit);Row("Geschobener Fels",Whole(power*Battle.RollForce));
                 Row("Fels",Whole(Battle.WallHealth(u,art)*.8f)+" LP");Row("Fels bleibt",Seconds(Battle.StoneTime(u)));
                 Row("Voller Ring",Battle.GirdLimit(n)+" Steine, je "+Whole(Battle.GirdGuard(n))+" Schaden abgefangen");break;
-            case Art.Concord:Row("Komet Mitte",Hit);Row("Komet Rand",Whole(power*.66f));Row("Radius",Metres(spec!.Width));break;
+            case Art.Concord:Row("Windstoß",Whole(power*Battle.ChordGust));Row("Je Element","+"+Whole(power*Battle.ChordVoice));
+                Row("Komet ab drei Elementen","+"+Whole(power*Battle.ChordComet));Row("Höchstens",Whole(power*Battle.ChordCap));Row("Radius",Metres(spec!.Width));break;
             case Art.Orbs:Row("Je Sphäre",Hit);Row("Feuer","brennt · Trunk: lädt schneller");Row("Wasser","nass · Trunk: heilt "+Share(100*Battle.SipHeal));Row("Luft","schiebt, kühlt · Trunk: Tempo");Row("Erde","stößt · Trunk: Stein, Schild");Row("Reichweite",Metres(spec!.Reach));break;
             case Art.Gale:Row("Sprungweite",Metres(spec!.Reach));Row("Wirbel bleibt",Lasts(Element.Air));break;
             case Art.Spring:Row("Schild",Hit);Row("Hält",Seconds(170+4*n));Row("Reichweite",Metres(spec!.Reach));break;

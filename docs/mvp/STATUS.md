@@ -696,6 +696,10 @@ Der Landepunkt des Hakens steht seit dem 22.12.2026 mit dem Tastendruck fest (`B
 
 `--balance <Ordner> 0 20 ref Nyra` mit 360 Duellen je Paarung: Kael schlägt Nyra in 85 %, Iven 47 %, Liora 38 %, Sera 33 %, Orren 49 %. Nyra schlägt Fenna in 42 %, Tamo 61 % und Thessa 95 %. `--nyra-skill` mit 120 Duellen: 73 % im Spiegelduell. Offen: Kael und Thessa, 4v4 nicht gemessen, kein Mensch hat die neuen Griffe gespielt.
 
+**Mondsturz neu.** Der Kreis folgt dem Zeiger 21 Schritte (`Seek`), steht dann 30 Schritte still. `Answering` liefert Klingen und Schatten, die mit zuschlagen; Regeln, Vorschau und Bodenmarken fragen dieselbe Funktion. Zahlen in `NightTable.cs`. Die Hinrichtungsmarke sieht jetzt auch das Opfer. Im Spiel: `--night-check --from 890 --until 1000`.
+
+`--balance <Ordner> 0 10 ref Nyra` mit 180 Duellen je Paarung: Nyra gewinnt gegen Thessa 95 %, Liora 73 %, Sera 68 %, Tamo 65 %, Iven 60 %, Orren 55 %, Fenna 37 % und Kael 22 %. `--nyra-skill`: 77 % im Spiegelduell.
+
 ## Thessa, neunte Klasse
 
 Regeln in `sim/Combat/{Thessa,ElementBook,Sheet}.cs`, Gegenspieler in `sim/Play/ElementPath.cs`, Tests in `tests/ElementChecks.cs`. Effekte in `game/Play/{ElementArt,ElementBrush}.cs` mit `puff`, `element`, `rubble` und `dusk.gdshader`, Anzeige in `ElementHud.cs`. Figur in `art/heroes/{thessa,elements}.py`, gebacken mit `art/heroes/bake.sh Thessa`.
@@ -709,6 +713,8 @@ Prüfen: `--train --hero Thessa --element-check --rank 1|5|10 --from <Schritt> -
 **Politur vom 23.12.2026.** Eigene Bewegungen für geworfene Lanze, Strahl, Ring ziehen und brechen, Trinken und Entladen, dazu Haltebewegungen je Element (`art/heroes/elements.py`). Der Druck zum Entladen hat eine eigene Geste (`Puppet.Snap`). Getroffene reiten auf der Wassersäule (`Launch`, `Crest`). Feuer, Blitz und Eis werfen Licht auf Boden und Figuren: acht Lampen ohne Schatten in `ElementBrush`. Boden- und Porzellan-Shader rechnen solche Lampen getrennt vom Sonnenlicht. Kampfregeln und Werte sind unverändert. `--element-check --film` fotografiert jeden dritten Schritt.
 
 `--balance <Ordner> 0 20 ref`: Thessa gewinnt gegen Tamo 85 %, Fenna 69 %, Kael 66 %, Liora 64 %, Sera 51 %, Orren 49 %, Iven 44 % und Nyra 13 %. 4v4 ist nicht gemessen. Der Bot trägt die Eishülle nicht auf der Leiste und lenkt den Blitz kaum.
+
+**Weltenklang neu.** `Choir` in `Thessa.cs` sammelt alles Eigene im Kreis, `Sound` lässt es nach 72 Schritten zugleich losbrechen. Jedes Element zählt je Gegner einmal, `ChordCap` begrenzt die Summe. Im Spiel: `--element-check --from 1590 --until 1720`. Mit 180 Duellen je Paarung gewinnt Thessa gegen Tamo 88 %, Kael 75 %, Liora 63 %, Fenna 63 %, Orren 52 %, Sera 48 %, Iven 22 % und Nyra 5 %. Offen: Nyra und Iven gegen Thessa, 4v4 ist nicht gemessen.
 
 ## Protokollvorlage
 

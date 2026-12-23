@@ -804,6 +804,29 @@ internal sealed partial class SpellArt
                 Ink(Clearing.Ground(e.At==default?u.At:u.Action.Origin,.1f),low?4:9,1.4f,age/18f,seed);
                 Ring(Clearing.Ground(u.Action.Origin,.1f),.5f+.1f*age,.2f,age/18f,hue,low);
                 break;
+            case Spark.Answer when age<26:
+            {
+                float q=age/26f;var p=Clearing.Ground(e.At,.1f);
+                if(e.Step==1)
+                {
+                    // The shadow comes down like she does, only darker.
+                    if(age<8)
+                    {
+                        ink.Stroke(p,p+loft*6,Vector3.Zero,1.2f*(1-age/8f),abyss,.9f,Nib.Ink);
+                        ink.Stroke(p,p+loft*6,Vector3.Zero,.3f*(1-age/8f),dusk[2],.9f,Nib.Gleam);
+                    }
+                    Ring(p,Battle.ShadeFall*Soft(-2,7,age),.4f,q,hue,low);
+                    Ink(p,low?4:12,Battle.ShadeFall,q,seed,1.5f);
+                    break;
+                }
+                // The blade leaps out of the ground: a cut around it, one through the air.
+                float turn1=turn+age*.55f,r1=Battle.BladeLeap;
+                ink.Arc(p+loft*(.3f+1.1f*Sin(PI*q)),r1*(.7f+.3f*q),.35f,turn1-2.2f,4.4f*Soft(-1,5,age),.7f*(1-q),abyss,.85f*(1-q),Nib.Ink,low?6:12);
+                ink.Arc(p+loft*(.3f+1.1f*Sin(PI*q)),r1*(.74f+.3f*q),.35f,turn1-2.1f,4.2f*Soft(-1,5,age),.3f*(1-q)+.02f,foe?scarlet[3]:frost,1-q,Nib.Gleam,low?6:12);
+                if(age<12)ink.Stroke(p,p+loft*3.4f*Soft(-1,6,age),Vector3.Zero,.3f*(1-age/12f),hue,1-age/12f,Nib.Gleam);
+                Sparks(p+loft*.5f,d,low?4:14,2.6f,age,20,seed,hue);
+                break;
+            }
             case Spark.Burst when age<40:
             {
                 float q=age/40f,r=(1.8f+.04f*n);
@@ -939,5 +962,17 @@ internal sealed partial class SpellArt
         float r=game.Sim.Description(u,u.Action.Slot,u.Action.Step).Width;
         Trace(Reach.Circle(u.Action.Goal,r),progress,danger,tone,danger?1:.8f,false,game.Config.Reduced);
         Trace(Reach.Circle(u.Action.Goal,.95f),progress,danger,tone,danger?.8f:.6f,false,game.Config.Reduced);
+        // Whatever will answer shows the ground it is going to strike.
+        foreach(var f in game.Sim.Answering(u,u.Action.Goal))
+        {
+            Trace(Reach.Circle(f.A,Battle.AnswerRadius(f)),progress,danger,tone,danger?.9f:.7f,false,game.Config.Reduced);
+            var from=Clearing.Ground(f.A,.1f);var to=Clearing.Ground(u.Action.Goal,.1f);
+            ink.Stroke(from,from.Lerp(to,progress),Vector3.Zero,.16f,danger?scarlet[3]:frost,.85f,Nib.Silk);
+            // The steel already trembles, the shadow rises into its own moon.
+            float up=progress*progress;
+            Star(from+loft*(.4f+1.2f*up),.6f+1.6f*up,danger?scarlet[3]:frost,.5f+.5f*up);
+            if(f.Kind==FieldKind.Shadow && progress>.85f)
+                ink.Stroke(from+loft*7,from,Vector3.Zero,1.1f*(progress-.85f)/.15f,abyss,.85f,Nib.Ink);
+        }
     }
 }

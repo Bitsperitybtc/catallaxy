@@ -262,6 +262,8 @@ public sealed partial class Rival
                     return Cast(Slot.R,change);
             }
         }
+        // The circle still follows her while she hangs in the moon.
+        if(me.Kind==Kind.Nyra && Battle.Casting(me)==Art.Rift && !me.Action.Landed)return new(default,Anticipate(Battle.LeapTime-Battle.MoonAim));
         if(!me.Action.Ready && me.Action.Slot is Slot.R or Slot.Dodge && !Battle.FreeFeet(me,now))return default;
         if(!me.Action.Ready && me.Kind==Kind.Liora && me.Action.Slot==Slot.Q &&
             (me.MobileUntil>=now || me.Build.C==4) && !me.Action.Landed)

@@ -30,7 +30,8 @@ internal partial class Playfield
             Spark.Steam=>(true,Cue.Hiss),
             Spark.Splash=>(true,Cue.Geyser),
             Spark.Chord=>(true,Cue.Overture),
-            Spark.Burst=>(true,Cue.Comet),
+            Spark.Burst=>(true,f.Step>=Battle.CometKinds?Cue.Comet:Cue.Whirl),
+            Spark.Answer=>(true,(Element)f.Step switch {Element.Water=>Cue.Geyser,Element.Earth=>Cue.Quake,Element.Fire=>Cue.Blast,_=>Cue.Whirl}),
             Spark.Kindle=>(true,f.Target<0 && f.Amount>0?Cue.Inferno:Cue.Ignite),
             Spark.Zap=>(true,Cue.Mote),
             Spark.Discharge=>(true,Cue.Thunder),
@@ -53,7 +54,7 @@ internal partial class Playfield
         if(Sim.At(f.Actor)?.Kind!=Kind.Thessa)return 0;
         float force=f.Spark switch
         {
-            Spark.Burst=>.42f,Spark.Explode=>.02f+.08f*f.Step/100f,Spark.Shiver=>.12f,Spark.Pinned=>.16f,Spark.Thaw=>.08f,Spark.Gust=>.05f,Spark.Zap=>.02f,Spark.Discharge=>.16f,Spark.Gird=>.05f,Spark.Sunder=>.17f,Spark.Release=>.07f,
+            Spark.Burst=>f.Step>=Battle.CometKinds?.42f:.08f+.06f*f.Step,Spark.Answer=>.08f,Spark.Explode=>.02f+.08f*f.Step/100f,Spark.Shiver=>.12f,Spark.Pinned=>.16f,Spark.Thaw=>.08f,Spark.Gust=>.05f,Spark.Zap=>.02f,Spark.Discharge=>.16f,Spark.Gird=>.05f,Spark.Sunder=>.17f,Spark.Release=>.07f,
             Spark.Erupt=>.1f,Spark.Raise=>.09f,Spark.Crumble=>.11f,Spark.Orbhit=>.045f,_=>0
         };
         return force*Math.Clamp(1.25f-V.Distance(f.At,Hero.At)/14,0,1);
@@ -111,7 +112,7 @@ internal partial class Playfield
         }
         // --from and --until play one part, so that several can run side by side.
         int c=Clock+Options.Number("--from",0);
-        if(c==Options.Number("--until",1580)){GD.Print($"ELEMENT_OK rank={rank} checks={elementSteps}");CloseGame();return;}
+        if(c==Options.Number("--until",1720)){GD.Print($"ELEMENT_OK rank={rank} checks={elementSteps}");CloseGame();return;}
         if(Options.Has("--film") && c%3==0)Snap($"f{c:0000}");
         V foe=new(2.6f,0),me=new(-3.2f,0);
         switch(c)
@@ -174,7 +175,13 @@ internal partial class Playfield
             case 854:Need(Spark.Spring,"spring");Snap("S1");break;
             case 880:Fresh(new(-4.4f,0),new(1.4f,0));Cast(Key.R,new(1.6f,0));break;
             case 940:Snap("R1");break;
-            case 976:Need(Spark.Burst,"comet");Snap("R2");break;
+            case 976:Need(Spark.Burst,"gust");Snap("R2");break;
+            // Three elements around one opponent: everything answers, the comet comes.
+            case 1600:Fresh(new(-4.4f,0),new(1.4f,0));Seed(Element.Water,new(2.4f,.6f)).Radius=1.5f;Seed(Element.Earth,new(.2f,1.3f));
+                Sim.Make(Hero,FieldKind.Blaze,new(.2f,-1.3f),new(2.6f,-1.3f),.5f,500);Cast(Key.R,new(1.6f,0));break;
+            case 1640:case 1665:case 1682:Snap("K"+c);break;
+            case 1692:Snap("K1692");Need(Spark.Answer,"everything answers");Need(Spark.Burst,"comet");break;
+            case 1700:case 1712:Snap("K"+c);break;
             // Clicked from too far away, it goes off at the end of the leap.
             case 1040:Fresh(new(-6.4f,0),new(5,0));Orbs(3);break;
             case 1044:Cast(Key.D,new(5,0));break;

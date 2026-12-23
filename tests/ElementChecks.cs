@@ -624,15 +624,48 @@ internal static partial class Checks
     }
     static void Concords()
     {
+        Trial Built(int n,params Element[] set)
+        {
+            var t=Mage(Studies((Art.Concord,n)));var u=t.Hero;V at=new(5,0);
+            foreach(var e in set)
+            {
+                if(e==Element.Earth){t.Sim.Make(u,FieldKind.Boulder,at+V.UnitY,at+V.UnitY,.8f,900).Health=300;continue;}
+                bool fire=e==Element.Fire;
+                t.Sim.Make(u,fire?FieldKind.Blaze:FieldKind.Essence,at-(fire?V.UnitY:default),at+(fire?V.UnitY:default),fire?.5f:1.5f,900).Sort=(byte)e;
+            }
+            return t;
+        }
+        int Harm(Trial t)
+        {
+            // Burning and pools do their own work before. Only the chord counts.
+            t.Press(Slot.R,new(5,0));t.Wait(18+Battle.ConcordTime-2);int hp=t.Victim.Hp=3000;t.Wait(3);
+            return hp-t.Victim.Hp;
+        }
         for(int n=1;n<=10;n++)
         {
-            var t=Mage(Studies((Art.Concord,n)));
-            t.Press(Slot.R,new(5,1));t.Wait(18+Battle.ConcordTime-3);
-            Test(t.Victim.Hp==3000,"the comet keeps its time");
-            Test((t.Victim.Slow>t.Sim.Now)==(n>=4) && (V.Distance(t.Victim.At,new(5,0))>.1f)==(n>=7) && (t.Victim.Rooted>0)==(n>=10),$"stages of the chord {n}");
-            t.Wait(6);
-            Test(t.Victim.Hp<2900,"comet "+n);
+            var t=Mage(Studies((Art.Concord,n)));t.Press(Slot.R,new(5,1));t.Wait(18+Battle.ConcordTime-3);
+            Test(t.Victim.Hp==3000,"it keeps its time");
+            Test((t.Victim.Slow>t.Sim.Now)==(n>=4) && (V.Distance(t.Victim.At,new(5,0))>.1f)==(n>=7),$"stages of the chord {n}");
+            t.Wait(6);Test(t.Victim.Hp<3000 && t.Victim.Stunned<=t.Sim.Now+10,"only a gust "+n);
         }
+        int none=Harm(Built(1)),one=Harm(Built(1,Element.Water)),two=Harm(Built(1,Element.Water,Element.Earth)),three=Harm(Built(1,Element.Water,Element.Earth,Element.Fire)),
+            four=Harm(Built(1,Element.Water,Element.Earth,Element.Fire,Element.Air)),same=Harm(Built(1,Element.Water,Element.Water,Element.Water));
+        Test(none<one && one<two && two<three && three<=four && same==one && four<=none*Battle.ChordCap/Battle.ChordGust+4,$"every element adds, up to a limit {none} {one} {two} {three} {four} {same}");
+        foreach(int n in new[]{9,10})
+        {
+            var t=Built(n,Element.Water,Element.Earth,Element.Fire);Harm(t);
+            Test(t.Victim.Stunned>t.Sim.Now+10 && t.Victim.Wet>t.Sim.Now && t.Sim.Choir(t.Hero,new(5,0),4).Count==0,"it lifts and everything is spent");
+            t.Victim.Hp=3000;t.Victim.Injured=0;foreach(var f in t.Sim.Fields)if(f.Kind==FieldKind.Scorch)f.End=t.Sim.Now;
+            t.Wait(Battle.EchoTime+3);Test((t.Victim.Hp<3000)==(n==10),"it echoes at ten");
+        }
+        // The opponent clears the ground, she loses the comet.
+        var c=Built(1,Element.Water,Element.Earth,Element.Fire);
+        Test(Battle.Kinds(c.Sim.Choir(c.Hero,new(5,0),3))==Battle.CometKinds,"three kinds");
+        c.Sim.Fields.First(f=>f.Kind==FieldKind.Boulder).End=c.Sim.Now;
+        Test(Battle.Kinds(c.Sim.Choir(c.Hero,new(5,0),3))==2,"one less");
+        // Placed during the warning it still joins.
+        var late=Built(1);late.Press(Slot.R,new(5,0));late.Wait(50);late.Sim.Make(late.Hero,FieldKind.Essence,new(5,0),new(5,0),1.5f,900).Sort=(byte)Element.Water;late.Wait(45);
+        Test(late.Victim.Wet>0 && 3000-late.Victim.Hp>none+10,"built while it rings");
         var cut=Mage(Studies((Art.Concord,3)));cut.Press(Slot.R);cut.Wait(6);cut.Sim.Disable(cut.Victim,cut.Hero,20);cut.Wait(120);
         Test(cut.Victim.Hp==3000,"an early stun stops it");
     }

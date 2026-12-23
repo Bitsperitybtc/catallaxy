@@ -17,7 +17,7 @@ public static class NightTable
         Art.Cut=>new(new(16.4f,1.05f),new(6.8f,.16f),new(.34f,.012f),new(26),       10),
         Art.Shade=>new(default,       new(6.8f,.14f),new(.59f),     new(600,-16),  18),
         Art.Hook=>new(new(24,1.6f),   new(8.4f,.16f),new(.42f),     new(540,-16),  16),
-        Art.Rift=>new(new(62.4f,4.8f),new(6,.12f),  new(1.8f,.04f), new(1500,-42), 40),
+        Art.Rift=>new(new(50,3.9f),new(6,.12f),  new(1.8f,.04f), new(1500,-42), 40),
         Art.Dance=>new(new(9.6f,.48f),new(2.9f,.03f),new(1.25f),    new(560,-14),  26),
         Art.Veil=>new(default,        default,      default,        new(900,-20),  24),
         Art.Dark=>new(default,        new(6.5f,.1f),new(3.5f,.07f), new(1260,-30), 32),
@@ -45,8 +45,13 @@ public sealed partial class Battle
     public const float ThreadSpeed=.95f,HaulSpeed=.58f,VaultDepth=3.6f,AnchorSnap=.8f,AnchorStop=1.3f;
     public static float ThreadReach(int rank)=>NightTable.Row(Art.Hook).Reach.At(rank);
     public static float SwingLength(int rank)=>3.9f+.13f*rank;
-    // The leap
-    public const int LeapTime=34,LeapRise=8;
+    // The leap. The circle follows the pointer for MoonAim ticks, then it
+    // stands still and everybody has the rest of LeapTime to get out.
+    public const int LeapTime=51,LeapRise=8,MoonAim=21;
+    public const float MoonTrack=.55f,MoonCore=1.2f;
+    // What answers the fall: her lying blades and her shadow, with these
+    // shares of its power, up to MoonCap for one opponent.
+    public const float CallReach=3.8f,BladeAnswer=.4f,ShadeAnswer=.6f,MoonCap=2,BladeLeap=1.5f,ShadeFall=1.7f;
     // Moon, souls and poison
     public const int FullMoon=3,SoulCap=10,VenomCap=5,VenomBeat=30;
     public const float CoatRange=2.4f;

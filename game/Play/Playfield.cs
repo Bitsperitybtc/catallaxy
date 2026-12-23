@@ -641,9 +641,10 @@ internal partial class Playfield : Node3D
                hitter.Kind is Kind.Kael or Kind.Nyra or Kind.Orren or Kind.Fenna)
                 hitter.Body?.Strike(flash.Tick);
             if(flash.Spark==Spark.Discharge && Figures.TryGetValue(flash.Actor,out var caster))caster.Body?.Snap(flash.Tick,flash.Target<0);
-            if(flash.Spark==Spark.Erupt && flash.Step==(int)Element.Water && flash.Target<0 && Sim.At(flash.Actor) is {Kind:Kind.Thessa} well)
+            bool answer=flash.Spark==Spark.Answer;
+            if((answer || flash.Spark==Spark.Erupt) && flash.Step==(int)Element.Water && flash.Target<0 && Sim.At(flash.Actor) is {Kind:Kind.Thessa} well)
                 foreach(var v in Sim.Actors)
-                    if(v.Alive && v.Stunned>flash.Tick+Battle.JetLift/2 && Sim.Enemies(well,v) && V.Distance(v.At,flash.At)<Battle.JetRadius+.55f+v.Radius && Figures.TryGetValue(v.Id,out var tossed))
+                    if(v.Alive && v.Stunned>flash.Tick+Battle.JetLift/2 && Sim.Enemies(well,v) && V.Distance(v.At,flash.At)<(answer?flash.Amount*.01f:Battle.JetRadius+.55f)+v.Radius && Figures.TryGetValue(v.Id,out var tossed))
                         tossed.Launch(flash.Tick,Battle.JetLift,true);
             if(flash.Spark==Spark.Launch && Figures.TryGetValue(flash.Target,out var puppet))
                 puppet.Launch(flash.Tick,flash.Amount);

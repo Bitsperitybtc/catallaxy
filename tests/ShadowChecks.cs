@@ -381,7 +381,8 @@ internal static partial class Checks
                 Test(row.Power.At(n)>=row.Power.At(n-1) && row.Reach.At(n)>=row.Reach.At(n-1) && row.Rest.At(n)<=row.Rest.At(n-1) &&
                     (row.Power.Step>0 || row.Reach.Step>0 || row.Rest.Step<0),$"every rank gives something {art} {n}");
         }
-        Test(Battle.LeapTime>=24,"the fall is announced");
+        Test(Battle.LeapTime-Battle.MoonAim>=24,"the fall is announced");
+        Test(Battle.MoonCore+2*Battle.BladeAnswer+Battle.ShadeAnswer*Battle.ShadeShare(10)>=Battle.MoonCap,"the limit can be reached");
     }
     static void Overlap()
     {
@@ -501,8 +502,33 @@ internal static partial class Checks
             Test(t.Hero.Souls==1 && t.Sim.Next(t.Hero,Slot.R)==ActionStep.Follow,"one more fall");
             Test((t.Hero.Invisible>t.Sim.Now)==(n>=10),"unseen after it at ten");
         }
+        // The circle follows the pointer, then it stands still.
+        var seek=Yard(null,20);seek.Press(Slot.R,new(3,0));
+        void Point(V at,int ticks){for(int i=0;i<ticks;i++){seek.Hero.Input=new(default,at,Number:seek.Sim.Now+1);seek.Sim.Advance();}}
+        Point(new(1,4),Battle.MoonAim);V chosen=seek.Hero.Action.To;
+        Test(V.Distance(chosen,new(1,4))<.3f && seek.Hero.At==default,"it follows "+chosen);
+        Point(new(-5,0),Battle.LeapTime-Battle.MoonAim);
+        Test(V.Distance(seek.Hero.At,chosen)<.1f,"and then stands "+seek.Hero.At);
+        // Also when the key was pressed right on herself.
+        seek=Yard(null,20);seek.Press(Slot.R,default);Point(new(4,0),Battle.LeapTime);
+        Test(V.Distance(seek.Hero.At,new(4,0))<.3f,"from her own feet "+seek.Hero.At);
+        // What lies there answers, what lies elsewhere stays.
+        int Fall(int blades,bool shade,out Trial t)
+        {
+            t=Yard(null,4);
+            if(shade){t.Press(Slot.W,new(4,1));t.Wait(16);}
+            for(int i=0;i<blades;i++)Lay(t,new(4,i==0?.8f:-.8f));
+            t.Press(Slot.R,new(4,0));t.Wait(Battle.LeapTime+1);
+            return 3000-t.Victim.Hp;
+        }
+        int bare=Fall(0,false,out _),one=Fall(1,false,out var single),all=Fall(2,true,out var full);
+        Test(one>bare*1.2f && all>one*1.2f && all<=bare*(Battle.MoonCap/Battle.MoonCore)+3,$"answers add up to a limit {bare} {one} {all}");
+        Test(single.Sim.Phase(single.Hero,single.Victim)?.Health==1 && full.Sim.Phase(full.Hero,full.Victim)?.Health==Battle.FullMoon,"three answers fill the moon");
+        Test(full.Sim.InHand(full.Hero)==2 && full.Sim.Shadow(full.Hero)==null,"they are spent");
+        var kept=Yard(null,4);Lay(kept,new(-4,0));kept.Press(Slot.R,new(4,0));kept.Wait(Battle.LeapTime+1);
+        Test(kept.Sim.InHand(kept.Hero)==1,"a blade outside stays as the way out");
         var away=Yard(Knows((Art.Rift,10)),4);
-        away.Press(Slot.R,away.Victim.At);away.Wait(10);away.Victim.At=new(4,2.8f);away.Wait(40);
+        away.Press(Slot.R,away.Victim.At);away.Wait(Battle.MoonAim+2);away.Victim.At=new(4,2.8f);away.Wait(50);
         Test(away.Victim.Hp==3000,"walking out avoids the fall");
         var poor=Yard();poor.Hero.Gauge=20;poor.Press(Slot.R);
         Test(poor.Hero.LastAttempt.Result==Outcome.NoPower,"needs its SP");

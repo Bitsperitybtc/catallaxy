@@ -62,7 +62,7 @@ public static class NightPath
         if(!air && Threat(sim,u,body) && Holds(Art.Parry,out var parry))return Cast(parry,foe.At);
         // The fall ends it, or answers something that holds the opponent.
         if(feet && !air && Holds(Art.Rift,out var rift) && range<Reach(rift)+1.2f &&
-            (foe.Life<Battle.Verdict(u,body,phase)+.16f || foe.Life<.45f && (foe.Held || phase>=2)))return Cast(rift,foe.Late);
+            (foe.Life<Battle.Verdict(u,body,phase)+.16f || foe.Life<.45f && (foe.Held || phase>=2) || foe.Life<.65f && sim.Answering(u,foe.Late).Count>=2))return Cast(rift,foe.Late);
         // A full moon wants a blade at arm's length, now.
         if(full && range<=2.4f && !air)return null;
         // A key that is down: bend the throw, or set the mirror, then let go.

@@ -18,6 +18,7 @@ internal static class MageProbe
         {
             if(e.Actor==u.Id && e.Spark==Spark.Contact)t.Add("trifft "+e.Slot,e.Amount);
             else if(e.Target==u.Id && e.Spark==Spark.Contact)t.Add("leidet "+e.Slot,e.Amount);
+            else if(e.Actor==u.Id && e.Spark==Spark.Burst)t.Add($"· Klang mit {e.Step}");
             else if(e.Actor==u.Id && e.Spark is Spark.Thaw or Spark.Pinned or Spark.Shiver or Spark.Gust or Spark.Roll or Spark.Freeze or Spark.Steam or Spark.Raise or Spark.Erupt)t.Add("· "+e.Spark);
         }
         if(u.Stunned>sim.Now || u.Rooted>sim.Now)t.Add("~ selbst fest");

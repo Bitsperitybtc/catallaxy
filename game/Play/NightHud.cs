@@ -40,8 +40,15 @@ internal partial class Overlay
     // Below this notch the fall of the moon kills. Only her own player sees it.
     void VerdictNotch(Unit v,Vector2 start,float w,float h)
     {
-        if(Me.Kind!=Kind.Nyra || Me.Build.Rank(Art.Rift)<1 || v.Pet || !Sim.Enemies(Me,v))return;
-        float share=Battle.Verdict(Me,v,Sim.Phase(Me,v)?.Health??0);
+        // Both sides see where the fall kills: she on her prey, her prey on itself.
+        if(v.Pet)return;
+        float share=0;
+        foreach(var u in Sim.Actors)
+        {
+            if(u.Kind!=Kind.Nyra || !u.Alive || u.Build.Rank(Art.Rift)<1 || !Sim.Enemies(u,v) || u!=Me && v!=Me)continue;
+            if(u!=Me && Sim.Phase(u,v)==null && Battle.Casting(u)!=Art.Rift)continue;
+            share=Max(share,Battle.Verdict(u,v,Sim.Phase(u,v)?.Health??0));
+        }
         if(share<=0)return;
         float x=w*Min(1,share);bool doomed=v.Hp<=v.MaxHp*share;
         Line(start+new Vector2(x,-2),start+new Vector2(x,h+2),doomed?white:new Color("ff5a5a"),2);

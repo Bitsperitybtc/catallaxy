@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using static System.MathF;
 using V=System.Numerics.Vector2;
 
@@ -337,7 +338,7 @@ public sealed partial class Battle
             case Art.Shell:Encase(u,At(a.Target) is {Alive:true} held?held:u,n);break;
             case Art.Concord:
             {
-                var f=Make(u,FieldKind.Concord,a.Goal,a.Goal,Description(u,a.Slot,a.Step).Width,ConcordTime+2,(int)(MagePower(u,Art.Concord)*boost));
+                var f=Make(u,FieldKind.Concord,a.Goal,a.Goal,Description(u,a.Slot,a.Step).Width,ConcordTime+EchoTime+2,(int)(MagePower(u,Art.Concord)*boost));
                 f.Move=d;f.Critical=crit;
                 Emit(Spark.Chord,u,a.Goal,d,n);
                 break;
@@ -778,26 +779,83 @@ public sealed partial class Battle
             foreach(var w in Actors)if(Enemies(u,w) && w.Safe<=Now && V.Distance(w.At,f.A)<=2.6f+w.Radius)w.Slow=Math.Max(w.Slow,Now+70);
         Boulder(u,f.A,n);
     }
-    // Four entries on fixed beats: water, wind, stone and last the comet.
+    // One thing of hers that joins the chord, and the ground it will strike.
+    public readonly record struct Voice(Element Kind,V A,V B,float Radius,Field? Source);
+    // The rules, both indicators and her rival ask the same question here.
+    public List<Voice> Choir(Unit u,V at,float reach)
+    {
+        var all=new List<Voice>();
+        foreach(var f in Fields)
+        {
+            if(f.Owner!=u.Id || !f.Active(Now) || LineDistance(at,f.A,f.B)>reach)continue;
+            switch(f.Kind)
+            {
+                case FieldKind.Essence when f.Element==Element.Water:all.Add(new(Element.Water,f.A,f.A,f.Radius+.2f,f));break;
+                case FieldKind.Essence when f.Element==Element.Air:all.Add(new(Element.Air,f.A,f.A,1.9f,f));break;
+                case FieldKind.Essence when Rampart(f) && !f.Flipped:all.Add(new(Element.Earth,f.A,f.B,1.4f,f));break;
+                case FieldKind.Boulder:all.Add(new(Element.Earth,f.A,f.A,1.9f,f));break;
+                case FieldKind.Ice:all.Add(new(Element.Water,f.A,f.A,f.Radius+.2f,f));break;
+                case FieldKind.Blaze:all.Add(new(Element.Fire,f.A,f.B,1.3f,f));break;
+                case FieldKind.Vortex:all.Add(new(Element.Air,f.A,f.A,f.Radius,f));break;
+            }
+        }
+        if(u.Stones>0 && V.Distance(u.At,at)<=reach)all.Add(new(Element.Earth,u.At,u.At,SunderReach,null));
+        return all;
+    }
+    public static int Kinds(List<Voice> choir)
+    {
+        int mask=0;
+        foreach(var v in choir)mask|=1<<(int)v.Kind;
+        return System.Numerics.BitOperations.PopCount((uint)mask);
+    }
+    // Everything she has built inside the circle breaks loose at once.
     void Sound(Unit u,Field f,int t)
     {
         int n=u.Build.Rank(Art.Concord);
-        if(t==WaterBeat)Emit(Spark.Erupt,u,f.A,f.Move,n,-1,f.Source,(int)Element.Water);
-        if(t==StoneBeat)Emit(Spark.Erupt,u,f.A,f.Move,n,-1,f.Source,(int)Element.Earth);
-        if(n>=4 && t>=WaterBeat)
-            foreach(var v in Actors)if(Enemies(u,v) && v.Safe<=Now && f.Contains(v.At))v.Slow=Math.Max(v.Slow,Now+10);
-        if(n>=7 && t>=WindBeat && t<ConcordTime)Pull(u,f.A,f.Radius+.4f,.034f);
-        if(n>=10 && t==StoneBeat)
-            foreach(var v in Actors)if(Enemies(u,v) && v.Safe<=Now && f.Contains(v.At))Disable(u,v,30,true);
-        if(t!=ConcordTime)return;
-        Emit(Spark.Burst,u,f.A,f.Move,n,-1,f.Source);
+        if(t<ConcordTime)
+        {
+            if(n>=4)foreach(var v in Actors)if(Enemies(u,v) && v.Safe<=Now && f.Contains(v.At))v.Slow=Math.Max(v.Slow,Now+10);
+            if(n<7 || t<ConcordTime/2)return;
+            Pull(u,f.A,f.Radius+.4f,ChordPull);
+            Herd(u,f.A,f.Radius,ChordPull,true);
+            return;
+        }
         int share=Crowd(u,f,75);
+        if(t==ConcordTime+EchoTime)
+        {
+            Emit(Spark.Burst,u,f.A,f.Move,n,-1,f.Source,1);
+            foreach(var v in Actors)
+                if(Enemies(u,v) && f.Contains(v.At))Spell(u,v,Scale(f.Power,share)*ChordEcho,false,f.A);
+            f.End=Now+1;
+            return;
+        }
+        if(t!=ConcordTime)return;
+        var choir=Choir(u,f.A,f.Radius);
+        int kinds=Kinds(choir);bool comet=kinds>=CometKinds;
+        if(!comet || n<10)f.End=Now+1;
+        Emit(Spark.Burst,u,f.A,f.Move,n,-1,f.Source,kinds);
+        foreach(var voice in choir)
+        {
+            Emit(Spark.Answer,u,(voice.A+voice.B)*.5f,voice.B-voice.A,(int)(voice.Radius*100),-1,Slot.None,(int)voice.Kind);
+            if(voice.Source is {} spent)Spend(spent);else u.Stones=0;
+        }
         foreach(var v in Actors)
         {
-            if(!Enemies(u,v) || !f.Contains(v.At))continue;
-            // The rim takes two thirds. Dodging outward is always worth it.
-            float part=V.Distance(v.At,f.A)<=ConcordCore?1:.66f;
-            Spell(u,v,Scale(f.Power,share)*part,f.Critical,f.A);
+            if(!Enemies(u,v))continue;
+            int mask=0;
+            foreach(var voice in choir)if(LineDistance(v.At,voice.A,voice.B)<=voice.Radius+v.Radius-.48f)mask|=1<<(int)voice.Kind;
+            bool inside=f.Contains(v.At);
+            if(mask==0 && !inside)continue;
+            // Three pools are still one element, and there is a limit for all.
+            float part=(inside?ChordGust:0)+ChordVoice*System.Numerics.BitOperations.PopCount((uint)mask)+
+                (comet && V.Distance(v.At,f.A)<=ConcordCore?ChordComet:0);
+            if(!Spell(u,v,Scale(f.Power,share)*Min(ChordCap,part),f.Critical,f.A) || !v.Alive)continue;
+            bool Hears(Element e)=>(mask&1<<(int)e)!=0;
+            if(Hears(Element.Fire))Singe(u,v,SearTime);
+            // Only one of them moves the body: water lifts, stone stuns, wind shoves.
+            if(Hears(Element.Water)){Soak(v);Disable(u,v,JetLift);}
+            else if(Hears(Element.Earth))Disable(u,v,24);
+            else Push(u,v,Normal(v.At-f.A,f.Move)*(Hears(Element.Air)?2.2f:1.1f));
         }
     }
 
@@ -842,6 +900,20 @@ public sealed partial class Battle
         if(f.Health>=10)v.Slow=Math.Max(v.Slow,Now+4);
         if((Now-f.Born)%15==0)Wear(u,v,MagePower(u,Art.Blaze)*(u.Build.Rank(Art.Flame)>=5?1.12f:1));
     }
+    // Her own things drift along: stones always, water and fire if it is strong.
+    void Herd(Unit u,V at,float reach,float speed,bool all)
+    {
+        foreach(var s in Fields)
+        {
+            if(s.Owner!=u.Id || s.End<=Now)continue;
+            bool stone=s.Kind==FieldKind.Boulder && s.Move==default,rest=all && (s.Kind==FieldKind.Blaze || s.Kind==FieldKind.Essence && s.Element==Element.Water);
+            if(!stone && !rest)continue;
+            V mid=(s.A+s.B)*.5f;float d=V.Distance(mid,at);
+            if(d>reach || d<.5f)continue;
+            V step=(at-mid)/d*speed;
+            if(Ground.Visible(mid,mid+step)){s.A+=step;s.B+=step;}
+        }
+    }
     void Swirl(Unit u,Field f,int t)
     {
         int n=u.Build.Rank(Art.Vortex);
@@ -852,16 +924,7 @@ public sealed partial class Battle
             if(Small(v))v.At=Ground.Path(v,v.At,Limit(v.At,f.A,.04f));
             if(t%20==10)Wear(u,v,MagePower(u,Art.Vortex));
         }
-        foreach(var s in Fields)
-        {
-            if(s.Owner!=u.Id || s==f || s.End<=Now)continue;
-            bool stone=s.Kind==FieldKind.Boulder && s.Move==default,rest=n>=7 && (s.Kind==FieldKind.Blaze || s.Kind==FieldKind.Essence && s.Element==Element.Water);
-            if(!stone && !rest)continue;
-            V mid=(s.A+s.B)*.5f;float d=V.Distance(mid,f.A);
-            if(d>f.Radius+1 || d<.5f)continue;
-            V step=(f.A-mid)/d*.045f;
-            if(Ground.Visible(mid,mid+step)){s.A+=step;s.B+=step;}
-        }
+        Herd(u,f.A,f.Radius+1,.045f,n>=7);
         if(f.End!=Now+1)return;
         Emit(Spark.Release,u,f.A,f.Move,n,step:0);
         if(n<10)return;

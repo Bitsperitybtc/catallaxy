@@ -54,7 +54,7 @@ public static class Sheet
             [(4,"Der Tausch bremst Gegner an beiden Plätzen"),(7,"Der Schatten bleibt für einen Rückweg"),(10,"Er trifft härter und füllt eine eigene Mondphase")]),
         new("Fadenhaken","Wand, liegende Klinge oder Schatten: Der Haken reißt dich hin und schleudert dich zum gezeigten Punkt weiter. Zeigst du auf Klinge oder Schatten, bleibst du dort. Drück im Flug noch einmal, um umzulenken. Gegner ziehen dich zu sich, kleine Monster kommen zu dir.",0,1,[(Art.Cut,1)],
             [(4,"Nach Wand, Klinge oder Schatten ist er doppelt so schnell bereit"),(7,"Du schneidest alle, an denen du vorbeifliegst"),(10,"Nach Wand, Klinge oder Schatten ist sofort ein zweiter Haken frei")]),
-        new("Mondsturz","Springe in den Mond und stürze herab. Schwache Gegner werden hingerichtet. Stirbt dabei jemand, darfst du noch einmal.",0,3,
+        new("Mondsturz","Der Kreis folgt kurz dem Zeiger, dann stürzt du herab. Liegende Klingen und dein Schatten in der Nähe schlagen mit zu und füllen den Mond. Schwache Gegner werden hingerichtet. Stirbt jemand, darfst du noch einmal.",0,3,
             [(Art.Parry,1),(Art.Twin,1)],
             [(4,"Der Aufprall verlangsamt"),(7,"Der Aufprall zieht Gegner zur Mitte"),(10,"Eine Hinrichtung macht dich kurz unsichtbar")]),
         new("Klingentanz","Ein Wirbel aus vielen Hieben vor dir. Du kannst dabei weitergehen.",-1,1,[(Art.Cut,3)],

@@ -94,7 +94,7 @@ Höchstens fünf, geladen durch Grundangriffe im Element des letzten Zaubers. Je
 - **Heilung bleibt klein.** Eine Wassersphäre gibt rund 3 % Leben, im Wettkampf weniger.
 - **Lesbar.** Sphären schweben klein auf Schulterhöhe, der Steinring groß auf Hüfthöhe.
 
-### 4.4 Weltenklang neu
+### 4.4 Weltenklang neu (gebaut)
 
 Heute fallen vier Elemente der Reihe nach vom Himmel, egal was vorher war. Der Zauber steht allein. Neu: **Weltenklang bringt alles zum Klingen, was Thessa im Kreis stehen hat.** Teiche schießen hoch, Steine bersten, Flammen lodern auf, Wirbel fallen zusammen. Alles nach 1,1 s Warnung und mit einer gemeinsamen Schadensgrenze.
 
@@ -136,7 +136,7 @@ Leeres Feld: ein schwacher Windstoß. Drei Elemente am selben Ort: das größte 
 
 **Beute je Klasse.** Der Diebesgriff nimmt eine kleine Eigenheit mit, die die nächste Klinge trägt. Von Thessa eine Sphäre, von Kael einen Rückstoß, von Liora mehr Reichweite. Ein Eintrag je Klasse, bewusst keine kopierten Fähigkeiten.
 
-### 5.3 Mondsturz neu
+### 5.3 Mondsturz neu (gebaut)
 
 Nyra steigt auf, der Kreis folgt 0,35 s dem Zeiger und steht dann fest, danach bleibt rund eine halbe Sekunde zum Ausweichen. **Beim Einschlag antwortet jeder Anker im Kreis:** Klingen springen hoch und schneiden, der Schatten stürzt mit. Zwei Klingen und der Schatten füllen so den Mond in einem Moment.
 
@@ -220,7 +220,7 @@ Zwei getrennte Wege. **Kampf** wächst über Skillpunkte im Baum wie heute. **We
 | 1 | Wertetabelle und Leitplanken als Tests. Für beide gebaut (`MageTable.cs`, `NightTable.cs`) | – |
 | 2 | Thessa: Quell, Steinring, Sphären mit drei Wegen, Luft friert Wasser, Blitz. Gebaut, Bewegungen und Effekte poliert | **Du spielst** |
 | 3 | Nyra: Haken an Klinge und Schatten, Bogenwurf, Spiegelgang. Gebaut | **Du spielst** |
-| 4 | Weltenklang und Mondsturz neu, übrige Verbindungen | Balance in drei Könnensstufen |
+| 4 | Weltenklang und Mondsturz neu (gebaut), übrige Verbindungen (offen) | Balance in drei Könnensstufen |
 | 5 | Animationen, Effekte, Töne für alles, was geblieben ist | **Du spielst** |
 | 6 | Weltkräfte Level 10 bis 55 | – |
 | 7 | Weltkräfte 70 bis 99, Reit- und Flugtiere | Maßstab für die übrigen Klassen festhalten |

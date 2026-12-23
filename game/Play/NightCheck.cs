@@ -22,14 +22,14 @@ internal partial class Playfield
             Spark.Hooked=>(true,f.Amount==(int)Battle.Snag.Ground?null:Cue.Lodge),Spark.Vault=>(true,Cue.Kickoff),
             Spark.Grasp=>(true,Cue.Clasp),Spark.Nightfall=>(true,Cue.Nightfall),Spark.Riposte=>(true,Cue.Riposte),
             Spark.Steal=>(true,Cue.Pilfer),Spark.Coat or Spark.Envenom=>(true,Cue.Venom),Spark.Doom=>(true,Cue.Execute),
-            Spark.Knit=>(true,Cue.Phase),Spark.Reap=>(true,Cue.Slip),Spark.Pinned=>(true,Cue.Lodge),_=>(false,null)
+            Spark.Answer=>(true,Cue.Crescent),Spark.Knit=>(true,Cue.Phase),Spark.Reap=>(true,Cue.Slip),Spark.Pinned=>(true,Cue.Lodge),_=>(false,null)
         };
         return mine;
     }
     float NightQuake(Flash f)
     {
         if(Sim.At(f.Actor)?.Kind!=Kind.Nyra)return 0;
-        float force=f.Spark switch {Spark.Burst=>.24f,Spark.Doom=>.34f,Spark.Knot=>.13f,Spark.Riposte=>.09f,Spark.Nightfall=>.07f,Spark.Vault=>.04f,Spark.Pinned=>.09f,_=>0};
+        float force=f.Spark switch {Spark.Burst=>.24f,Spark.Doom=>.34f,Spark.Knot=>.13f,Spark.Riposte=>.09f,Spark.Answer=>.07f,Spark.Nightfall=>.07f,Spark.Vault=>.04f,Spark.Pinned=>.09f,_=>0};
         return force*Math.Clamp(1.25f-V.Distance(f.At,Hero.At)/14,0,1);
     }
     // --solo --hero Nyra --learn-check on a profile with free skill points.
@@ -93,6 +93,7 @@ internal partial class Playfield
             nightSteps++;
             if(!ok)GetTree().Quit(1);
         }
+        void Lay(V at)=>Sim.Make(Hero,FieldKind.Moonblade,at,at,.5f,600).Move=V.UnitX;
         void Same(bool ok,string what)
         {
             GD.Print($"NIGHT {rank} {c} {(ok?"pass":"fail")} {what}");
@@ -111,7 +112,7 @@ internal partial class Playfield
         if(Options.Has("--film") && Clock%3==0)Snap($"f{Clock:000}");
         // The ruin at the lower edge of the yard: center (1.6,5.6), 1.9 wide.
         // --from and --until play one part, so that several can run side by side.
-        if(c==Options.Number("--until",884)){GD.Print($"NIGHT_OK rank={rank} checks={nightSteps}");CloseGame();return;}
+        if(c==Options.Number("--until",1010)){GD.Print($"NIGHT_OK rank={rank} checks={nightSteps}");CloseGame();return;}
         switch(c)
         {
             case 1:Fresh(new(-.2f,0));break;
@@ -181,9 +182,18 @@ internal partial class Playfield
             case 530:Fresh(new(-.4f,0));Hero.Build=Hero.Build.Put(Slot.A,Art.Dark).Put(Slot.S,Art.Steal);Cast(Key.A,new(2.2f,0));break;
             case 552:Snap("Finsternis");Need(Spark.Nightfall,"darkness");rival.Shield=90;rival.ShieldEnd=Sim.Now+200;Cast(Key.S,rival.At);break;
             case 562:Snap("Diebesgriff");Need(Spark.Steal,"theft");break;
+            // The fall with everything: two blades, the shadow, and one blade left outside.
+            case 900:Fresh(new(-1.8f,1.4f));Cast(Key.W,new(3.4f,1.5f));break;
+            case 920:Lay(new(2,-1));Lay(new(3.7f,-.7f));break;
+            case 922:Cast(Key.R,new(1,.4f));break;
+            case 930:Point(rival.At);break;
+            case 940:case 956:case 968:Snap("Ruf"+c);break;
+            case 975:Snap("Ruf975");break;
+            case 979:Snap("Ruf979");Need(Spark.Answer,"anchors answer");Same(Sim.Phase(Hero,rival)?.Health==Battle.FullMoon,"the moon is full");break;
+            case 988:Snap("Ruf988");break;
             case 600:Fresh(new(-1.6f,0));rival.Hp=300;Cast(Key.R,rival.At);break;
-            case 612:case 626:case 633:case 637:case 646:Snap("R"+c);break;
-            case 648:Need(Spark.Burst,"moonfall");Need(Spark.Doom,"execution");break;
+            case 612:case 626:case 640:case 652:case 656:Snap("R"+c);break;
+            case 660:Need(Spark.Burst,"moonfall");Need(Spark.Doom,"execution");break;
         }
     }
 }

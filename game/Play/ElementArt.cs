@@ -74,8 +74,9 @@ internal sealed partial class SpellArt
                 case FieldKind.Shell:Casket(f,now,low);break;
                 case FieldKind.Concord:
                     // The day itself holds its breath.
-                    if(!game.Config.Reduced && V.Distance(f.A,me.At)<17)el.Dusk(.72f*Soft(-2,26,now-f.Start));
-                    GreatChord(f,u,now,low);break;
+                    if(!game.Config.Reduced && V.Distance(f.A,me.At)<17 && now-f.Start<=Battle.ConcordTime)
+                        el.Dusk(ChordDusk(Battle.Kinds(sim.Choir(u,f.A,f.Radius)))*Soft(-2,26,now-f.Start));
+                    GreatChord(sim,f,u,now,low);break;
             }
         }
         foreach(var s in sim.Shots)
@@ -470,60 +471,66 @@ internal sealed partial class SpellArt
         }
     }
     // ------------------------------------------------------------ the great chord
-    void GreatChord(Field f,Unit u,int now,bool low)
+    static float ChordDusk(int kinds)=>Min(.72f,.2f+.18f*kinds);
+    // Nothing here is decoration: every light belongs to something of hers that
+    // will break loose, and the comet only comes for three kinds of them.
+    void GreatChord(Battle sim,Field f,Unit u,int now,bool low)
     {
         int t=now-f.Start,n=u.Build.Rank(Art.Concord);
-        if(t<0 || t>Battle.ConcordTime)return;
-        float R=f.Radius,seed=Chance(f.Id),q=t/(float)Battle.ConcordTime;
+        if(t<0)return;
+        float R=f.Radius,seed=Chance(f.Id),q=Min(1,t/(float)Battle.ConcordTime);
         var at=Clearing.Ground(f.A,.1f);
-        el.Flat(Puff.Glow,at,R*1.5f,goldDye,.35f+.4f*q);
-        el.Flat(Puff.Rune,at+Vector3.Up*.06f,R,new("ffd98a"),1,seed,Min(.99f,.25f+t/22f),4);
-        // Fire opens: a crown of flames on the rim.
-        int crown=low?10:26;
-        for(int i=0;i<crown;i++)
+        if(t>Battle.ConcordTime)
         {
-            float a=Tau*i/crown+t*.012f,lit=Soft(0,8,t-i*.35f);
-            float h=(.8f+.45f*Chance(i,t/7))*lit;
-            el.Mote(Puff.Flame,at+Around(a,R*.985f)+Vector3.Up*h*.5f,.75f,h*1.6f,i%4==0?goldDye:fireDye,1,Chance(i,seed),.12f+.2f*Chance(i,t/5),.5f);
+            // The last echo draws itself together before it rings out.
+            float e=(t-Battle.ConcordTime)/(float)Battle.EchoTime;
+            el.Flat(Puff.Ring,at+Vector3.Up*.06f,R*(1.1f-.5f*e),goldDye,.4f+.6f*e,seed,.2f);
+            el.Flat(Puff.Rune,at+Vector3.Up*.04f,R*.8f,goldDye,.5f*e,seed,.99f,4);
+            return;
         }
-        // Water rises inside the ring of fire.
-        float wet=Soft(0,9,t-Battle.WaterBeat);
-        if(wet>0)
+        var choir=sim.Choir(u,f.A,R);int kinds=Battle.Kinds(choir);
+        el.Flat(Puff.Glow,at,R*1.4f,goldDye,.18f+.12f*kinds*q);
+        el.Flat(Puff.Rune,at+Vector3.Up*.06f,R,new("ffd98a"),.55f+.15f*kinds,seed,Min(.99f,.25f+t/22f),4);
+        // The mark of every element lights up on the rim once it is there.
+        for(int i=0;i<4;i++)
         {
-            el.Body(Mass.Ground,at+Vector3.Up*.02f,new(R*.9f,1,R*.9f),new(waterDye,R*.9f),wet,seed,0,.72f*(1-Soft(.86f,1,q)));
-            int jets=low?4:8;
-            for(int i=0;i<jets;i++)
+            bool here=choir.Exists(v=>(int)v.Kind==i);var tint=elementDye[i];
+            var p=at+Around(Tau*i/4+PI*.25f,R);
+            el.Mote(Puff.Glow,p+Vector3.Up*.3f,here?1.5f:.5f,here?1.5f:.5f,tint,here?.9f:.3f);
+            if(here)el.Mote(Puff.Star,p+Vector3.Up*.5f,1.1f+.2f*Sin(t*.3f+i),1.1f,tint.Lightened(.4f),.9f);
+        }
+        foreach(var voice in choir)
+        {
+            var tone=Dye(voice.Kind);var p=Clearing.Ground((voice.A+voice.B)*.5f,.12f);float s=Chance((int)(voice.A.X*91+voice.A.Y*37));
+            // It hums louder and louder, and a thread of light ties it to the middle.
+            el.Lamp(p+Vector3.Up,tone,voice.Radius*2.2f,1+3*q*q);
+            el.Flat(Puff.Ring,p,voice.Radius*(1.05f-.45f*(t*.035f%1)),tone,.3f+.6f*q,s,.3f+.5f*(t*.035f%1));
+            int pearls=low?4:12;
+            for(int i=0;i<pearls;i++)
             {
-                float a=Tau*i/jets+t*.028f,k=Soft(0,7,t-Battle.WaterBeat-i*1.6f);
-                var p=at+Around(a,R*.72f);
-                el.Body(Mass.Column,p,new(.34f,(1.5f+.12f*n)*k*(.85f+.15f*Sin(t*.4f+i)),.34f),new(waterDye,.95f),1,Chance(i),1.05f,.4f);
-                el.Mote(Puff.Splash,p+Vector3.Up*.2f,.95f*k,.65f*k,waterDye.Lightened(.2f),k,Chance(i,t/6),.3f);
+                float k=(t*.022f+i/(float)pearls)%1;
+                var a=p.Lerp(at,k)+Vector3.Up*(.2f+1.5f*Sin(PI*k));var b=p.Lerp(at,Min(1,k+.09f))+Vector3.Up*(.2f+1.5f*Sin(PI*Min(1,k+.09f)));
+                el.Beam(Puff.Spark,a,b,.12f,tone.Lightened(.3f),Sin(PI*k)*(.4f+.6f*q));
+            }
+            for(int i=0;i<(low?2:7);i++)
+            {
+                float k=(t*.03f+Chance(i,3))%1;var w=p+Around(i*2.4f+s,voice.Radius*.6f)+Vector3.Up*(2.2f*k);
+                switch(voice.Kind)
+                {
+                    case Element.Fire:el.Mote(Puff.Flame,w,.7f,1.1f,tone,Sin(PI*k)*q,s,k,.5f);break;
+                    case Element.Water:el.Mote(Puff.Drop,w,.2f,.26f,tone.Lightened(.2f),Sin(PI*k));break;
+                    case Element.Earth:el.Rock(Rubble.Boulder,w,Vector3.One*(.1f+.1f*Chance(i,7)),new(t*.1f,i,0),stoneDye,.4f*q,0,Chance(i));break;
+                    default:el.Beam(Puff.Spark,w,w+Around(i*2.4f+1.4f,.7f),.08f,tone,Sin(PI*k));break;
+                }
             }
         }
-        // Wind turns everything.
-        float wind=Soft(0,14,t-Battle.WindBeat);
-        if(wind>0)
+        if(n>=7 && t>=Battle.ConcordTime/2)
         {
-            el.Body(Mass.Whirl,at,new(R*(1.1f-.1f*q),6.4f*wind,R*(1.1f-.1f*q)),new(windDye,.5f*wind),1,seed,.12f,.9f);
-            for(int i=0;i<(low?8:26);i++)
-            {
-                float k=(t*.02f+Chance(i,seed))%1,a=t*.16f+i*2.4f,w=R*(1.05f-.6f*k);
-                el.Beam(Puff.Spark,at+Around(a-.3f,w)+Vector3.Up*(5*k),at+Around(a,w)+Vector3.Up*(5*k+.12f),.07f,elementDye[i&3],Sin(PI*k)*wind);
-            }
+            float wind=Soft(0,14,t-Battle.ConcordTime/2);
+            el.Body(Mass.Whirl,at,new(R*(1.1f-.3f*q),2.2f*wind,R*(1.1f-.3f*q)),new(windDye,.35f*wind),1,seed,.12f,.9f);
         }
-        // Stone lifts out of the ground and hangs in the storm.
-        float rock=Soft(0,8,t-Battle.StoneBeat);
-        if(rock>0)
-        {
-            int blocks=low?7:14;
-            for(int i=0;i<blocks;i++)
-            {
-                float a=Tau*i/blocks,k=Soft(0,6,t-Battle.StoneBeat-(i%5));
-                el.Rock(Rubble.Pillar,at+Around(a+.1f,R*.93f)-Vector3.Up*.1f,new(.33f,(1.2f+.7f*Chance(i,f.Id))*k,.31f),new(Sin(a)*.3f,a,-Cos(a)*.3f),stoneDye,.55f*q,n>=10?1:.3f,Chance(i));
-                if(!low)el.Rock(Rubble.Boulder,at+Around(a*2.3f+t*.06f,R*(.3f+.5f*Chance(i,3)))+Vector3.Up*(k*(1+2.4f*Chance(i,5))),Vector3.One*(.13f+.17f*Chance(i,7)),new(t*.1f,i,t*.07f),stoneDye.Darkened(.1f),.35f,0,Chance(i));
-            }
-        }
-        // The comet has been on its way since the second beat.
+        if(kinds<Battle.CometKinds)return;
+        // The comet is on its way as long as three kinds are there.
         float c=(t-26)/(Battle.ConcordTime-26f);
         if(c<0)return;
         float size=.95f+.075f*n;
@@ -884,8 +891,39 @@ internal sealed partial class SpellArt
                 Shower(Puff.Smoke,at,low?4:11,seed,age,24,3.4f,2,1.2f,stoneDye.Lightened(.1f),3,1,0,true);
                 break;
             case Spark.Burst:
-                if(!game.Config.Reduced && V.Distance(e.At,game.Hero.At)<17)el.Dusk(.72f*(1-Soft(3,34,age)));
-                Cometfall(at,3.4f+.07f*n,n,seed,age,low);break;
+            {
+                float R=MageTable.Row(Art.Concord).Width.At(n);
+                if(!game.Config.Reduced && V.Distance(e.At,game.Hero.At)<17)el.Dusk(ChordDusk(e.Step)*(1-Soft(3,34,age)));
+                if(e.Step>=Battle.CometKinds){Cometfall(at,R,n,seed,age,low);break;}
+                // Without the comet only the wind runs out, stronger with every element.
+                if(age>30)break;
+                float k=age/30f,w=R*(.2f+.9f*Soft(-2,20,age));
+                el.Body(Mass.Surge,at,new(w,.7f+.5f*e.Step,w),new(windDye,.6f+.2f*e.Step),k,Chance(seed),3);
+                el.Flat(Puff.Ring,at+Vector3.Up*.05f,w*1.05f,goldDye,.5f+.25f*e.Step,Chance(seed),k);
+                Shower(Puff.Smoke,at,low?3:9,seed,age,28,R*1.8f,1,1,new("e6fff4"),2,1,0,true);
+                break;
+            }
+            case Spark.Answer:
+            {
+                float r=n*.01f;
+                switch((Element)e.Step)
+                {
+                    case Element.Water:Geyser(at,r*.8f,seed,age,low);break;
+                    case Element.Earth:Quake(at,dir,r,10,seed,age,low);break;
+                    case Element.Fire:
+                        // The whole wall flares up, not only its middle.
+                        for(int i=-1;i<=1;i++)Fireburst(Clearing.Ground(e.At+e.Direction*(i*.36f),.12f),r*.8f,4,seed+i,age-Math.Abs(i)*3,low || i!=0);
+                        break;
+                    default:
+                        if(age<26)
+                        {
+                            el.Body(Mass.Whirl,at,new(r*(1-age/40f),4*Soft(-2,10,age),r*(1-age/40f)),new(windDye,1-age/26f),1,Chance(seed),.12f,1.4f);
+                            el.Flat(Puff.Ring,at+Vector3.Up*.05f,r*Soft(-2,14,age),windDye,1,Chance(seed),age/26f);
+                        }
+                        break;
+                }
+                break;
+            }
             case Spark.Critical when age<20:
             {
                 float q=age/20f;var p=at+Vector3.Up*1.2f;
@@ -1247,9 +1285,14 @@ internal sealed partial class SpellArt
             float strength=danger?1:.62f;
             if(f.Kind==FieldKind.Concord)
             {
-                float q=Math.Clamp((now-f.Start)/(float)Battle.ConcordTime,0,1);
+                bool echo=now-f.Start>Battle.ConcordTime;
+                float q=Math.Clamp(echo?(now-f.Start-Battle.ConcordTime)/(float)Battle.EchoTime:(now-f.Start)/(float)Battle.ConcordTime,0,1);
                 Trace(Reach.Circle(f.A,f.Radius),q,danger,c,strength,false,game.Config.Reduced);
-                Trace(Reach.Circle(f.A,Battle.ConcordCore),q,danger,c,strength,false,game.Config.Reduced);
+                if(echo)continue;
+                // Friend and foe see exactly what is going to break loose.
+                var choir=sim.Choir(u,f.A,f.Radius);
+                foreach(var voice in choir)Trace(new(voice.A,voice.B,voice.Radius),q,danger,danger?c:Dye(voice.Kind),strength,false,game.Config.Reduced);
+                if(Battle.Kinds(choir)>=Battle.CometKinds)Trace(Reach.Circle(f.A,Battle.ConcordCore),q,danger,c,strength,false,game.Config.Reduced);
                 continue;
             }
             if(f.Start<=now)
