@@ -60,9 +60,19 @@ purse=(.62,-.1,.2,-1.7,.2,-.7,-.02,.34,.24,-.36,.66,1.0)
 wipe=(-.4,.2,.2,.7,.4,-.44,-.62,.62,.5,-.52,.6,.62)
 drip=(.42,.22,.16,-.85,.7,-.5,-.72,.66,.74,-.3,.4,-.2)
 
+# The held throw: blade far behind the back, the free hand measures the bend.
+# The held shadow: both edges upright, face to face with what is about to step out.
+sight=(-1.2,.2,.42,-2.95,.12,-.8,.62,.34,.3,-1.04,.72,.7)
+sightLow=(-1.3,.3,.52,-3.05,.05,-.84,.68,.24,.36,-1.08,.6,.6)
+sidearm=(.55,.72,.44,.25,-.05,.34,-1.06,.36,.86,.3,.42,.1)
+follow=(1.3,.62,.42,1.5,-.25,.62,-.42,.2,.9,.5,.52,.1)
+glass=(0,.05,.26,-.08,1.2,-.2,-.72,.72,.2,-.72,.72,1.2)
+glassLow=(.0,.16,.36,-.08,1.12,-.24,-.7,.62,.24,-.7,.62,1.12)
+part=(0,.34,.24,-1.35,.35,-.96,-.42,.56,.96,-.42,.56,.35)
+
 # Key at which the hit lands, shared with Rigs.Contact. A technique is named
 # after its art, further steps of it after what the body does.
-CONTACT={'Basic':6,'Reverse':6,'Critical':8,'Pounce':8,'Cut':6,'Recall':3,'Shade':7,'Swap':2,'Hook':6,'Zip':9,'Fetch':12,'Sling':12,
+CONTACT={'Basic':6,'Reverse':6,'Critical':8,'Pounce':8,'Cut':6,'Arc':6,'Recall':3,'Shade':7,'Mirror':7,'Swap':2,'Hook':6,'Zip':9,'Fetch':12,'Sling':12,
     'Rift':34,'Dance':4,'Dark':8,'Steal':6,'Venom':3}
 clips={
     'Basic':curve((0,stand),(3,loadQ),(5,slashR),(6,slashR),(8,after),(13,wrapR),(24,stand)),
@@ -70,8 +80,12 @@ clips={
     'Critical':curve((0,stand),(4,high),(6,high),(8,stab),(12,stab),(17,burst),(26,stand)),
     'Pounce':curve((0,prowl),(3,prowl),(6,high),(8,stab),(13,stab),(18,burst),(26,stand)),
     'Cut':curve((0,stand),(3,loadQ),(4,loadQ),(6,whip),(8,after),(12,after),(24,stand)),
+    'Arc':curve((0,sight),(3,sightLow),(4,sightLow),(6,sidearm),(9,follow),(14,follow),(26,stand)),
     'Recall':curve((0,after),(3,reach),(6,reach),(9,yank),(15,yank),(24,stand)),
     'Shade':curve((0,stand),(3,crossed),(5,crossed),(7,burst),(12,burst),(22,stand)),
+    'Mirror':curve((0,glass),(3,glassLow),(5,crossed),(7,part),(13,part),(24,stand)),
+    'HoldCut':curve((0,loadQ),(14,sight),(48,sightLow),(84,sight),(120,sightLow)),
+    'HoldShade':curve((0,crossed),(14,glass),(48,glassLow),(84,glass),(120,glassLow)),
     'Swap':curve((0,kneel),(2,crossed),(5,burst),(12,stand)),
     'Hook':curve((0,stand),(3,flingA),(4,flingA),(6,flingB),(9,taut),(17,taut),(24,stand)),
     'Zip':curve((0,taut),(2,line),(7,line),(9,perch),(11,perch),(14,stand)),
@@ -107,6 +121,8 @@ def lift(name,t):
     if name=='Midair':return .3*arch(t,-3,14)
     if name=='Cut':return .1*arch(t,2,8)
     if name=='Hook':return .12*arch(t,2,8)
+    if name=='Arc':return .2*arch(t,3,10)
+    if name=='Mirror':return .16*arch(t,4,13)
     if name=='Dash':return .3*arch(t,1,12)
     if name=='Dance':return .1*abs(sin(pi*t/9))*(t<36)
     if name=='Dark':return .46*arch(t,2,8)
@@ -115,6 +131,9 @@ def lift(name,t):
     return 0
 
 def feet(name,s,t,n,hop,step,height,toe):
+    if name.startswith('Hold'):
+        g=ramp(t,0,12)
+        return step*(1-g)+g*(.44 if s<0 else -.4),height,toe*(1-g)-g*(.35 if s<0 else 0)
     if name=='Zip':
         # Stretched out behind the thread, then both soles against the wall.
         g=ramp(t,0,2)*(1-ramp(t,6,8));w=ramp(t,6,8)*(1-ramp(t,11,14));r=1-g-w
@@ -131,7 +150,7 @@ def feet(name,s,t,n,hop,step,height,toe):
         k=34 if name=='Rift' else 12
         g=ramp(t,k-1,k)*(1-ramp(t,n-9,n-1))
         return step*(1-g)+g*(-.42 if s>0 else .5),height*(1-g),toe*(1-g)-g*(0 if s>0 else .85)
-    if name in ('Basic','Cut','Critical','Hook','Recall','Riposte'):
+    if name in ('Basic','Cut','Arc','Critical','Hook','Recall','Riposte'):
         step-=(.32 if s<0 else -.16)*arch(t,2,n)
     if name in ('Reverse','Steal'):
         step-=(.42 if s>0 else -.2)*arch(t,2,n)
@@ -148,12 +167,13 @@ def trails(name,t,n,j):
     if name in ('Critical','Pounce','Dark'):return 1.05*lift(name,t-j*.8)
     if name in ('Fetch','Zip','Sling'):return 1.0*arch(t-j*.6,0,16)
     if name=='Midair':return .9*arch(t-j*.6,0,16)
-    if name in ('Cut','Basic','Reverse','Swap','Recall','Shade','Hook','Steal','Riposte','Venom'):return .42*arch(t-j*.7,2,n*.8)
+    if name.startswith('Hold'):return .12+.07*sin(tau*t/24-j*.8)
+    if name in ('Cut','Arc','Mirror','Basic','Reverse','Swap','Recall','Shade','Hook','Steal','Riposte','Venom'):return .42*arch(t-j*.7,2,n*.8)
     return 0
 
 def finish(pose,name,t,n):
-    a=tau*t/n
-    idle=name in ('Idle','Song','Sit');run=name=='Run'
+    a=tau*t/24 if name.startswith('Hold') else tau*t/n
+    idle=name.startswith('Hold') or name in ('Idle','Song','Sit');run=name=='Run'
     hips=pose.bones['Hips'][0]
     # The cat tail lags behind the pelvis. It rises when she commits.
     energy=0 if idle else .8 if run else arch(t,0,n)
@@ -180,6 +200,7 @@ def finish(pose,name,t,n):
         spin=-tau*ramp(t,7,15);tilt=-.32*arch(t,10,28)+.55*arch(t,26,35)
     if name=='Dash':tilt=tau*ramp(t,1,11)
     if name=='Cut':spin=-.5*arch(t,4,15)
+    if name=='Arc':spin=-.8*arch(t,4,17)
     if name=='Recall':spin=.55*arch(t,5,18)
     if name=='Hook':spin=-.35*arch(t,3,13)
     if name=='Zip':roll=.6*arch(t,0,8);tilt=-.3*arch(t,6,14)

@@ -65,7 +65,7 @@ internal partial class Playfield
     }
     void InspectNight()
     {
-        int rank=Options.Number("--rank",10);
+        int rank=Options.Number("--rank",10),c=Clock+Options.Number("--from",0);
         void Tap(Key k)
         {
             foreach(bool down in new[]{true,false})
@@ -93,6 +93,12 @@ internal partial class Playfield
             nightSteps++;
             if(!ok)GetTree().Quit(1);
         }
+        void Same(bool ok,string what)
+        {
+            GD.Print($"NIGHT {rank} {c} {(ok?"pass":"fail")} {what}");
+            nightSteps++;
+            if(!ok)GetTree().Quit(1);
+        }
         void Fresh(V at)
         {
             Hero.Build=NightKit(rank);
@@ -105,11 +111,34 @@ internal partial class Playfield
         if(Options.Has("--film") && Clock%3==0)Snap($"f{Clock:000}");
         // The ruin at the lower edge of the yard: center (1.6,5.6), 1.9 wide.
         // --from and --until play one part, so that several can run side by side.
-        int c=Clock+Options.Number("--from",0);
-        if(c==Options.Number("--until",700)){GD.Print($"NIGHT_OK rank={rank} checks={nightSteps}");CloseGame();return;}
+        if(c==Options.Number("--until",884)){GD.Print($"NIGHT_OK rank={rank} checks={nightSteps}");CloseGame();return;}
         switch(c)
         {
             case 1:Fresh(new(-.2f,0));break;
+            // Held keys: the bent throw, alone and mirrored, then the thread to it.
+            case 700:Fresh(new(-2.4f,0));Stroke(Key.Q,true,new(.4f,3.2f));break;
+            case 712:Point(new(1.8f,1.2f));break;
+            case 722:Point(rival.At);break;
+            case 726:Snap("Bogen-Ziel");break;
+            case 728:Stroke(Key.Q,false,rival.At);break;
+            case 734:Snap("Bogen");break;
+            case 752:Snap("Bogen-Ende");Need(Spark.Cut,"bent throw");
+                Same(Sim.Owned(Hero,FieldKind.Moonblade) is {} lying && V.Distance(lying.A,rival.At)<.6f,"lies at the pointer");rival.At=new(2.6f,-3);break;
+            case 753:Point(new(2.8f,0));break;
+            case 756:Snap("Anker-Ziel");break;
+            case 757:Stroke(Key.E,true,new(2.8f,0));break;
+            case 758:Stroke(Key.E,false,new(2.8f,0));break;
+            case 768:Snap("Anker-Flug");break;
+            case 792:Snap("Anker");Need(Spark.Hooked,"blade holds");Same(V.Distance(Hero.At,new(2.8f,0))<.7f && Sim.InHand(Hero)==2,"she is there");break;
+            case 800:Fresh(new(-.4f,1));Stroke(Key.W,true,new(2.8f,0));break;
+            case 818:Snap("Spiegel-Ziel");break;
+            case 820:Stroke(Key.W,false,new(2.8f,0));break;
+            case 838:Snap("Spiegel");Same(Sim.Shadow(Hero) is {Sort:1} far && V.Distance((far.A+Hero.At)*.5f,Hero.Anchor)<.3f,"opposite");Stroke(Key.Q,true,new(1,3.6f));break;
+            case 852:Point(rival.At);break;
+            case 855:Snap("Zange-Ziel");break;
+            case 856:Stroke(Key.Q,false,rival.At);break;
+            case 863:Snap("Zange");break;
+            case 874:Snap("Zange-Treffer");Need(Spark.Contact,"caught between");break;
             case 8:Cast(Key.Q,new(4,0));break;
             case 18:Snap("Q");break;
             case 40:Cast(Key.Q,new(4,.6f));break;

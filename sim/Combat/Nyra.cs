@@ -9,43 +9,13 @@ namespace Catallaxy.World;
 // Nyra owns two moonblades, a shadow and a thread. Thrown blades bounce off
 // anything solid, stay where they land and fly home through whoever stands in
 // between. The shadow repeats what her blades do and trades places with her.
-// The thread turns every wall into a slingshot. Every kind of hit adds one
-// phase to the moon above its victim, never the same kind twice.
+// The thread turns every wall, every lying blade and the shadow into a
+// slingshot. Every kind of hit adds one phase to the moon above its victim, never the same kind twice.
 public sealed partial class Battle
 {
-    public const int NightBuffer=14,Hands=2,LeapTime=34,LeapRise=8,FullMoon=3,SoulCap=10,BladeRest=360,VenomCap=5,VenomBeat=30;
-    public const float BladeSpeed=.5f,HomeSpeed=.66f,ThreadSpeed=.95f,HaulSpeed=.58f,VaultDepth=3.6f,CoatRange=2.4f;
     // What fed the moon. One bit each.
     [Flags] enum Feed:byte { Throw=1,Return=2,Hook=4,Dance=8,Parry=16,Venom=32,Shade=64,Ambush=128 }
 
-    static float Pride(Unit u)=>1+.015f*u.Souls;
-    static float Edge(Unit u,float raw)=>raw*u.Traits.Blade*Pride(u);
-    static float Moon(Unit u,float raw)=>raw*u.Traits.Moon*Pride(u);
-    // The book quotes these, the rules use them. There is no second copy.
-    public static float Power(Unit u,Art art)
-    {
-        if(u.Kind==Kind.Thessa)return MagePower(u,art);
-        int n=u.Build.Rank(art);
-        return art switch
-        {
-            Art.Cut=>Edge(u,16.4f+1.05f*n),Art.Hook=>Edge(u,24f+1.6f*n),Art.Rift=>Edge(u,62.4f+4.8f*n),Art.Dance=>Edge(u,9.6f+0.48f*n),
-            Art.Parry=>Edge(u,41.6f+3.2f*n),Art.Steal=>Edge(u,16f+1.2f*n),Art.Venom=>Moon(u,2.9f+0.27f*n),Art.Twin=>Moon(u,33.6f+3.2f*n),_=>0
-        };
-    }
-    public static float ReturnPower(Unit u)=>Power(u,Art.Cut)*.8f;
-    public static float ShadeShare(int rank)=>rank>=10?.8f:.5f+.01f*rank;
-    public static int Bounces(int rank)=>rank>=4?2:1;
-    public static int DanceHits(int rank)=>5+rank/3;
-    public static int VeilTime(int rank)=>180+4*rank;
-    public static int ShadeTime(int rank)=>220+9*rank;
-    public static int DuskTime(int rank)=>210+9*rank;
-    public static float DuskRadius(int rank)=>3.5f+.07f*rank;
-    public static int ParryTime(int rank)=>26+rank;
-    public static int CoatTime(int rank)=>300+12*rank;
-    public static int StealTime(int rank)=>100+7*rank;
-    public static int StealRest(int rank)=>rank>=7?240:150;
-    public static float SwingLength(int rank)=>3.9f+.13f*rank;
-    public static int PhaseTime(Unit u)=>270+9*u.Build.Rank(Art.Twin);
     // Share of life below which the leap kills outright.
     public static float Verdict(Unit u,Unit? v=null,int phase=0)=>
         (.07f+.006f*u.Build.Rank(Art.Rift)+.004f*u.Build.Rank(Art.Thread)+.025f*phase)*(v is {Elite:true}?.5f:v is {Boss:true}?0:1);
@@ -83,10 +53,7 @@ public sealed partial class Battle
         if(!Catalog.Sheeted(u.Kind) || step==ActionStep.Follow)return 0;
         var art=Skilled(u,slot);
         if(u.Kind==Kind.Thessa)return MageCost(u,art);
-        return art switch
-        {
-            Art.Cut=>10,Art.Shade=>18,Art.Hook=>16,Art.Rift=>40,Art.Dance=>26,Art.Veil=>24,Art.Dark=>32,Art.Parry=>16,Art.Steal=>18,Art.Venom=>18,_=>0
-        };
+        return NightTable.Row(art).Cost;
     }
 
     // ---------------------------------------------------------------- state
@@ -146,27 +113,26 @@ public sealed partial class Battle
         }
         // Her legs are the dodge. The roll itself is rare.
         if(slot==Slot.Dodge)return spec with {Rest=330-9*u.Build.Rank(Art.Paws)};
-        int n=RankOf(u,slot);
-        return Skilled(u,slot) switch
+        int n=RankOf(u,slot);var art=Skilled(u,slot);var row=NightTable.Row(art);
+        if(step==ActionStep.Follow && art==Art.Cut)
+            return spec with {Name="Heimruf",Action="Beide Klingen fliegen zu dir zurück und schneiden alles auf dem Weg.",Shape=Shape.Self,Impact=2,Duration=16,Holds=false};
+        if(step==ActionStep.Follow && art==Art.Shade)
+            return spec with {Name="Platztausch",Action="Du und dein Schatten tauscht die Plätze.",Impact=2,Duration=12,Reach=40,Shape=Shape.Self,Holds=false};
+        spec=spec with {Reach=row.Reach.At(n),Width=row.Width.At(n),Rest=Rest((int)row.Rest.At(n))};
+        return art switch
         {
-            Art.Cut when step==ActionStep.Follow=>
-                spec with {Name="Heimruf",Action="Beide Klingen fliegen zu dir zurück und schneiden alles auf dem Weg.",Shape=Shape.Self,Impact=2,Duration=16},
-            Art.Cut=>spec with {Reach=6.8f+.16f*n,Width=.34f+.012f*n,Rest=Rest(26),Impact=Lead(5)},
-            Art.Shade when step==ActionStep.Follow=>
-                spec with {Name="Platztausch",Action="Du und dein Schatten tauscht die Plätze.",Impact=2,Duration=12,Reach=40,Shape=Shape.Self},
-            Art.Shade=>spec with {Reach=6.8f+.14f*n,Rest=Rest(600-16*n),Impact=Lead(4)},
-            Art.Hook=>spec with {Reach=ThreadReach(n),Rest=Rest(540-16*n),Impact=Lead(4)},
-            Art.Rift=>spec with {Reach=6+.12f*n,Width=1.8f+.04f*n,Rest=Rest(1500-42*n),Impact=LeapTime,Duration=LeapTime+16},
-            Art.Dance=>spec with {Reach=2.9f+.03f*n,Rest=Rest(560-14*n),Duration=12+DanceHits(n)*DanceGap},
-            Art.Veil=>spec with {Rest=Rest(900-20*n)},
-            Art.Dark=>spec with {Reach=6.5f+.1f*n,Width=DuskRadius(n),Rest=Rest(1260-30*n),Impact=Lead(6)},
-            Art.Parry=>spec with {Rest=Rest(600-14*n),Duration=ParryTime(n)},
-            Art.Steal=>spec with {Reach=4.6f+.08f*n,Rest=Rest(720-16*n),Impact=Lead(5)},
-            Art.Venom=>spec with {Rest=Rest(720-16*n)},
+            // On the thread there is no time to hold anything. A press throws.
+            Art.Cut=>spec with {Impact=Lead(5),Holds=!Flying(u)},
+            Art.Shade=>spec with {Impact=Lead(4),Holds=!Flying(u)},
+            Art.Hook=>spec with {Impact=Lead(4)},
+            Art.Rift=>spec with {Impact=LeapTime,Duration=LeapTime+16},
+            Art.Dance=>spec with {Duration=12+DanceHits(n)*DanceGap},
+            Art.Dark=>spec with {Impact=Lead(6)},
+            Art.Parry=>spec with {Duration=ParryTime(n)},
+            Art.Steal=>spec with {Impact=Lead(5)},
             _=>spec
         };
     }
-    public const int DanceGap=3;
 
     // ---------------------------------------------------------------- terrain
     // The first thing solid enough to bounce from or to hold a hook. A wall or
@@ -210,7 +176,7 @@ public sealed partial class Battle
 
     // What the thread would find and where that takes her. The preview, the
     // bots and the flight read the same answer.
-    public enum Snag:byte { Ground,Wall,Foe,Prey }
+    public enum Snag:byte { Ground,Wall,Foe,Prey,Blade,Shade }
     public readonly record struct Route(Snag Grip,V Anchor,V Stand,V End,int Target);
     public Route Stride(Unit u,V aim)
     {
@@ -230,13 +196,18 @@ public sealed partial class Battle
         }
         return bare;
     }
-    public static float ThreadReach(int rank)=>8.4f+.16f*rank;
     // The same way without anybody on it. Its end is fixed with the press.
     Route Bare(Unit u,V aim)
     {
         float reach=ThreadReach(u.Build.Rank(Art.Hook));
         V dir=Normal(aim-u.At,u.Face);
-        if(!Surface(u.At,dir,reach,out var at,out _))
+        bool wall=Surface(u.At,dir,reach,out var at,out _);
+        if(Anchored(u,u.At,wall?at:u.At+dir*reach) is {} own)
+        {
+            var hold=Ground.Path(u,u.At,own.A);
+            return new(own.Kind==FieldKind.Shadow?Snag.Shade:Snag.Blade,own.A,hold,Onward(u,hold,aim),-1);
+        }
+        if(!wall)
         {
             var end=Landing(u,u.At+dir*(reach*.68f));
             return new(Snag.Ground,u.At+dir*reach,end,end,-1);
@@ -244,6 +215,21 @@ public sealed partial class Battle
         var stand=Ground.Path(u,u.At,at);
         return new(Snag.Wall,at,stand,Swing(u,stand,aim,out _),-1);
     }
+    // Her own steel or shadow, the first one the line passes.
+    Field? Anchored(Unit u,V from,V to)
+    {
+        Field? best=null;float near=float.MaxValue;V dir=Normal(to-from,u.Face);
+        foreach(var f in Fields)
+        {
+            if(f.Owner!=u.Id || f.Kind is not (FieldKind.Moonblade or FieldKind.Shadow) || !f.Active(Now) ||
+                V.Distance(f.A,u.At)<1.2f || LineDistance(f.A,from,to)>AnchorSnap)continue;
+            float along=V.Dot(f.A-from,dir);
+            if(along<near){near=along;best=f;}
+        }
+        return best;
+    }
+    // Pointing at the anchor means staying there, pointing past it flying on.
+    V Onward(Unit u,V hold,V aim)=>V.Distance(hold,aim)<AnchorStop?hold:Swing(u,hold,aim,out _);
     static bool Small(Unit v)=>v.Wild && !v.Elite && !v.Boss;
     // From a wall she flies on towards the pointer. Pointing beyond the wall
     // means over it, everything else is open ground.
@@ -285,7 +271,7 @@ public sealed partial class Battle
         V.DistanceSquared(Ground.Path(u,u.At,place),place)<.05f;
     // A click on a wall or behind a rock takes the last good spot on the way
     // instead of refusing the cast.
-    V Landing(Unit u,V place,bool over=false)
+    public V Landing(Unit u,V place,bool over=false)
     {
         for(int i=0;i<=8;i++)
         {
@@ -403,7 +389,7 @@ public sealed partial class Battle
         var held=u.Action;
         V dir=Normal(cmd.Aim-u.At,u.Face);
         u.Action=new(){Slot=slot,Step=step,Target=cmd.Selected,Start=Now,Impact=Now,End=Now+1,Landed=true,
-            Direction=dir,Origin=u.At,To=u.At,Goal=Limit(u.At,cmd.Aim,spec.Reach)};
+            Direction=dir,Origin=u.At,To=u.At,Goal=Limit(u.At,cmd.Aim,spec.Reach),Charge=cmd.Charge};
         if(step!=ActionStep.Follow)u.Timers[(int)slot]=Now+spec.Rest;
         u.Contact=Now;u.LastCast=slot;
         Flicker(u);
@@ -417,7 +403,8 @@ public sealed partial class Battle
     }
     public static bool Steering(Unit u)=>Flying(u) && u.Action.Step==ActionStep.Swat;
     // Where she would land if she left the wall she is flying to that way.
-    public V Exit(Unit u,V aim)=>Swing(u,u.Action.To,aim,out _);
+    public V Exit(Unit u,V aim)=>u.Action.Target==OwnAnchor?Onward(u,u.Action.To,aim):Swing(u,u.Action.To,aim,out _);
+    const int OwnAnchor=-2;
     // Mist does not end with a blow. It only shows her for a moment.
     void Flicker(Unit u,int ticks=30)
     {
@@ -458,8 +445,12 @@ public sealed partial class Battle
         u.Gauge-=Cost(u,a.Slot,a.Step);
         switch(Casting(u))
         {
-            case Art.Cut:a.Goal=Limit(u.At,cmd.Aim,14);return;
-            case Art.Shade when a.Step!=ActionStep.Follow:a.Goal=Landing(u,a.Goal,true);return;
+            case Art.Cut when a.Step!=ActionStep.Follow:a.Goal=Limit(u.At,cmd.Aim,14);Hurry(ref a);return;
+            case Art.Shade when a.Step!=ActionStep.Follow:
+                bool mirrored=a.Charge>=TapTime;
+                if(mirrored)u.Anchor=Centre(u,cmd.Aim);
+                a.Goal=Landing(u,mirrored?2*u.Anchor-u.At:a.Goal,true);Hurry(ref a);
+                return;
             case Art.Hook:
                 var way=Bare(u,cmd.Aim);
                 u.Window=0;a.Goal=way.Anchor;u.LinkAt=way.End;return;
@@ -477,6 +468,11 @@ public sealed partial class Battle
                 return;
         }
     }
+    // The time a key was down has been wind-up already. A quick tap leaves the
+    // hand exactly as early as if the press itself had thrown.
+    void Hurry(ref ActionState a){if(a.Charge>0)a.Impact=Math.Max(Now+2,a.Impact-a.Charge);}
+    // The point a mirrored shadow keeps between itself and her.
+    public V Centre(Unit u,V aim)=>Limit(u.At,aim,NightTable.Row(Art.Shade).Reach.At(u.Build.Rank(Art.Shade))*.5f);
     // She hangs in the moon first, then falls. On the thread the start is soft
     // and the end is fast, so arriving feels like a snap.
     static V Arcing(ActionState a,int now,bool leap)
@@ -498,8 +494,12 @@ public sealed partial class Battle
             case Art.Cut when a.Step==ActionStep.Follow:Recall(u);break;
             case Art.Cut:
                 if(InHand(u)==0)break;
-                Throw(u,u.At,d,s,Power(u,Art.Cut),false);
-                if(Shadow(u) is {} twin)Throw(u,twin.A,Normal(a.Goal-twin.A,d),s,Power(u,Art.Cut)*ShadeShare(u.Build.Rank(Art.Shade)),true);
+                bool placed=a.Charge>=TapTime;
+                float slant=placed?Slant(u.At,u.Lead,a.Goal):0;
+                Throw(u,u.At,placed?Curve(u.At,a.Goal,slant,s.Reach):new(d,0,0),s,Power(u,Art.Cut),false);
+                // The shadow bends the other way, so both close on one spot.
+                if(Shadow(u) is {} twin)
+                    Throw(u,twin.A,placed?Curve(twin.A,a.Goal,-slant,s.Reach):new(Normal(a.Goal-twin.A,d),0,0),s,Power(u,Art.Cut)*ShadeShare(u.Build.Rank(Art.Shade)),true);
                 // The throw resets the hand. Strike, throw, strike is one motion.
                 u.Timers[(int)Slot.Basic]=Math.Min(u.Timers[(int)Slot.Basic],Now+1);
                 break;
@@ -509,7 +509,7 @@ public sealed partial class Battle
                 if(Owned(u,FieldKind.Shadow) is {} old)old.End=Now;
                 int run=(int)Ceiling(V.Distance(u.At,a.Goal)/ThreadSpeed);
                 var shade=Make(u,FieldKind.Shadow,a.Goal,a.Goal,.59f,ShadeTime(n),0,run);
-                shade.Health=1;shade.Move=default;shade.B+=d*.05f;u.AltEnd=shade.End;
+                shade.Health=1;shade.Move=default;shade.B+=d*.05f;shade.Sort=(byte)(a.Charge>=TapTime?1:0);u.AltEnd=shade.End;
                 Emit(Spark.Ping,u,a.Goal,a.Goal-u.At,run);
                 break;
             }
@@ -552,10 +552,51 @@ public sealed partial class Battle
     }
 
     // ---------------------------------------------------------------- blades
-    void Throw(Unit u,V from,V dir,Skill s,float power,bool echo)
+    // How a blade leaves the hand. A held throw turns by the same small angle
+    // every tick and stays lying where the pointer was.
+    public readonly record struct Arcs(V Direction,float Bend,int Ticks);
+    // The angle between the way to the goal and the point first aimed at.
+    public static float Slant(V from,V lead,V goal)
     {
-        Emit(Spark.Cut,u,from,dir,u.Build.Rank(Art.Cut));
-        Fire(u,ShotKind.Crescent,from,dir,BladeSpeed,s.Reach,s.Width,(int)power,true,echo,slot:u.Action.Slot);
+        V axis=Normal(goal-from,V.UnitX),first=Normal(lead-from,axis);
+        float a=Atan2(V.Dot(first,Side(axis)),V.Dot(first,axis));
+        return Abs(a)<.06f?0:Math.Clamp(a,-BladeSweep,BladeSweep);
+    }
+    public static Arcs Curve(V from,V goal,float slant,float reach)
+    {
+        V axis=Normal(goal-from,V.UnitX);
+        float longer=slant==0?1:slant/Sin(slant),far=Math.Clamp(V.Distance(from,goal),NearThrow,reach/longer);
+        int n=Math.Max(2,(int)Round(far*longer/BladeSpeed));
+        float bend=-2*slant/n;
+        return new(Rotate(axis,slant+bend*.5f),bend,n);
+    }
+    // The way of a throw, tick by tick, as FlyBlade will take it.
+    public List<V> Flight(Unit u,V from,Arcs arc,float reach)
+    {
+        var line=new List<V>{from};
+        V at=from,way=arc.Direction*BladeSpeed;
+        int bounces=0,most=Bounces(u.Build.Rank(Art.Cut)),turns=arc.Bend==0?0:arc.Ticks,left=arc.Ticks>0?arc.Ticks:(int)Ceiling(reach/BladeSpeed);
+        for(;left>0 && line.Count<90;left--)
+        {
+            V dir=Normal(way,arc.Direction);
+            if(Surface(at,dir,BladeSpeed,out var hit,out var normal))
+            {
+                line.Add(at=hit);
+                if(bounces++>=most)break;
+                way=(dir-2*V.Dot(dir,normal)*normal)*BladeSpeed;turns=0;left=Math.Max(left,12);
+                continue;
+            }
+            line.Add(at+=way);
+            if(--turns>0)way=Rotate(way,arc.Bend);
+        }
+        return line;
+    }
+    void Throw(Unit u,V from,Arcs arc,Skill s,float power,bool echo)
+    {
+        Emit(Spark.Cut,u,from,arc.Direction,u.Build.Rank(Art.Cut));
+        var shot=Fire(u,ShotKind.Crescent,from,arc.Direction,BladeSpeed,s.Reach,s.Width,(int)power,true,echo,slot:u.Action.Slot);
+        if(arc.Ticks==0)return;
+        shot.Bend=arc.Bend;shot.Turns=arc.Bend==0?0:arc.Ticks;shot.End=Now+arc.Ticks;
     }
     void Recall(Unit u)
     {
@@ -628,13 +669,14 @@ public sealed partial class Battle
                 if(s.Bounces>=Bounces(n)){Stick(u,s,at,true);return true;}
                 s.Bounces++;
                 s.Velocity=(dir-2*V.Dot(dir,normal)*normal)*speed;
-                s.End=Math.Max(s.End,Now+11);
+                s.End=Math.Max(s.End,Now+11);s.Turns=0;
                 if(n>=7)s.Power=Scale(s.Power,125);
                 s.Seen.Clear();
                 Emit(Spark.Ricochet,u,at,s.Velocity,s.Bounces);
                 return false;
             }
             s.Velocity=dir*speed;s.At+=s.Velocity;
+            if(--s.Turns>0)s.Velocity=Rotate(s.Velocity,s.Bend);
             // Whoever reads the angle takes the blade out of the air.
             if(s.Bounces>0 && !s.Child && V.Distance(s.At,u.At)<.95f){Catch(u,s.At,true);return true;}
         }
@@ -668,6 +710,11 @@ public sealed partial class Battle
     {
         V last=s.At,dir=Normal(s.Velocity,u.Face);
         float speed=s.Velocity.Length();
+        // A step taken since the throw must not catch her on a corner the line
+        // itself has cleared. Only a swap changes where the way begins.
+        V root=last-s.Velocity*(Now-s.Start);
+        bool straight=V.Distance(root,u.At)<1.5f;
+        if(!straight)root=u.At;
         bool wall=Surface(s.At,dir,speed,out var at,out _);
         s.At=wall?at:s.At+s.Velocity;
         if(Intercept(s,u))return true;
@@ -701,16 +748,17 @@ public sealed partial class Battle
             Haul(u,s.Source,ActionStep.Lunge,caught.At-dir*1.25f,caught.At,caught.Id);
             return true;
         }
-        if(wall)
+        var own=Anchored(u,last,s.At);
+        if(own!=null || wall)
         {
-            Emit(Spark.Hooked,u,at,dir,(int)Snag.Wall);
-            int n=u.Build.Rank(Art.Hook);
-            if(n>=4)u.Timers[(int)s.Source]=Now+Math.Max(0,(u.Timers[(int)s.Source]-Now)/2);
-            Haul(u,s.Source,ActionStep.Swat,Ground.Path(u,u.At,at),at,-1);
+            V hold=own?.A??at;
+            Emit(Spark.Hooked,u,hold,dir,(int)(own==null?Snag.Wall:own.Kind==FieldKind.Shadow?Snag.Shade:Snag.Blade));
+            if(u.Build.Rank(Art.Hook)>=4)u.Timers[(int)s.Source]=Now+Math.Max(0,(u.Timers[(int)s.Source]-Now)/2);
+            Haul(u,s.Source,ActionStep.Swat,Ground.Path(u,root,hold),hold,own==null?-1:OwnAnchor);
             return true;
         }
         if(Now<s.End-1)return false;
-        var end=Landing(u,u.LinkAt);
+        var end=straight?u.LinkAt:Landing(u,u.LinkAt);
         Emit(Spark.Hooked,u,end,dir,(int)Snag.Ground);
         Haul(u,s.Source,ActionStep.Retreat,end,end,-1);
         return true;
@@ -737,7 +785,7 @@ public sealed partial class Battle
                 }
         u.Timers[(int)Slot.Basic]=Math.Min(u.Timers[(int)Slot.Basic],Now+1);
         if(a.Step!=ActionStep.Swat){Emit(Spark.Step,u,u.At,a.Direction,rank);return;}
-        // The wall gives everything back. She flies on to the marked spot.
+        // The anchor gives everything back. She flies on to the marked spot.
         var end=u.LinkAt;
         bool over=V.Distance(Ground.Path(u,u.At,end),end)>.2f;
         if(over && (Ground.Solid(end) || Stoned(end) || !Ground.Vault(u,u.At,end) || V.Distance(u.At,end)>SwingLength(rank)+VaultDepth))
@@ -885,7 +933,7 @@ public sealed partial class Battle
                 if(f.Kind==FieldKind.Venom)Fester(u,f,marked);else f.A=f.B=marked.At;
                 return true;
             case FieldKind.Moonblade:
-                if(Now>f.Start+12 && V.Distance(u.At,f.A)<1.05f && u.Safe<=Now){f.End=Now;Catch(u,f.A,false);}
+                if(Now>f.Start+12 && V.Distance(u.At,f.A)<1.05f && u.Safe<=Now){f.End=Now;Catch(u,f.A,Flying(u));}
                 return true;
             case FieldKind.Reel:
                 if(!Live(f.Target,out var mob) || V.Distance(mob.At,u.At)<1.55f){f.End=Now;return true;}
@@ -897,6 +945,13 @@ public sealed partial class Battle
                 if(f.Health>=7)foreach(var v in Actors)if(Enemies(u,v) && v.Safe<=Now && f.Contains(v.At))v.Slow=Math.Max(v.Slow,Now+3);
                 return true;
             case FieldKind.Shadow or FieldKind.Mirage:
+                if(f.Sort==1)
+                {
+                    // Always on the far side of the centre. Walls do not stop
+                    // it, but it never stands inside one.
+                    V next=Limit(f.A,2*u.Anchor-u.At,ShadePace);
+                    f.Move=Ground.Solid(next)?default:next-f.A;f.A+=f.Move;f.B+=f.Move;
+                }
                 if(f.Kind==FieldKind.Mirage)f.A=f.B=Ground.Path(u,f.A,f.A+f.Move);
                 foreach(var v in Actors)
                 {

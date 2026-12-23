@@ -69,7 +69,9 @@ void fragment(){
     EMISSION=colour*(glint*vec3(.96,.868,.79)+.035+metal*.102+frost*.146);
 }
 void light(){
-    float key=clamp(dot(NORMAL,LIGHT)*.78+.25,.0,1.);
-    vec3 fill=vec3(.31,.43,.634);
-    DIFFUSE_LIGHT+=mix(fill,vec3(.91,.957,1.076)+key*vec3(.24,.14,.08),ATTENUATION*(.42+.58*key));
+    if(LIGHT_IS_DIRECTIONAL){
+        float key=clamp(dot(NORMAL,LIGHT)*.78+.25,.0,1.);
+        vec3 fill=vec3(.31,.43,.634);
+        DIFFUSE_LIGHT+=mix(fill,vec3(.91,.957,1.076)+key*vec3(.24,.14,.08),ATTENUATION*(.42+.58*key));
+    }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

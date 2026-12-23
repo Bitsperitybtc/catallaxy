@@ -123,9 +123,9 @@ Leeres Feld: ein schwacher Windstoß. Drei Elemente am selben Ort: das größte 
 
 | Skill | Tippen | Halten | Nachdrücken | Liest | Antwort des Gegners |
 | --- | --- | --- | --- | --- | --- |
-| **Mondklinge** | Werfen, prallt ab, bleibt liegen | Bogenwurf: Die Mausbewegung beim Halten krümmt die Bahn um Deckung | Beide zurückrufen | Schatten wirft mit | Nicht auf der Linie zwischen Nyra und Klinge stehen |
+| **Mondklinge** | Werfen, prallt ab, bleibt liegen | Bogenwurf: Die Mausbewegung beim Halten krümmt die Bahn um Deckung, die Klinge bleibt am Zeiger liegen | Beide zurückrufen | Schatten wirft mit | Nicht auf der Linie zwischen Nyra und Klinge stehen |
 | **Schattenbild** | Schatten vorausschicken | Spiegelgang: Der Schatten läuft spiegelverkehrt zu Nyra | Plätze tauschen | – | Der Schatten ist sichtbar und hat nur wenige Sekunden |
-| **Fadenhaken** | Wand, Gegner, Monster und neu: eigene Klinge oder Schatten | – | Im Flug umlenken (**seit heute**) | Alle Anker. An der Klinge hebt Nyra sie im Vorbeiflug auf | Klinge überlaufen, Faden mit einer Mauer blocken |
+| **Fadenhaken** | Wand, Gegner, Monster, eigene Klinge oder Schatten | – | Im Flug umlenken | Alle Anker. An der Klinge hebt Nyra sie im Vorbeiflug auf | Faden mit einer Mauer blocken, vom Anker wegbleiben |
 | **Gegenschnitt** | Parieren | – | – | Schatten in der Nähe: Er führt den Gegenschlag, Nyra bleibt stehen | Mit einem Grundangriff herauslocken |
 | **Klingentanz** | Hiebfolge | Länger tanzen, solange SP reichen | – | Am Faden: ein Wirbel. Mit Gift: verteilt es | Weglaufen, Nyra ist dabei langsamer |
 | **Giftklinge** | Klingen vergiften | – | – | Klingen, Schatten und Tanz tragen es. Voller Mond lässt es auf einmal wirken | Abstand, bis es ausläuft |
@@ -217,9 +217,9 @@ Zwei getrennte Wege. **Kampf** wächst über Skillpunkte im Baum wie heute. **We
 
 | Schritt | Inhalt | Danach |
 | --- | --- | --- |
-| 1 | Wertetabelle und Leitplanken als Tests. Für Thessa gebaut, Nyra folgt mit Schritt 3 | – |
-| 2 | Thessa: Quell, Steinring, Sphären mit drei Wegen, Luft friert Wasser, Blitz. Einfache Grafik. Gebaut | **Du spielst** |
-| 3 | Nyra: Haken an Klinge und Schatten, Bogenwurf, Spiegelgang | **Du spielst** |
+| 1 | Wertetabelle und Leitplanken als Tests. Für beide gebaut (`MageTable.cs`, `NightTable.cs`) | – |
+| 2 | Thessa: Quell, Steinring, Sphären mit drei Wegen, Luft friert Wasser, Blitz. Gebaut, Bewegungen und Effekte poliert | **Du spielst** |
+| 3 | Nyra: Haken an Klinge und Schatten, Bogenwurf, Spiegelgang. Gebaut | **Du spielst** |
 | 4 | Weltenklang und Mondsturz neu, übrige Verbindungen | Balance in drei Könnensstufen |
 | 5 | Animationen, Effekte, Töne für alles, was geblieben ist | **Du spielst** |
 | 6 | Weltkräfte Level 10 bis 55 | – |

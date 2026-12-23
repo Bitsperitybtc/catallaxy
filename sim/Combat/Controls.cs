@@ -218,7 +218,8 @@ public sealed class Controls
         var slot=(Slot)button;
         var skill=current??hero.SkillAt(slot,build);
         if(slot is Slot.A or Slot.S && !build.Sheet)return default;
-        if(slot==Slot.Dodge && carried && Aiming!=Slot.None)
+        // Some things go together with a held key: the dodge, and Nyra's thread.
+        if((slot==Slot.Dodge || skill.Rides) && carried && Aiming!=Slot.None)
         {
             Queue(slot,cursor,selected,0,true);
             return new(button,cursor,true);

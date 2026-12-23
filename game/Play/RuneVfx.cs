@@ -148,6 +148,8 @@ internal partial class Overlay
             {
                 // The thread draws its own way, see NightArt.cs.
                 case Art.Hook or Art.Veil or Art.Parry:return true;
+                // So do the bent throw and the mirror.
+                case Art.Cut or Art.Shade when Me.Holding==slot && Now-Me.DrawFrom>=Battle.TapTime:return true;
                 case Art.Cut:Lane(Me.At,Me.At+dir*info.Reach,info.Width,tone,.1f);return true;
                 case Art.Shade:Disc(goal,.6f,tone);return true;
                 case Art.Rift:Disc(goal,info.Width,tone);Disc(goal,.95f,tone);return true;

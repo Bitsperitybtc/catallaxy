@@ -618,10 +618,19 @@ internal partial class Playfield : Node3D
                 if(Options.Has("--cues"))GD.Print($"CUE {Time} event={Time} Sera {(choir?Slot.R:Slot.None)} Timing Baton focus=True");
             }
         }
+        if(Catalog.Sheeted(Hero.Kind) && Hero.Holding!=Slot.None && Hero.DrawFrom>0 && !Muted && Config.Sound>0)
+        {
+            // She hears the moment as well as she sees it.
+            int held=Time-Hero.DrawFrom;
+            if(held==Battle.TapTime)audio.Play(Cue.Gather,.4f*Config.Sound,true);
+            if(Hero.Kind==Kind.Thessa && held==Battle.FullAt(Hero))audio.Play(Cue.Overtone,.5f*Config.Sound,true);
+        }
         ShowRuins();
         SiegeSound();meter?.Section("kamera");
         audio.Background(dangerUntil>Time);
         Shake*=.745f;
+        foreach(var f in Sim.Fields)
+            if(f.Kind==FieldKind.Shock && f.Born==Time && Figures.TryGetValue(f.Owner,out var mage))mage.Body?.Snap(Time);
         int fanVoice=-1,splitVoice=-1;
         foreach(var flash in Sim.Events)
         {
@@ -631,6 +640,11 @@ internal partial class Playfield : Node3D
             if((flash.Spark==Spark.Contact && flash.Amount>=(Sim.At(flash.Actor)?.Kind==Kind.Nyra?40:60) || flash.Spark==Spark.Critical) && Figures.TryGetValue(flash.Actor,out var hitter) &&
                hitter.Kind is Kind.Kael or Kind.Nyra or Kind.Orren or Kind.Fenna)
                 hitter.Body?.Strike(flash.Tick);
+            if(flash.Spark==Spark.Discharge && Figures.TryGetValue(flash.Actor,out var caster))caster.Body?.Snap(flash.Tick,flash.Target<0);
+            if(flash.Spark==Spark.Erupt && flash.Step==(int)Element.Water && flash.Target<0 && Sim.At(flash.Actor) is {Kind:Kind.Thessa} well)
+                foreach(var v in Sim.Actors)
+                    if(v.Alive && v.Stunned>flash.Tick+Battle.JetLift/2 && Sim.Enemies(well,v) && V.Distance(v.At,flash.At)<Battle.JetRadius+.55f+v.Radius && Figures.TryGetValue(v.Id,out var tossed))
+                        tossed.Launch(flash.Tick,Battle.JetLift,true);
             if(flash.Spark==Spark.Launch && Figures.TryGetValue(flash.Target,out var puppet))
                 puppet.Launch(flash.Tick,flash.Amount);
             bool interrupted=flash.Spark==Spark.Break && Sim.At(flash.Target)?.Stunned>flash.Tick;

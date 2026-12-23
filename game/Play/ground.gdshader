@@ -191,6 +191,6 @@ void fragment(){
 }
 
 void light(){
-    vec3 fill=vec3(.34,.44,.6);
-    DIFFUSE_LIGHT += mix(fill,vec3(1.),ATTENUATION);
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=mix(vec3(.34,.44,.6),vec3(1.),ATTENUATION);
+    else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

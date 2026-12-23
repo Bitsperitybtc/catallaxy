@@ -37,8 +37,8 @@ public static partial class Wire
 {
     // Lake paths and the timing of all four beats are shared by spectators
     // and players. The new Dive command must name the current expedition.
-    public const int Version=20;
-    const int StateVersion=17;
+    public const int Version=21;
+    const int StateVersion=18;
     public const int Port=42670;
     public const int Interval=3;
     public const int FlashTicks=12;
@@ -126,7 +126,7 @@ public static partial class Wire
             if(u.Kind==Kind.Sera){w.Write(u.DirectedBeat);w.Write(u.StrongBeat);}
             if(u.Kind==Kind.Nyra)
             {
-                w.Write(u.CritMeter);w.Write(u.FleeMeter);w.Write(u.Ambush);w.Write(u.Hush);w.Write(u.Coated);w.Write(u.LinkAt);w.Write(u.Souls);
+                w.Write(u.CritMeter);w.Write(u.FleeMeter);w.Write(u.Ambush);w.Write(u.Hush);w.Write(u.Coated);w.Write(u.LinkAt);w.Write(u.Souls);w.Write((byte)u.Holding);w.Write(u.Lead);
             }
             if(u.Kind==Kind.Thessa){w.Write(u.CritMeter);w.Write(u.FleeMeter);w.Write((byte)u.Holding);w.Write(u.OrbCount);w.Write(u.OrbFirst);w.Write(u.OrbRow);w.Write((byte)u.Attuned);w.Write(u.WishTarget);w.Write(u.WishEnd);w.Write(u.Stones);w.Write(u.StonesEnd);w.Write(u.Well);w.Write(u.Eager);}
             if(u.Kind==Kind.Iven){w.Write(u.StoneRefill);w.Write(u.TagEnd);}
@@ -179,7 +179,7 @@ public static partial class Wire
         if(u.Kind==Kind.Nyra)
         {
             u.CritMeter=r.ReadSingle();u.FleeMeter=r.ReadSingle();
-            u.Ambush=r.ReadInt32();u.Hush=r.ReadInt32();u.Coated=r.ReadInt32();u.LinkAt=r.Point();u.Souls=r.ReadByte();
+            u.Ambush=r.ReadInt32();u.Hush=r.ReadInt32();u.Coated=r.ReadInt32();u.LinkAt=r.Point();u.Souls=r.ReadByte();u.Holding=(Slot)r.ReadByte();u.Lead=r.Point();
         }
         if(u.Kind==Kind.Thessa){u.CritMeter=r.ReadSingle();u.FleeMeter=r.ReadSingle();u.Holding=(Slot)r.ReadByte();u.OrbCount=r.ReadByte();u.OrbFirst=r.ReadByte();u.OrbRow=r.ReadUInt16();u.Attuned=(Element)r.ReadByte();u.WishTarget=r.ReadInt32();u.WishEnd=r.ReadInt32();u.Stones=r.ReadByte();u.StonesEnd=r.ReadInt32();u.Well=r.ReadInt32();u.Eager=r.ReadBoolean();}
         if(u.Kind==Kind.Iven){u.StoneRefill=r.ReadInt32();u.TagEnd=r.ReadInt32();}

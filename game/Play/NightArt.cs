@@ -335,6 +335,8 @@ internal sealed partial class SpellArt
     // held key shows the whole way, otherwise only a wall in reach answers.
     void Guide(Playfield game,Battle sim,Unit me,int now)
     {
+        BladeWay(game,sim,me,now);
+        MirrorWay(game,sim,me,now);
         if(Battle.Flying(me) && me.Action.Step==ActionStep.Swat)
         {
             // Bright: where she will land. Faint: where a second press sends her.
@@ -351,7 +353,8 @@ internal sealed partial class SpellArt
         if(key!=Slot.None && me.Build.Rank(Art.Hook)>0 && (aiming || me.Timers[(int)key]<=now+6 || me.Window>now))
         {
             var way=sim.Stride(me,game.Aim);
-            bool wall=way.Grip==Battle.Snag.Wall;
+            // Everything that throws her on: a wall, her blade, her shadow.
+            bool wall=way.Grip is Battle.Snag.Wall or Battle.Snag.Blade or Battle.Snag.Shade;
             float loud=aiming?1:.6f,beat=(.75f+.25f*Sin(now*.13f))*loud;
             if(wall)
             {
@@ -359,18 +362,21 @@ internal sealed partial class SpellArt
                 Star(hold,aiming?1.5f:1,frost,beat);
                 ink.Arc(hold,.24f,1.3f,now*.03f,Tau,.04f,dusk[2],beat,Nib.String,8);
             }
-            if(aiming)
+            // Her own anchors are easy to miss in a fight, so they answer early.
+            bool shown=aiming || way.Grip is Battle.Snag.Blade or Battle.Snag.Shade;
+            if(shown)
             {
                 var a=Clearing.Ground(me.At,.1f);var b=Clearing.Ground(way.Grip is Battle.Snag.Ground?way.End:way.Anchor,.1f);
-                ink.Stroke(a,b,Vector3.Zero,.07f,dusk[2],.8f,Nib.String);
+                ink.Stroke(a,b,Vector3.Zero,.3f,abyss,.5f*loud,Nib.Silk);
+                ink.Stroke(a,b,Vector3.Zero,.12f,dusk[3],loud,Nib.Silk);
             }
             if(wall && V.Distance(way.Stand,way.End)>.4f)
             {
                 var a=Clearing.Ground(way.Stand,.12f);var b=Clearing.Ground(way.End,.12f);
-                ink.Stroke(a,b,loft*(aiming?1.1f:.6f),.08f,frost,.8f*beat,Nib.String);
+                ink.Stroke(a,b,loft*(aiming?1.1f:.6f),.14f,frost,.9f*beat,Nib.Silk);
                 Trace(Reach.Circle(way.End,.5f),0,false,frost,loud,false,game.Config.Reduced);
             }
-            else if(aiming && way.Grip!=Battle.Snag.Prey)Trace(Reach.Circle(way.End,.5f),0,false,dusk[2],1,false,game.Config.Reduced);
+            else if(shown && way.Grip!=Battle.Snag.Prey)Trace(Reach.Circle(way.End,.5f),0,false,dusk[2],loud,false,game.Config.Reduced);
             if(way.Target>=0 && sim.At(way.Target) is {} held)Trace(Reach.Circle(held.At,held.Radius+.35f),0,false,frost,loud,false,game.Config.Reduced);
         }
         if(me.Window>now)
@@ -378,18 +384,61 @@ internal sealed partial class SpellArt
             float left=(me.Window-now)/110f;
             ink.Arc(Clearing.Ground(me.At,.1f),.95f,0,-PI/2,Tau*left,.09f,frost,.95f,Nib.String,14);
         }
-        var throwing=me.Build.Key(Art.Cut);
-        if(throwing==Slot.None || game.Room==null && game.Pad.Aiming!=throwing || game.Config.Reduced || sim.Next(me,throwing)!=ActionStep.First || me.Timers[(int)throwing]>now+4)return;
-        V at=me.At,dir=Battle.Normal(game.Aim-me.At,me.Face);
-        float reach=sim.Description(me,throwing,ActionStep.First).Reach;
-        for(int i=0;i<=Battle.Bounces(me.Build.Rank(Art.Cut)) && reach>.2f;i++)
+    }
+    // The way of the blade, taken from the flight itself. A held key shows the
+    // bend and the spot where the steel will lie, for the shadow as well.
+    void BladeWay(Playfield game,Battle sim,Unit me,int now)
+    {
+        var key=me.Build.Key(Art.Cut);
+        if(key==Slot.None || sim.Next(me,key)!=ActionStep.First)return;
+        float reach=sim.Description(me,key,ActionStep.First).Reach;
+        bool held=me.Holding==key && now-me.DrawFrom>=Battle.TapTime;
+        var twin=sim.Shadow(me);
+        if(held)
         {
-            bool wall=sim.Surface(at,dir,reach,out var end,out var normal);
-            if(!wall)end=at+dir*reach;
-            if(i>0 || wall)ink.Stroke(Clearing.Ground(at,.07f),Clearing.Ground(end,.07f),Vector3.Zero,.07f,frost,.45f,Nib.String);
-            if(!wall)break;
-            reach=Max(reach-V.Distance(at,end),4);at=end;dir-=2*V.Dot(dir,normal)*normal;
+            V goal=Battle.Limit(me.At,game.Aim,14);
+            float slant=Battle.Slant(me.At,me.Lead,goal);
+            Way(sim.Flight(me,me.At,Battle.Curve(me.At,goal,slant,reach),reach),frost,1);
+            if(twin!=null)Way(sim.Flight(me,twin.A,Battle.Curve(twin.A,goal,-slant,reach),reach),dusk[2],.7f);
+            return;
         }
+        if(Battle.Flying(me) || game.Config.Reduced || me.Timers[(int)key]>now+4 || game.Room==null && game.Pad.Aiming!=key)return;
+        V dir=Battle.Normal(game.Aim-me.At,me.Face);
+        // Straight ahead needs no line. Only what a wall makes of it.
+        if(sim.Surface(me.At,dir,reach,out _,out _))Way(sim.Flight(me,me.At,new(dir,0,0),reach),frost,.45f,false);
+
+        void Way(System.Collections.Generic.List<V> line,Color hue,float loud,bool lies=true)
+        {
+            for(int i=1;i<line.Count;i++)
+            {
+                float k=i/(float)line.Count;
+                var a=Clearing.Ground(line[i-1],.08f);var b=Clearing.Ground(line[i],.08f);
+                if(lies)ink.Stroke(a,b,Vector3.Zero,.3f+.2f*k,abyss,.55f*loud,Nib.Silk);
+                ink.Stroke(a,b,Vector3.Zero,.1f+.12f*k,hue,loud*(.5f+.5f*k),Nib.Silk);
+            }
+            if(lies)Trace(Reach.Circle(line[^1],.5f),0,false,hue,loud,false,game.Config.Reduced);
+        }
+    }
+    // The mirror: the point between both, and where the other one will stand.
+    void MirrorWay(Playfield game,Battle sim,Unit me,int now)
+    {
+        var key=me.Build.Key(Art.Shade);
+        bool held=key!=Slot.None && me.Holding==key && now-me.DrawFrom>=Battle.TapTime;
+        var twin=sim.Shadow(me);
+        if(!held && twin is not {Sort:1})return;
+        V centre=held?sim.Centre(me,game.Aim):me.Anchor,far=held?sim.Landing(me,2*centre-me.At,true):twin!.A;
+        float loud=held?1:.4f*Soft(0,22,twin!.End-now);
+        var c=Clearing.Ground(centre,.1f);
+        foreach(V end in new[]{me.At,far})
+        {
+            var from=Clearing.Ground(V.Lerp(end,centre,.18f),.08f);
+            ink.Stroke(from,c,Vector3.Zero,.3f,abyss,.5f*loud,Nib.Silk);
+            ink.Stroke(from,c,Vector3.Zero,.1f,dusk[3],loud,Nib.Silk);
+        }
+        // The glass itself, across the line between them.
+        V side=Battle.Side(Battle.Normal(centre-me.At,me.Face));
+        ink.Stroke(Clearing.Ground(centre-side*.7f,.1f),Clearing.Ground(centre+side*.7f,.1f),Vector3.Zero,.24f,frost,loud,Nib.Gleam);
+        if(held)Trace(Reach.Circle(far,.6f),0,false,frost,1,false,game.Config.Reduced);
     }
 
     // The pillar every adventurer waits for, for all classes.

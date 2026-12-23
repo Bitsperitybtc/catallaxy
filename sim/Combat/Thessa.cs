@@ -51,8 +51,8 @@ public sealed partial class Battle
     public static float Charged(Unit u,int ticks)=>ticks<TapTime?0:Min(1,.25f+.75f*(ticks-TapTime)/(FullAt(u)-TapTime));
     public static bool Timely(Unit u,int ticks)=>ticks>=FullAt(u) && ticks<FullAt(u)+PerfectTime;
     static float Force(Unit u)=>(u.Action.Charge&127)*.01f;
-    static bool Charges(Unit u,Slot slot)=>u.Kind==Kind.Thessa && Skilled(u,slot) is var art &&
-        (art is Art.Ember or Art.Flood or Art.Bulwark or Art.Blaze or Art.Orbs || art==Art.Rock && u.Stones==0);
+    bool Charges(Unit u,Slot slot)=>Skilled(u,slot) is var art && (u.Kind==Kind.Nyra?art is Art.Cut or Art.Shade && NextNight(u,slot)==ActionStep.First:
+        art is Art.Ember or Art.Flood or Art.Bulwark or Art.Blaze or Art.Orbs || art==Art.Rock && u.Stones==0);
     // The world counts the time, not the client. A dodge does not break the
     // hold, a stun or another spell does.
     void Gather(Unit u,ref Order cmd)
@@ -60,17 +60,19 @@ public sealed partial class Battle
         if(Charges(u,cmd.Cast))
         {
             cmd=cmd with {Charge=cmd.Cast==u.Holding?Math.Min(120,Now-u.DrawFrom):0};
+            // Nyra's quick throw goes where the key went down, a flick after it does not matter.
+            if(u.Kind==Kind.Nyra && cmd.Charge is >0 and <TapTime)cmd=cmd with {Aim=u.Lead};
             LetGo(u);
             if(Desire(u,cmd))cmd=cmd with {Cast=Slot.None};
             return;
         }
-        if(!Charges(u,cmd.Held) || cmd.Cast is not (Slot.None or Slot.Dodge) || u.Stunned>Now ||
+        if(!Charges(u,cmd.Held) || cmd.Cast is not (Slot.None or Slot.Dodge) && !Description(u,cmd.Cast,Next(u,cmd.Cast)).Rides || u.Stunned>Now ||
             u.Holding!=cmd.Held && (u.Timers[(int)cmd.Held]>Now || RankOf(u,cmd.Held)==0 || u.Gauge<Price(u,cmd.Held)))
         {
-            LetGo(u);return;
+            LetGo(u);cmd=cmd with {Charge=0};return;
         }
         if(u.Holding==cmd.Held)return;
-        u.Holding=cmd.Held;u.DrawFrom=Now;
+        u.Holding=cmd.Held;u.DrawFrom=Now;u.Lead=cmd.Aim;
     }
     static void LetGo(Unit u){u.Holding=Slot.None;u.DrawFrom=0;}
 

@@ -48,12 +48,12 @@ public static class Sheet
 
     public static readonly ArtSpec[] ArtBook=
     [
-        new("Mondklinge","Wirf eine deiner zwei Klingen. Sie prallt an Wänden ab und bleibt liegen. Sind beide fort, ruft dieselbe Taste sie zurück.",0,0,[],
+        new("Mondklinge","Tippen: Wurf, der an Wänden abprallt und liegen bleibt. Halten: Die Maus biegt die Bahn, die Klinge bleibt genau am Zeiger liegen. Sind beide fort, ruft dieselbe Taste sie zurück.",0,0,[],
             [(4,"Die Klinge prallt zweimal ab"),(7,"Jeder Abpraller macht sie schärfer"),(10,"Nach dem Abpraller sucht sie ihr Ziel")]),
-        new("Schattenbild","Schick deinen Schatten voraus, auch über Wände. Er macht Klinge, Tanz und Gift nach. Erneut drücken: Ihr tauscht die Plätze.",1,0,[],
+        new("Schattenbild","Tippen: Dein Schatten läuft voraus, auch über Wände. Halten: Er bleibt dir am gewählten Punkt immer genau gegenüber. Er macht Klinge, Tanz und Gift nach. Erneut drücken: Ihr tauscht die Plätze.",1,0,[],
             [(4,"Der Tausch bremst Gegner an beiden Plätzen"),(7,"Der Schatten bleibt für einen Rückweg"),(10,"Er trifft härter und füllt eine eigene Mondphase")]),
-        new("Fadenhaken","Trifft der Haken eine Wand, reißt er dich hin und schleudert dich zum gezeigten Punkt weiter, auch hinüber. Drück im Flug noch einmal, um umzulenken. Gegner ziehen dich zu sich, kleine Monster kommen zu dir.",0,1,[(Art.Cut,1)],
-            [(4,"Nach einer Wand ist er doppelt so schnell bereit"),(7,"Du schneidest alle, an denen du vorbeifliegst"),(10,"Nach einer Wand ist sofort ein zweiter Haken frei")]),
+        new("Fadenhaken","Wand, liegende Klinge oder Schatten: Der Haken reißt dich hin und schleudert dich zum gezeigten Punkt weiter. Zeigst du auf Klinge oder Schatten, bleibst du dort. Drück im Flug noch einmal, um umzulenken. Gegner ziehen dich zu sich, kleine Monster kommen zu dir.",0,1,[(Art.Cut,1)],
+            [(4,"Nach Wand, Klinge oder Schatten ist er doppelt so schnell bereit"),(7,"Du schneidest alle, an denen du vorbeifliegst"),(10,"Nach Wand, Klinge oder Schatten ist sofort ein zweiter Haken frei")]),
         new("Mondsturz","Springe in den Mond und stürze herab. Schwache Gegner werden hingerichtet. Stirbt dabei jemand, darfst du noch einmal.",0,3,
             [(Art.Parry,1),(Art.Twin,1)],
             [(4,"Der Aufprall verlangsamt"),(7,"Der Aufprall zieht Gegner zur Mitte"),(10,"Eine Hinrichtung macht dich kurz unsichtbar")]),
@@ -261,10 +261,10 @@ public readonly record struct Derived(float Blade,float Moon,float Interval,floa
             CritPower:1.45f+edge*.03f,
             Defence:vit*.0018f,
             Tenacity:vit*.004f,
-            Health:(int)(body.Health*(.94f+vit*.0036f)),
+            Health:(int)(body.Health*NightTable.Health*(.94f+vit*.0036f)),
             Sp:100+mind*.8f,
             Regen:(8+mind*.05f)/Battle.Hz,
-            Speed:body.Speed*(1+paws*.006f+agi*.0004f),
+            Speed:body.Speed*NightTable.Speed*(1+paws*.006f+agi*.0004f),
             Reach:body.Reach+edge*.035f);
     }
 }

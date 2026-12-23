@@ -34,14 +34,14 @@ internal sealed partial class Body
                 Require(joint.IsFinite() && joint.Basis.Determinant()>.001f,"Knochen "+rig.GetBoneName(i));
             }
         }
-        double Sweep(Slot slot,string? want=null,ActionStep phase=ActionStep.First,bool rush=false)
+        double Sweep(Slot slot,string? want=null,ActionStep phase=ActionStep.First,bool rush=false,int charge=0,bool self=false)
         {
             u.Action=default;
             for(int k=0;k<8;k++){++t;Frame("Idle");}
             var skill=battle.Description(u,slot,phase);
             if(rush)skill=skill with {Impact=skill.Impact-4,Duration=skill.Duration-4};
             int start=++t;
-            u.Action=new() {Start=start,Step=phase,Slot=slot,Direction=u.Face,Charge=rush?100:0,
+            u.Action=new() {Start=start,Step=phase,Slot=slot,Direction=u.Face,Charge=rush?100:charge,Target=self?u.Id:-1,
                 Impact=start+skill.Impact,End=start+skill.Duration};
             var startHand=Grip;var startTool=Tip;var startArm=Hand;
             float span=0;
@@ -184,7 +184,25 @@ internal sealed partial class Body
                 if(Sheet.Of(kind).Arts[i].Passive)continue;
                 u.Build=full.With(art,10).Put(Slot.Q,art);
                 Sweep(Slot.Q,Clipped(kind,art));
+                if(kind==Kind.Thessa)
+                {
+                    if(art==Art.Ember)Sweep(Slot.Q,"Lance",charge:100);
+                    if(art==Art.Flood)Sweep(Slot.Q,"Jet",charge:100);
+                    if(art==Art.Rock){Sweep(Slot.Q,"Gird",charge:100);Sweep(Slot.Q,"Sunder",ActionStep.Follow);}
+                    if(art==Art.Orbs)Sweep(Slot.Q,"Drink",self:true);
+                    if(!(art is Art.Ember or Art.Flood or Art.Rock or Art.Orbs or Art.Bulwark or Art.Blaze))continue;
+                    u.Action=default;u.Holding=Slot.Q;u.DrawFrom=t+1;
+                    for(int k=0;k<130;k++){t++;Frame(Gathered(kind,art));}
+                    u.Holding=Slot.None;u.DrawFrom=0;
+                }
                 if(kind!=Kind.Nyra)continue;
+                if(art is Art.Cut or Art.Shade)
+                {
+                    Sweep(Slot.Q,art==Art.Cut?"Arc":"Mirror",charge:30);
+                    u.Action=default;u.Holding=Slot.Q;u.DrawFrom=t+1;
+                    for(int k=0;k<90;k++){t++;Frame(Gathered(kind,art));}
+                    u.Holding=Slot.None;u.DrawFrom=0;
+                }
                 if(art==Art.Cut)Sweep(Slot.Q,"Recall",ActionStep.Follow);
                 if(art==Art.Shade)Sweep(Slot.Q,"Swap",ActionStep.Follow);
                 if(art==Art.Parry)Sweep(Slot.Q,"Riposte",ActionStep.Counter);

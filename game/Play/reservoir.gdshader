@@ -160,6 +160,8 @@ void fragment(){
     ALBEDO=linear_ink(c);
 }
 void light(){
-    vec3 ambient=vec3(.26,.401,.56);
-    DIFFUSE_LIGHT+=mix(ambient,vec3(1.),ATTENUATION);
+    if(LIGHT_IS_DIRECTIONAL){
+        vec3 ambient=vec3(.26,.401,.56);
+        DIFFUSE_LIGHT+=mix(ambient,vec3(1.),ATTENUATION);
+    }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

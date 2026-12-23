@@ -28,6 +28,10 @@ internal sealed class ElementBrush
     readonly MeshInstance3D dusk;
     readonly ShaderMaterial shade;
     float dark;
+    // Fire, water and lightning light up the ground and everyone near them.
+    const int Lamps=8;
+    readonly OmniLight3D[] lamps=new OmniLight3D[Lamps];
+    int lit;
     Vector3 right=Vector3.Right,up=Vector3.Up,eye=Vector3.Back;
 
     static Shader Load(string name)=>new(){Code=System.IO.File.ReadAllText(ProjectSettings.GlobalizePath($"res://Play/{name}.gdshader"))};
@@ -57,8 +61,12 @@ internal sealed class ElementBrush
         {
             rocks[i]=new MultiMesh{TransformFormat=MultiMesh.TransformFormatEnum.Transform3D,UseColors=true,UseCustomData=true,
                 Mesh=Carve((Rubble)i),InstanceCount=Rocks,VisibleInstanceCount=0};
-            root.AddChild(new MultiMeshInstance3D{Multimesh=rocks[i],MaterialOverride=stone,ExtraCullMargin=40,
-                CastShadow=GeometryInstance3D.ShadowCastingSetting.Off});
+            root.AddChild(new MultiMeshInstance3D{Multimesh=rocks[i],MaterialOverride=stone,ExtraCullMargin=40});
+        }
+        for(int i=0;i<Lamps;i++)
+        {
+            lamps[i]=new OmniLight3D{Visible=false,ShadowEnabled=false,LightSpecular=0,OmniAttenuation=1.3f};
+            root.AddChild(lamps[i]);
         }
         var body=Load("element");
         for(int i=0;i<6;i++)
@@ -85,7 +93,7 @@ internal sealed class ElementBrush
     internal void Begin(Vector3 cameraRight,Vector3 cameraUp)
     {
         right=cameraRight;up=cameraUp;eye=right.Cross(up).Normalized();
-        low=high=dragons=0;dark=0;Array.Clear(placed);Array.Clear(taken);
+        low=high=dragons=lit=0;dark=0;Array.Clear(placed);Array.Clear(taken);
     }
     internal void End()
     {
@@ -95,6 +103,13 @@ internal sealed class ElementBrush
         for(int i=0;i<3;i++)rocks[i].VisibleInstanceCount=placed[i];
         for(int i=0;i<6;i++)for(int k=taken[i];k<bodies[i].Count;k++)bodies[i][k].Visible=false;
         for(int i=dragons;i<heads.Length;i++)heads[i].Visible=false;
+        for(int i=lit;i<Lamps;i++)lamps[i].Visible=false;
+    }
+    internal void Lamp(Vector3 at,Color c,float range,float energy)
+    {
+        if(lit>=Lamps || energy<.03f)return;
+        var lamp=lamps[lit++];
+        lamp.Visible=true;lamp.Position=at;lamp.LightColor=c;lamp.OmniRange=range;lamp.LightEnergy=energy;
     }
     internal void Dusk(float amount)=>dark=Max(dark,Min(.8f,amount));
     void Put(Puff kind,Vector3 at,Vector3 x,Vector3 y,Color c,float alpha,float seed,float age,float heat,bool back)

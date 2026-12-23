@@ -480,7 +480,7 @@ public sealed partial class Battle
             }
         }
         if(u.Kind==Kind.Tamo)Cool(u,cmd);
-        if(u.Kind==Kind.Thessa)Gather(u,ref cmd);
+        if(Catalog.Sheeted(u.Kind))Gather(u,ref cmd);
         Choose(u,cmd);
         if(u.Kind==Kind.Orren)BraceStep(u,cmd);
         if(u.Kind==Kind.Sera && u.Action.Slot==Slot.R && u.Build.C==4 && cmd.Move!=default && u.Rooted<=Now)

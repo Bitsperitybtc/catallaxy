@@ -46,6 +46,7 @@ internal static partial class Checks
         BarRules();
         Shades();
         Hooks();HookPromise();
+        Arcs();Mirrors();Anchorage();NightNumbers();
         Overlap();
         Parries();
         Venoms();
@@ -239,7 +240,10 @@ internal static partial class Checks
             t.Victim.At=new(-11,-8.4f);t.Victim.Safe=int.MaxValue;
             V at;do at=new(dice.NextSingle()*20-10,dice.NextSingle()*15-7.5f);while(t.Sim.Ground.Solid(at) || Ring.Yard.Any(r=>Barrier.Any([r],at+V.UnitX*.5f)||Barrier.Any([r],at-V.UnitX*.5f)||Barrier.Any([r],at+V.UnitY*.5f)||Barrier.Any([r],at-V.UnitY*.5f)));
             t.Hero.At=t.Hero.Prev=at;
-            V aim=new(dice.NextSingle()*24-12,dice.NextSingle()*18-9),stroll=walk?new V(dice.NextSingle()-.5f,dice.NextSingle()-.5f):default;
+            // Every third time one of her blades lies on the way.
+            V aim=new(dice.NextSingle()*24-12,dice.NextSingle()*18-9);
+            if(i%3==0)Lay(t,at+Battle.Rotate(Battle.Normal(aim-at,V.UnitX),(dice.NextSingle()-.5f)*.3f)*(2+dice.NextSingle()*6));
+            V stroll=walk?new V(dice.NextSingle()-.5f,dice.NextSingle()-.5f):default;
             for(int k=0;k<12;k++){t.Hero.Input=new(stroll,aim,Number:t.Sim.Now+1);t.Sim.Advance();}
             var way=t.Sim.Stride(t.Hero,aim);V from=t.Hero.At;
             t.Hero.Input=new(stroll,aim,Slot.E,Number:t.Sim.Now+1);t.Sim.Advance();
@@ -254,6 +258,130 @@ internal static partial class Checks
         // Grazing a corner at the very start may differ, nothing else.
         var off=gaps.Where(x=>x.Gap>.35f).OrderByDescending(x=>x.Gap).ToArray();
         Test(off.Length<=3 && off.All(x=>x.Case.Contains("walk True") || x.Gap<.6f),$"the hook lands where the preview ends {off.Length} {off.FirstOrDefault().Case}");
+    }
+    static Field? Lay(Trial t,V at)
+    {
+        if(t.Sim.Ground.Solid(at))return null;
+        var f=new Field{Kind=FieldKind.Moonblade,Id=9000+t.Sim.Fields.Count,Owner=t.Hero.Id,A=at,B=at,Radius=.5f,Born=t.Sim.Now,Start=t.Sim.Now,End=t.Sim.Now+600,Move=V.UnitX,Target=-1};
+        t.Sim.Fields.Add(f);return f;
+    }
+    // A key held from one point to another, as the hand does it.
+    static void Hold(Trial t,Slot slot,V from,V to,int ticks,V move=default)
+    {
+        for(int i=0;i<ticks;i++)
+        {
+            t.Hero.Input=new(move,i==0?from:V.Lerp(from,to,i/(float)Math.Max(1,ticks-1)),Held:slot,Number:t.Sim.Now+1);t.Sim.Advance();
+        }
+        t.Hero.Input=new(move,to,slot,Charge:ticks,Number:t.Sim.Now+1);t.Sim.Advance();
+    }
+    static void Arcs()
+    {
+        // Where the drawn line runs, the blade runs, and it stays at the pointer.
+        var dice=new Random(7);float worst=0,miss=0;int bent=0;
+        for(int i=0;i<400;i++)
+        {
+            int n=new[]{1,4,7,10}[i%4];
+            var t=Yard(Knows((Art.Cut,n)),2);t.Victim.At=new(-11.4f,-8.4f);t.Victim.Safe=int.MaxValue;
+            if(i%2==1)((Ring)t.Sim.Ground).Ruins=Ring.Yard;
+            V from=new(dice.NextSingle()*6-3,dice.NextSingle()*5-2.5f);t.Hero.At=t.Hero.Prev=from;
+            V goal=from+Battle.Rotate(V.UnitX,dice.NextSingle()*6.28f)*(1.6f+dice.NextSingle()*3.4f);
+            V lead=from+Battle.Rotate(Battle.Normal(goal-from,V.UnitX),(dice.NextSingle()-.5f)*2.4f)*3;
+            Hold(t,Slot.Q,lead,goal,16);
+            float slant=Battle.Slant(from,t.Hero.Lead,goal),reach=t.Sim.Description(t.Hero,Slot.Q,ActionStep.First).Reach;
+            if(slant!=0)bent++;
+            var line=t.Sim.Flight(t.Hero,from,Battle.Curve(from,goal,slant,reach),reach);
+            for(int k=0;k<60 && t.Sim.Owned(t.Hero,FieldKind.Moonblade)==null;k++)
+            {
+                t.Wait(1);
+                foreach(var s in t.Sim.Shots)worst=MathF.Max(worst,line.Min(p=>V.Distance(p,s.At)));
+            }
+            Test(t.Sim.Owned(t.Hero,FieldKind.Moonblade)!=null || t.Sim.InHand(t.Hero)==2,"the blade comes down");
+            if(i%2==0 && t.Sim.Owned(t.Hero,FieldKind.Moonblade) is {} f)miss=MathF.Max(miss,V.Distance(f.A,goal));
+        }
+        Test(worst<.05f && miss<.4f && bent>300,$"curve is what was drawn, off {worst} from the pointer {miss} bent {bent}");
+        // Around a wall that stops a straight throw.
+        foreach(bool held in new[]{false,true})
+        {
+            var t=Yard(null,6);((Ring)t.Sim.Ground).Ruins=[new(new(3,0),new(.4f,1))];
+            if(held)Hold(t,Slot.Q,new(3,3.4f),t.Victim.At,14);else t.Press(Slot.Q,t.Victim.At);
+            t.Wait(26);
+            Test((t.Victim.Hp<3000)==held,"around the corner "+held);
+        }
+        // Tapping must not cost time: press to release of the blade is the same.
+        int Leave(int ticks)
+        {
+            var t=Yard(null,8);int start=t.Sim.Now;
+            if(ticks==0)t.Press(Slot.Q,t.Victim.At);else Hold(t,Slot.Q,t.Victim.At,new(0,8),ticks);
+            for(int k=0;k<20 && t.Sim.Shots.Count==0;k++)t.Wait(1);
+            Test(t.Sim.Shots.Count==1 && Battle.Normal(t.Sim.Shots[0].Velocity,V.UnitY).X>.99f,"a tap flies where the key went down");
+            return t.Sim.Now-start;
+        }
+        Test(Leave(2)<=Leave(0)+1 && Leave(4)<=Leave(0)+3,$"a tap is as quick as before {Leave(0)} {Leave(2)} {Leave(4)}");
+        // The dodge and the thread do not drop what the hand holds.
+        var b=Yard(null,20,true);b.Hero.At=new(-1,0);
+        for(int i=0;i<30;i++){b.Hero.Input=new(default,new(4.6f,1),i==4?Slot.E:Slot.None,Held:Slot.Q,Number:b.Sim.Now+1);b.Sim.Advance();}
+        Test(b.Hero.Holding==Slot.Q && b.Hero.At.X>2,"held on the thread "+b.Hero.At);
+        b.Hero.Input=new(default,b.Hero.At+new V(3,2),Slot.Q,Charge:30,Number:b.Sim.Now+1);b.Sim.Advance();
+        b.Wait(4);
+        Test(b.Sim.Shots.Any(s=>s.Kind==ShotKind.Crescent) && b.Hero.Holding==Slot.None,"and thrown from there");
+    }
+    static void Mirrors()
+    {
+        var t=Yard(null,11);t.Victim.At=new(-11,-8);var u=t.Hero;V centre=new(2.5f,0);
+        Hold(t,Slot.W,centre,centre,Battle.TapTime+1);t.Wait(16);
+        Test(t.Sim.Shadow(u) is {Sort:1},"mirrored shadow");
+        for(int i=0;i<60;i++)
+        {
+            u.Input=new(i<30?V.UnitY:new(1,-1),centre,Number:t.Sim.Now+1);t.Sim.Advance();
+            Test(V.Distance((t.Sim.Shadow(u)!.A+u.At)*.5f,centre)<.2f,"always opposite "+t.Sim.Shadow(u)!.A);
+        }
+        // Two blades from both sides meet in the middle.
+        t.Victim.At=centre;t.Victim.Hp=3000;t.Press(Slot.Q,centre);
+        int hits=0;for(int i=0;i<16;i++){t.Wait(1);hits+=t.Sim.Events.Count(e=>e.Spark==Spark.Contact && e.Target==t.Victim.Id);}
+        Test(hits==2,"caught between both "+hits);
+        V old=u.At,other=t.Sim.Shadow(u)!.A;t.Press(Slot.W);t.Wait(4);
+        Test(V.Distance(u.At,other)<.3f && t.Sim.Shadow(u) is {} s && V.Distance(s.A,old)<.3f,"trading keeps the mirror");
+        // It never stands inside a wall.
+        t=Yard(null,11,true);u=t.Hero;u.At=new(1,0);Hold(t,Slot.W,new(3,0),new(3,0),Battle.TapTime+1);
+        for(int i=0;i<60;i++){u.Input=new(-V.UnitX,new(3,0),Number:t.Sim.Now+1);t.Sim.Advance();if(t.Sim.Shadow(u) is {} m)Test(!t.Sim.Ground.Solid(m.A),"not inside the wall");}
+        t=Yard(null,11);t.Press(Slot.W,new(0,4));t.Wait(14);V stay=t.Sim.Shadow(t.Hero)!.A;
+        for(int i=0;i<20;i++){t.Hero.Input=new(V.UnitX,default,Number:t.Sim.Now+1);t.Sim.Advance();}
+        Test(t.Sim.Shadow(t.Hero)!.A==stay,"a tapped shadow stays");
+    }
+    static void Anchorage()
+    {
+        foreach(int n in new[]{1,4,10})
+        {
+            // Pointing at the blade: there and no further, and it is in her hand.
+            var t=Yard(Knows((Art.Hook,n)),20);Lay(t,new(6,0));
+            Test(t.Sim.Stride(t.Hero,new(6,0)).Grip==Battle.Snag.Blade && t.Sim.InHand(t.Hero)==1,"shown");
+            t.Press(Slot.E,new(6,0));t.Wait(34);
+            Test(V.Distance(t.Hero.At,new(6,0))<.2f && t.Sim.InHand(t.Hero)==2,$"to the blade {t.Hero.At}");
+            // Pointing past it: on with full speed, turned by a second press.
+            t=Yard(Knows((Art.Hook,n)),20);Lay(t,new(5,0));
+            t.Press(Slot.E,new(9,1));t.Wait(40);
+            Test(t.Hero.At.X>8 && t.Sim.InHand(t.Hero)==2,$"and on {t.Hero.At}");
+            // The shadow holds as well and stays where it is.
+            t=Yard(Knows((Art.Hook,n)),20);t.Press(Slot.W,new(0,5));t.Wait(20);
+            t.Press(Slot.E,new(0,5));t.Wait(30);
+            Test(V.Distance(t.Hero.At,new(0,5))<.2f && t.Sim.Shadow(t.Hero)!=null,$"to the shadow {t.Hero.At}");
+            // Somebody standing in between is caught instead.
+            t=Yard(Knows((Art.Hook,n)),3);Lay(t,new(6,0));t.Press(Slot.E,new(6,0));t.Wait(24);
+            Test(V.Distance(t.Hero.At,t.Victim.At)<1.6f && t.Victim.Hp<3000,"a body in the way");
+        }
+    }
+    // Leitplanken: whatever is changed in the table, these have to hold.
+    static void NightNumbers()
+    {
+        foreach(Art art in new[]{Art.Cut,Art.Shade,Art.Hook,Art.Rift,Art.Dance,Art.Veil,Art.Dark,Art.Parry,Art.Steal,Art.Venom})
+        {
+            var row=NightTable.Row(art);
+            Test(row.Cost>0 && row.Rest.At(10)>=20,"costs and rests "+art);
+            for(int n=2;n<=10;n++)
+                Test(row.Power.At(n)>=row.Power.At(n-1) && row.Reach.At(n)>=row.Reach.At(n-1) && row.Rest.At(n)<=row.Rest.At(n-1) &&
+                    (row.Power.Step>0 || row.Reach.Step>0 || row.Rest.Step<0),$"every rank gives something {art} {n}");
+        }
+        Test(Battle.LeapTime>=24,"the fall is announced");
     }
     static void Overlap()
     {

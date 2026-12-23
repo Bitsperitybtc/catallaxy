@@ -30,9 +30,9 @@ public static partial class Catalog
     // shapes for the input layer and the advice for both sides.
     static readonly Hero Nyra=new("Schattenläuferin","Zwei Klingen, ein Schatten, ein Faden. Drei verschiedene Treffer füllen den Mond.","8fa3d8",845,6.1f,30,30,2.4f,
     [
-        new("Mondklinge",World.Sheet.ArtBook[0].Idea,Shape.Ray,5,15,26,6.8f,.34f,"Auf den Abpraller und den Rückweg achten"),
-        new("Schattenbild",World.Sheet.ArtBook[1].Idea,Shape.Disc,4,12,600,6.8f,.59f,"Den Schatten zerschlagen"),
-        new("Fadenhaken",World.Sheet.ArtBook[2].Idea,Shape.Ray,4,12,540,8.4f,.42f,"Quer zum Faden laufen, Wände meiden"),
+        new("Mondklinge",World.Sheet.ArtBook[0].Idea,Shape.Ray,5,15,26,6.8f,.34f,"Auf den Abpraller und den Rückweg achten",Holds:true),
+        new("Schattenbild",World.Sheet.ArtBook[1].Idea,Shape.Disc,4,12,600,6.8f,.59f,"Den Schatten zerschlagen",Holds:true),
+        new("Fadenhaken",World.Sheet.ArtBook[2].Idea,Shape.Ray,4,12,540,8.4f,.42f,"Quer zum Faden laufen, Wände und Klingen meiden",Rides:true),
         new("Mondsturz",World.Sheet.ArtBook[3].Idea,Shape.Disc,Battle.LeapTime,Battle.LeapTime+16,1500,6,1.8f,"Aus dem Mondkreis gehen"),
         new("Klingentanz",World.Sheet.ArtBook[4].Idea,Shape.Arc,4,30,560,2.9f,.95f,"Aus dem Wirbel gehen oder fesseln"),
         new("Nebelgang",World.Sheet.ArtBook[5].Idea,Shape.Self,0,4,900,0,0,"Treffer lassen sie aufflackern",true),

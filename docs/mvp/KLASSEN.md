@@ -108,13 +108,13 @@ Sera entscheidet beim Laufen, wo ihre zweite Stimme herkommt. **W** trifft im Kr
 
 ## 5 · Schattenläuferin Nyra
 
-Nyra spielt mit Schatten und Haken: **Wo ein Haken hält oder ein Schatten steht, kann Nyra im nächsten Moment sein.** Acht von zehn aktiven Skills liegen auf QWER und ASDF, dazu kommen vier passive. Die Texte und Zahlen im Skillbaum (B) stammen aus denselben Regeln wie der Kampf.
+Nyra spielt mit Schatten und Haken: **Wo eine Wand, eine liegende Klinge oder der Schatten Halt gibt, kann Nyra im nächsten Moment sein.** Acht von zehn aktiven Skills liegen auf QWER und ASDF, dazu kommen vier passive. Die Texte und Zahlen im Skillbaum (B) stammen aus denselben Regeln wie der Kampf.
 
 | Skill | Was er tut | Stufe 4 | Stufe 7 | Stufe 10 |
 | --- | --- | --- | --- | --- |
-| Mondklinge | Eine von zwei Klingen werfen, sie prallt ab und bleibt liegen. Sind beide fort, ruft dieselbe Taste sie zurück | Zwei Abpraller | Jeder Abpraller macht schärfer | Sucht nach dem Abpraller ihr Ziel |
-| Schattenbild | Schatten vorausschicken, auch über Wände. Er macht Klinge, Tanz und Gift nach. Erneut drücken tauscht die Plätze | Tausch bremst an beiden Plätzen | Ein Rückweg | Trifft härter, eigene Mondphase |
-| Fadenhaken | Wand: hinreißen und zum gezeigten Punkt weiterschleudern, noch einmal drücken lenkt im Flug um. Gegner: zu ihm ziehen. Kleine Monster kommen her | Nach einer Wand doppelt so schnell bereit | Schneidet im Vorbeiflug | Nach einer Wand sofort ein zweiter Haken |
+| Mondklinge | Tippen: eine von zwei Klingen werfen, sie prallt ab und bleibt liegen. Halten: Die Klinge fliegt im Bogen los, wohin die Maus beim Drücken zeigte, und bleibt genau am Zeiger liegen. Sind beide fort, ruft dieselbe Taste sie zurück | Zwei Abpraller | Jeder Abpraller macht schärfer | Sucht nach dem Abpraller ihr Ziel |
+| Schattenbild | Tippen: Schatten vorausschicken, auch über Wände. Halten: Er steht Nyra am gewählten Punkt immer genau gegenüber. Er macht Klinge, Tanz und Gift nach. Erneut drücken tauscht die Plätze | Tausch bremst an beiden Plätzen | Ein Rückweg | Trifft härter, eigene Mondphase |
+| Fadenhaken | Wand, liegende Klinge oder Schatten: hinreißen und zum gezeigten Punkt weiterschleudern, noch einmal drücken lenkt im Flug um. Gegner: zu ihm ziehen. Kleine Monster kommen her | Nach Wand, Klinge oder Schatten doppelt so schnell bereit | Schneidet im Vorbeiflug | Nach Wand, Klinge oder Schatten sofort ein zweiter Haken |
 | Mondsturz | Sprung und Sturz, richtet schwache Gegner hin | Aufprall verlangsamt | Zieht zur Mitte | Hinrichtung macht kurz unsichtbar |
 | Klingentanz | Viele Hiebe vor Nyra, Gehen bleibt möglich | Letzter Hieb weit härter | Nagelt an die Wand | Zwei Mondphasen |
 | Nebelgang | Drei Sekunden unsichtbar. Angriffe und Treffer lassen nur kurz aufflackern. Der erste Hieb springt ans Ziel | Löst Fesseln | Ein Trugbild läuft weiter | Zwei Mondphasen |
@@ -124,6 +124,8 @@ Nyra spielt mit Schatten und Haken: **Wo ein Haken hält oder ein Schatten steht
 | Giftklinge | Jeder Treffer stapelt Gift bis zu fünfmal | Volles Gift bremst | Tod vergiftet Nachbarn | Volles Gift füllt eine Mondphase |
 
 Passiv wirken **Mondphasen**, **Klingenkunde**, **Seelenernte** und **Katzenpfoten**.
+
+**Anker.** Wer auf Klinge oder Schatten zeigt, bleibt dort, wer dahinter zeigt, fliegt weiter. Die Klinge nimmt Nyra dabei auf. Steht ein Gegner auf der Linie, hält der Haken an ihm. Ein gehaltener Wurf aus der Hand und vom Schatten biegt sich spiegelverkehrt, beide treffen sich am Zeiger.
 
 **Überlappen.** Am Faden sind die Hände frei: Klinge, Schatten, Gift, Finsternis, Nebel und Griff gehen mitten im Flug.
 

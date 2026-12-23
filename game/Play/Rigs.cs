@@ -129,7 +129,8 @@ internal sealed partial class Body
             if(!player.HasAnimation(name))throw new InvalidOperationException($"Missing {name} for {kind}");
     }
     static string[] Techniques(Kind kind)=>kind==Kind.Nyra?
-        [..nightClips,"Critical","Pounce","Recall","Swap","Zip","Fetch","Sling","Midair","Riposte"]:spellClips;
+        [..nightClips,"Critical","Pounce","Recall","Swap","Zip","Fetch","Sling","Midair","Riposte"]:
+        [..spellClips,"Lance","Jet","Gird","Sunder","Drink","Discharge","HoldEmber","HoldFlood","HoldRock","HoldOrbs","HoldWall","HoldBlaze"];
     internal void Ink(Shader hull)
     {
         contour=new ShaderMaterial{Shader=hull};
@@ -139,12 +140,12 @@ internal sealed partial class Body
     // which each strike lands, see CONTACT in art/heroes/moves.py, elements.py.
     static int Contact(string clip)=>clip switch
     {
-        "Basic" or "Reverse" or "Cut" or "Hook" or "Steal"=>6,"Critical" or "Pounce" or "Dark"=>8,"Shade"=>7,"Zip"=>9,
+        "Basic" or "Reverse" or "Cut" or "Arc" or "Hook" or "Steal"=>6,"Critical" or "Pounce" or "Dark"=>8,"Shade" or "Mirror"=>7,"Zip"=>9,
         "Fetch" or "Sling"=>12,"Recall" or "Venom"=>3,"Swap"=>2,"Rift"=>34,"Dance"=>4,_=>0
     };
     static int Release(string clip)=>clip switch
     {
-        "Basic" or "Reverse" or "Spring" or "Gale"=>6,"Ember" or "Flood" or "Rock" or "Orbs" or "Bulwark" or "Blaze" or "Bolt" or "Vortex"=>8,"Shell"=>5,"Concord"=>18,_=>0
+        "Basic" or "Reverse" or "Spring" or "Gale" or "Drink"=>6,"Lance" or "Jet" or "Gird" or "Ember" or "Flood" or "Rock" or "Orbs" or "Bulwark" or "Blaze" or "Bolt" or "Vortex"=>8,"Shell" or "Sunder"=>5,"Concord"=>18,_=>0
     };
     static bool Thrown(Unit u,int t)=>Battle.Flying(u) && u.LastCast is >=Slot.Q and <=Slot.S && u.LastCast!=u.Action.Slot && t-u.Contact is >=0 and <12;
     // Both sheets count their arts from zero, so the class decides the name.
@@ -160,9 +161,11 @@ internal sealed partial class Body
         if(a.Slot==Slot.Basic)return a.Step switch {ActionStep.Lunge=>"Pounce",ActionStep.Third=>"Critical",ActionStep.Second=>"Reverse",_=>"Basic"};
         if(Thrown(u,t))return "Midair";
         var art=Battle.Casting(u);
+        bool held=a.Charge>=Battle.TapTime;
         return (art,a.Step) switch
         {
-            (Art.Cut,ActionStep.Follow)=>"Recall",(Art.Shade,ActionStep.Follow)=>"Swap",(Art.Parry,ActionStep.Counter)=>"Riposte",
+            (Art.Cut,ActionStep.Follow)=>"Recall",(Art.Shade,ActionStep.Follow)=>"Swap",
+            (Art.Cut,_) when held=>"Arc",(Art.Shade,_) when held=>"Mirror",(Art.Parry,ActionStep.Counter)=>"Riposte",
             (Art.Hook,ActionStep.Swat)=>"Zip",(Art.Hook,ActionStep.Lunge)=>"Fetch",(Art.Hook,ActionStep.Retreat)=>"Sling",
             _=>Clipped(Kind.Nyra,art)
         };
@@ -174,10 +177,38 @@ internal sealed partial class Body
         double length=player.CurrentAnimationLength*60;
         int contact=kind==Kind.Thessa?Release(clip):Contact(clip),lead=Math.Max(1,a.Impact-a.Start);
         if(contact==0 || a.Impact<=a.Start)return length*Math.Clamp(ticks/(double)Math.Max(1,a.Duration),0,1);
-        if(ticks<=lead)return ticks*contact/(double)lead;
+        // A held spell has already wound up. Its release starts from there.
+        double from=a.Slot==Slot.Basic || (a.Charge&127)==0?0:kind==Kind.Thessa?5:a.Charge>=Battle.TapTime?3:0;
+        if(ticks<=lead)return from+ticks*(contact-from)/lead;
         double rate=Math.Clamp((length-contact)/Math.Max(1,a.Duration-lead),.8,1.7);
         return contact+(ticks-lead)*rate;
     }
+    static string Spellstep(Unit u,ActionState a)
+    {
+        if(a.Slot==Slot.Basic)return (u.Swing&1)==0?"Basic":"Reverse";
+        var art=Battle.Casting(u);
+        bool held=(a.Charge&127)>0;
+        return art switch
+        {
+            Art.Ember when held=>"Lance",Art.Flood when held=>"Jet",
+            Art.Rock when a.Step==ActionStep.Follow=>"Sunder",Art.Rock when held=>"Gird",
+            Art.Orbs when a.Target==u.Id=>"Drink",_=>Clipped(Kind.Thessa,art)
+        };
+    }
+    static string Gathered(Kind kind,Art art)=>kind==Kind.Nyra?art==Art.Cut?"HoldCut":"HoldShade":art switch
+    {
+        Art.Ember=>"HoldEmber",Art.Flood=>"HoldFlood",Art.Rock=>"HoldRock",Art.Orbs=>"HoldOrbs",Art.Bulwark=>"HoldWall",_=>"HoldBlaze"
+    };
+    // Up to full power along the clip, then its last part over and over.
+    static double Held(Unit u,int t)
+    {
+        int age=t-u.DrawFrom,full=u.Kind==Kind.Nyra?24:Battle.FullAt(u);
+        return age<full?age*48.0/full:48+(age-full)%72;
+    }
+    // The second press of the lightning costs no action, only a gesture.
+    int snapped=-1000;
+    // A charged pool strikes later. She moved when the key went down.
+    public void Snap(int t,bool late=false){if(!late || t-snapped!=Battle.ShockDelay)snapped=t;}
     string Select(Unit u,int t,bool moving,string gesture)
     {
         if(u.Hp<=0)return "Fall";
@@ -187,6 +218,11 @@ internal sealed partial class Body
         {
             if(u.DrawFrom>0)return "Draw";
             if(a is {Slot:Slot.E,Step:ActionStep.Airshot})return "Q";
+        }
+        if(Catalog.Sheeted(kind) && a.Ready)
+        {
+            if(u.Holding!=Slot.None && t>=u.DrawFrom && Battle.Skilled(u,u.Holding) is var wish && wish!=Art.None)return Gathered(kind,wish);
+            if(t-snapped is >=0 and <18)return "Discharge";
         }
         if(a.Ready)
         {
@@ -203,7 +239,7 @@ internal sealed partial class Body
         }
         if(a.Slot==Slot.Dodge)return "Dash";
         if(kind==Kind.Nyra)return Moonstep(u,a,t);
-        if(kind==Kind.Thessa)return a.Slot==Slot.Basic?(u.Swing&1)==0?"Basic":"Reverse":Clipped(kind,Battle.Casting(u));
+        if(kind==Kind.Thessa)return Spellstep(u,a);
         if(kind==Kind.Kael)
         {
             if(a.Slot==Slot.Basic)return a.Step==ActionStep.Second?"Rake":"Nick";
@@ -284,7 +320,7 @@ internal sealed partial class Body
         var next=Select(u,t,travel>.001f,gesture);
         var a=u.Action;
         var ticks=Math.Clamp(Accent(u,t)-a.Start,0,a.Duration);
-        bool draw=next=="Draw";
+        bool draw=next is "Draw" or "Discharge" || next.StartsWith("Hold",StringComparison.Ordinal);
         bool airborne=kind==Kind.Liora && a.Slot==Slot.E && next is "Draw" or "Q";
         if(airborne && !draw && (airRelease<a.Start || airRelease>t))airRelease=t;
         bool writing=kind is Kind.Iven or Kind.Sera && a.Slot is Slot.Q or Slot.W;
@@ -352,6 +388,8 @@ internal sealed partial class Body
             "Reply" or "Return"=>ticks,
             "Dash"=>14*a.Fraction(t),
             "Draw"=>Math.Clamp(u.Gauge*.42,0,42),
+            "Discharge"=>t-snapped,
+            _ when Catalog.Sheeted(kind) && a.Ready && draw=>Held(u,t),
             "Q" when airborne=>6+Math.Clamp(t-airRelease,0,18),
             "Q" when kind==Kind.Liora && a.Charge>=75 && a.Duration==24 && ticks<6=>3.0+ticks*.42,
             "Q" when kind==Kind.Liora && a.Duration==15=>ticks<=5?ticks*6/5f:6+(ticks-5)*18/10f,
@@ -407,6 +445,9 @@ internal sealed partial class Puppet
     internal readonly record struct Duet(Vector3 Right,Vector3 R,Vector3 Left,Vector3 L,int Tick);
     internal readonly Queue<Duet> Staves=[];
     int last=-1,launched,lift;
+    bool carried;
+    // How far the name plate has to follow the figure up.
+    internal float Risen(int t)=>carried && t-launched<lift?SpellArt.Crest(t-launched):0;
 
     public Puppet(Node3D world,RigBank bank,Kind kind)
     {
@@ -422,12 +463,12 @@ internal sealed partial class Puppet
         float up=Math.Clamp(t/(float)Battle.LeapRise,0,1),down=Math.Clamp((t-Battle.LeapTime+6)/6f,0,1);
         return 4.6f*(1-(1-up)*(1-up))*(1-down*down)+.25f*Sin(PI*Math.Clamp((t-Battle.LeapRise)/18f,0,1));
     }
-    public void Launch(int now,int duration){launched=now;lift=duration;}
+    public void Launch(int now,int duration,bool onWater=false){launched=now;lift=duration;carried=onWater;}
     public void Update(Unit u,int t,bool link,string gesture="",int gestureTick=0,bool distant=false)
     {
         float leap=Kind==Kind.Nyra && Battle.Casting(u)==Art.Rift && !u.Action.Landed?Skyward(t-u.Action.Start):
             Kind==Kind.Nyra && u.Action is {Step:ActionStep.Retreat,Landed:false} over && Battle.Flying(u)?1.1f*Sin(PI*Math.Clamp((t-over.Start)/(float)Math.Max(1,over.Impact-over.Start),0,1)):0;
-        float height=leap>0?leap:lift>0 && t-launched<lift?1.27f*Sin(PI*(t-launched)/lift):0;
+        float height=leap>0?leap:lift>0 && t-launched<lift?carried?Risen(t):1.27f*Sin(PI*(t-launched)/lift):0;
         bool reset=last<0 || t<last || t-last>14;
         var a=u.Action;
         var recoil=Impulse(u,t);
@@ -460,6 +501,7 @@ internal sealed partial class Puppet
             pose.Motion=a.Ready?default:new(a.Impact-a.Start,a.Duration,6.9f,.85f,86);
             trainer!.Inertia=recoil;
             trainer.Pose(pose,t/60f,false,false,reset);
+            Parent.Position=Vector3.Up*height;
         }
         last=t;
     }

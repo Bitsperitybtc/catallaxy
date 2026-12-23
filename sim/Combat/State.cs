@@ -60,6 +60,8 @@ public sealed class Shot
     public Slot Source;
     public int Id,Owner,Target=-1,Power,End,Start,Bounces;
     internal int Venom; // stacks this blade carries on
+    internal float Bend; // a held blade turns this much per tick
+    internal int Turns;
     public V At,Velocity;
     public float Radius;
     public bool Pierces,Child,Critical;
@@ -119,8 +121,9 @@ public sealed class Unit
     public Derived Traits {get;private set;}
     // Nyra. Meters run to 100 and then guarantee one event. Nothing is rolled.
     public float CritMeter,FleeMeter;
-    // Thessa. The key whose spell is being charged since DrawFrom.
+    // Nyra and Thessa. The key held since DrawFrom and where it went down.
     public Slot Holding;
+    public V Lead;
     // Up to five orbs, two bits each, the oldest in the lowest bits. The next
     // one takes the element of the last spell.
     public byte OrbCount,OrbFirst;
@@ -207,7 +210,7 @@ public sealed class Unit
     }
     public bool Free(int t)=>Alive && Stunned<=t && Action.Ready;
     public bool InCombat(int t)=>t-Contact<300;
-    public float Pace(int t)=>Speed*Stride*(Formation>t?.54f:1)*(DrawFrom>0?Kind==Kind.Thessa?.7f:.47f:1)*MathF.Max(TravelBoost,Quick>t?1.26f:1)*
+    public float Pace(int t)=>Speed*Stride*(Formation>t?.54f:1)*(DrawFrom>0?Kind==Kind.Nyra?t-DrawFrom<Battle.TapTime?1:.8f:Kind==Kind.Thessa?.7f:.47f:1)*MathF.Max(TravelBoost,Quick>t?1.26f:1)*
         MathF.Min(Slow>t?SnareGuard>t?.91f:.61f:1,ChillEnd>t?1-.15f*Chill:1);
     public void Reset(V position,int now,bool fresh)
     {
@@ -220,7 +223,7 @@ public sealed class Unit
         Combo=Window=LinkEnd=Empowered=Parry=Catch=Guard=NoPush=Shield=ShieldEnd=0;
         Stunned=Rooted=Slow=Quick=Safe=Revealed=Invisible=Immune=ControlHits=ControlReset=ShoveHits=ShoveReset=Jolt=Wet=WetFrom=Brushed=ChillEnd=Frozen=0;Chill=0;Drift=default;OnIce=false;
         MarkEnd=Tag=TagEnd=AltEnd=Expiry=0;
-        Stride=TravelBoost=NoticeScale=1;DecoyEnd=0;LureOwner=LureGuest=-1;Gauge=Catalog.Sheeted(Kind)?Traits.Sp:0;Holding=Slot.None;OrbCount=OrbFirst=0;OrbRow=0;Attuned=Element.Fire;WishTarget=-1;WishEnd=VolleyLeft=0;WishSlot=Slot.None;Encore=null;Stones=0;StonesEnd=Well=0;Eager=false;Pointer=default;Clock=0;
+        Stride=TravelBoost=NoticeScale=1;DecoyEnd=0;LureOwner=LureGuest=-1;Gauge=Catalog.Sheeted(Kind)?Traits.Sp:0;Holding=Slot.None;Lead=default;OrbCount=OrbFirst=0;OrbRow=0;Attuned=Element.Fire;WishTarget=-1;WishEnd=VolleyLeft=0;WishSlot=Slot.None;Encore=null;Stones=0;StonesEnd=Well=0;Eager=false;Pointer=default;Clock=0;
         CritMeter=FleeMeter=0;LastCast=Slot.None;Ambush=Hush=Coated=KnotUntil=KnotHits=0;Souls=(byte)(fresh?0:Souls/2);
         CrossReward=0;
         StoneRefill=DirectedBeat=StrongBeat=0;ReturnKey=Slot.None;ReturnEnd=Seals=StepWindow=StepUntil=0;StepAxis=default;

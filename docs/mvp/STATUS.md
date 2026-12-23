@@ -690,6 +690,12 @@ Der Landepunkt des Hakens steht seit dem 22.12.2026 mit dem Tastendruck fest (`B
 
 `--balance <Ordner> 0 20 ref` mit 360 Duellen je Paarung: Kael schlägt Nyra in 73 %, Iven 43 %, Liora 37 %, Sera 36 %, Orren 48 %. Nyra schlägt Fenna in 48 %, Tamo 56 % und Thessa 98 %. 27 von 36 Paarungen liegen zwischen 35 und 65 %. Bei Nyra und Thessa ändern die drei Vorlagen nichts, dort sind weniger Duelle wirklich verschieden. `--nyra-skill`: Der geübte Bot schlägt den Tastendrücker mit derselben Nyra in 78 % von 120 Duellen. Die Zahlen in BALANCE.md stammen von der alten Nyra.
 
+**Bogenwurf, Spiegelgang und Anker (23.12.2026).** Alle Werte stehen in `sim/Combat/NightTable.cs`. Q und W lassen sich halten (`Gather`, `Hurry`): Die gehaltene Zeit zählt als Ausholen, ein kurzer Druck wird höchstens um die Dauer des Tastendrucks später. `Curve` und `Flight` rechnen Flugbahn und Vorschau gemeinsam. Der Spiegelschatten ist ein Schattenfeld mit `Sort=1` um `Unit.Anchor`. Eigene Klingen und der Schatten halten den Faden (`Anchored`, `Snag.Blade`, `Snag.Shade`). Netzprotokoll 21, Spielstände bleiben gültig.
+
+`Arcs`, `Mirrors`, `Anchorage` und `NightNumbers` in `tests/ShadowChecks.cs` prüfen 400 Bogenwürfe gegen ihre Vorschau, den Spiegelpunkt, die Anker und die Leitplanken der Tabelle. Im Spiel laufen die neuen Fälle mit `--night-check --from 699 --until 884`.
+
+`--balance <Ordner> 0 20 ref Nyra` mit 360 Duellen je Paarung: Kael schlägt Nyra in 85 %, Iven 47 %, Liora 38 %, Sera 33 %, Orren 49 %. Nyra schlägt Fenna in 42 %, Tamo 61 % und Thessa 95 %. `--nyra-skill` mit 120 Duellen: 73 % im Spiegelduell. Offen: Kael und Thessa, 4v4 nicht gemessen, kein Mensch hat die neuen Griffe gespielt.
+
 ## Thessa, neunte Klasse
 
 Regeln in `sim/Combat/{Thessa,ElementBook,Sheet}.cs`, Gegenspieler in `sim/Play/ElementPath.cs`, Tests in `tests/ElementChecks.cs`. Effekte in `game/Play/{ElementArt,ElementBrush}.cs` mit `puff`, `element`, `rubble` und `dusk.gdshader`, Anzeige in `ElementHud.cs`. Figur in `art/heroes/{thessa,elements}.py`, gebacken mit `art/heroes/bake.sh Thessa`.
@@ -698,7 +704,9 @@ Prüfen: `--train --hero Thessa --element-check --rank 1|5|10 --from <Schritt> -
 
 **Zweite Fassung.** Zwölf aktive und vier passive Zauber. Neu sind Feuerwand, Blitzschlag, Sog und Eishülle, Steinwall und Felsbruch sind getrennt. Kontrollstufen und Mauern gelten für alle Klassen (`sim/Combat/Footing.cs`), Sphären in `sim/Combat/Orbs.cs`. Offen: Bruchbalken für Bosse, neuer Weltenklang.
 
-**Dritte Fassung, Prototyp.** Quell mit Strahl, Steinring, Sphären mit drei Wegen, Frieren durch Luft und der lenkbare Blitz (`sim/Combat/Current.cs`). Alle Zahlen in `sim/Combat/MageTable.cs`. Effekte sind bewusst einfach, gespielt hat es noch kein Mensch.
+**Dritte Fassung.** Quell mit Strahl, Steinring, Sphären mit drei Wegen, Frieren durch Luft und der lenkbare Blitz (`sim/Combat/Current.cs`). Alle Zahlen in `sim/Combat/MageTable.cs`. Gespielt hat es noch kein Mensch.
+
+**Politur vom 23.12.2026.** Eigene Bewegungen für geworfene Lanze, Strahl, Ring ziehen und brechen, Trinken und Entladen, dazu Haltebewegungen je Element (`art/heroes/elements.py`). Der Druck zum Entladen hat eine eigene Geste (`Puppet.Snap`). Getroffene reiten auf der Wassersäule (`Launch`, `Crest`). Feuer, Blitz und Eis werfen Licht auf Boden und Figuren: acht Lampen ohne Schatten in `ElementBrush`. Boden- und Porzellan-Shader rechnen solche Lampen getrennt vom Sonnenlicht. Kampfregeln und Werte sind unverändert. `--element-check --film` fotografiert jeden dritten Schritt.
 
 `--balance <Ordner> 0 20 ref`: Thessa gewinnt gegen Tamo 85 %, Fenna 69 %, Kael 66 %, Liora 64 %, Sera 51 %, Orren 49 %, Iven 44 % und Nyra 13 %. 4v4 ist nicht gemessen. Der Bot trägt die Eishülle nicht auf der Leiste und lenkt den Blitz kaum.
 

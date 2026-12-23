@@ -22,7 +22,7 @@ internal sealed partial class SpellArt
     {
         Art.Orbs=>Colors.White,Art.Concord=>goldDye,Art.Bolt=>boltDye,Art.Shell=>iceDye,var art=>Dye(ElementBook.Of(art))
     };
-    static readonly Color boltDye=new("8fc8ff");
+    static readonly Color boltDye=new("8fc8ff"),rockDye=new("8d7d74");
     ElementBrush el=null!;
     static float Chance(int i,float seed=0){float v=Sin(i*12.9898f+seed*78.233f)*43758.547f;return v-Floor(v);}
     static Vector3 Around(float a,float r=1)=>new(Cos(a)*r,0,Sin(a)*r);
@@ -146,6 +146,7 @@ internal sealed partial class SpellArt
         el.Flat(Puff.Glow,Clearing.Ground(s.At,.12f),2.1f+.1f*n,fire,.75f);
         el.Mote(Puff.Glow,p,size*7,size*7,fire,.6f);
         bool dragon=tier==3 && heat>.6f;
+        if(!s.Child)el.Lamp(p+Vector3.Up*.5f,fire,3.6f+2.6f*heat,1.6f+1.8f*heat);
         if(dragon)
         {
             // The dragon: a head with open jaws and a body that swims behind it.
@@ -242,7 +243,7 @@ internal sealed partial class SpellArt
         V d=Battle.Normal(f.B-f.A,V.UnitX);
         float length=V.Distance(f.A,f.B),tall=(f.Flipped?.78f:1)*(1.62f+.06f*n),hurt=1-Math.Clamp(f.Health/Max(1,Battle.WallHealth(u,Art.Bulwark)*(f.Flipped?.5f:1)),0,1);
         int count=Math.Max(3,(int)(length/(low?.62f:.43f)));
-        var dye=new Color("a39ba8");
+        var dye=rockDye;
         for(int i=0;i<=count;i++)
         {
             float t=i/(float)count,mid=1-Abs(t-.5f)*2,r=Chance(i,f.Id),q=Chance(i+40,f.Id);
@@ -304,7 +305,7 @@ internal sealed partial class SpellArt
         bool rolls=f.Move!=default;
         var at=Clearing.Ground(f.A,.05f);
         float turn=rolls?age*.34f:0;var d=Axis(Battle.Normal(f.Move,V.UnitX));
-        var dye=new Color("a39ba8");
+        var dye=rockDye;
         el.Rock(Rubble.Boulder,at+Vector3.Up*(r*.72f*rise*sink-.1f),new Vector3(r*1.02f,r*1.12f,r*.98f)*(.3f+.7f*rise)*sink,new(turn*d.Z,x*6,-turn*d.X),dye,0,.12f,x);
         for(int i=0;i<(low?3:7) && !rolls;i++)
             el.Rock(Rubble.Boulder,at+Around(i*2.4f+x,r*(.85f+.25f*Chance(i,f.Id)))+Vector3.Up*.08f,Vector3.One*(.13f+.14f*Chance(i+3,f.Id))*sink,new(i,i*2,0),dye.Darkened(.12f),0,0,Chance(i));
@@ -327,8 +328,9 @@ internal sealed partial class SpellArt
         int past=now-f.Exposed;bool rests=past>=0;
         var at=Clearing.Ground(f.A,1.15f);var from=Clearing.Ground(f.B,1.15f);
         float beat=1+.18f*Sin(now*.9f);
-        el.Mote(Puff.Glow,at,2.6f*beat,2.6f*beat,boltDye,.85f);
-        el.Mote(Puff.Star,at,1.5f*beat,1.5f*beat,Colors.White,1,0,0,0,now*.35f);
+        el.Lamp(at,boltDye,4.5f,2.4f*(.75f+.4f*Chance(now/2,f.Id)));
+        el.Mote(Puff.Glow,at,2*beat,2*beat,boltDye,.8f);
+        el.Mote(Puff.Star,at,1.2f*beat,1.2f*beat,Colors.White,1,0,0,0,now*.35f);
         float tail=rests?1-Soft(0,8,past):1;
         if(tail>.02f && (at-from).Length()>.2f)Bolt(from,at,.075f,boltDye,tail,f.Id+now/2*31,low);
         if(!rests)return;
@@ -352,36 +354,43 @@ internal sealed partial class SpellArt
         if(f.Start<=now)return;
         float q=Math.Clamp((now-f.Born)/(float)Math.Max(1,f.Start-f.Born),0,1),r=f.Radius;
         var at=Clearing.Ground(f.A,.14f);
-        el.Flat(Puff.Glow,at,r*1.5f,boltDye,.35f+.55f*q);
+        el.Body(Mass.Ground,at,new(r*1.05f,1,r*1.05f),new(waterDye,r),1,Chance(f.Id),1,.45f+.55f*q);
+        el.Lamp(at+Vector3.Up*.8f,boltDye,r*2.6f,(1+2.5f*q)*(.7f+.5f*Chance(now/2,f.Id)));
         for(int i=0;i<(low?2:4+(int)(6*q));i++)
         {
             float a=i*2.4f+now/3*1.9f;
             Bolt(at+Around(a,r*(.35f+.6f*Chance(i,now/3))),at+Around(a+1.1f,r*(.3f+.65f*Chance(i+9,now/3)))+Vector3.Up*.15f,.03f+.02f*q,boltDye,.55f+.45f*q,f.Id+i+now/3,true);
         }
     }
-    // The jet: a column of water that carries up whoever it caught.
+    // The jet: a column of water with whoever it caught on its crown.
+    internal static float Crest(int age)=>age<0 || age>Battle.JetLift?0:3.1f*Sin(PI*age/Battle.JetLift);
     void Geyser(Vector3 at,float r,int seed,int age,bool low)
     {
-        const int life=44;
+        const int life=46;
         if(age>life)return;
-        float rise=Soft(0,7,age),fall=1-Soft(24,life,age),q=age/(float)life;
-        float height=(4.6f+.4f*r)*rise*(.35f+.65f*fall);
-        el.Body(Mass.Whirl,at,new(r*.62f,height,r*.62f),new(waterDye,fall),1,Chance(seed),0,2.6f);
-        el.Body(Mass.Whirl,at,new(r*.36f,height*1.12f,r*.36f),new(new Color("d9f3ff"),fall),1,Chance(seed+1),0,3.4f);
-        int rows=low?7:18;
-        el.Beam(Puff.Glow,at,at+Vector3.Up*height,r*1.5f,waterDye,.9f*fall);
-        el.Beam(Puff.Spark,at,at+Vector3.Up*height,r*.7f,new("d9f3ff"),.9f*fall);
-        for(int i=0;i<rows;i++)
+        float q=age/(float)life,fade=1-Soft(Battle.JetLift-6,life,age),burst=1-Soft(0,9,age);
+        float height=.3f+.7f*Crest(age)+.5f*burst,thin=.68f-.14f*Crest(age)/3.1f;
+        el.Lamp(at+Vector3.Up*1.4f,waterDye,5.5f,2.2f*fade);
+        el.Body(Mass.Column,at,new(r*thin,height,r*thin),new(waterDye,fade),1,Chance(seed),1.25f,.7f);
+        el.Body(Mass.Column,at,new(r*thin*.55f,height*1.1f,r*thin*.55f),new(new Color("8fd4ff"),fade),1,Chance(seed+1),1.25f,1.3f);
+        // Fast threads climb along the outside.
+        for(int i=0;i<(low?4:14);i++)
         {
-            float k=i/(float)rows,w=r*(.62f-.2f*k)*(1+.15f*Sin(age*.7f+i));
-            el.Mote(Puff.Splash,at+Vector3.Up*(height*k)+Around(i*2.4f+age*.3f,w*.35f),w*2.1f,w*2.1f,i%2==0?waterDye:new("a9e2ff"),fall,Chance(i,seed+age/3),.12f+.3f*q);
+            float k=(age*.075f+Chance(i,seed))%1,a=i*2.4f+age*.13f;
+            var p=at+Around(a,r*thin*(.95f+.25f*k))+Vector3.Up*(height*k);
+            el.Beam(Puff.Spark,p-Vector3.Up*.55f,p+Vector3.Up*.55f,.1f,new("e6f7ff"),Sin(PI*k)*fade);
         }
-        // The crown breaks and rains down.
-        for(int i=0;i<(low?4:9);i++)
-            el.Mote(Puff.Splash,at+Vector3.Up*height+Around(i*Tau/9+seed,r*(.3f+.9f*q)),1.3f*(1-q*.4f),1.1f*(1-q*.4f),new("cbeeff"),fall,Chance(i,seed),.15f+.6f*q);
-        Shower(Puff.Drop,at+Vector3.Up*Min(height,3),low?8:30,seed,age,life,4.2f,7,.17f,waterDye.Lightened(.3f),13,1.7f);
-        el.Flat(Puff.Ring,at+Vector3.Up*.03f,r*(.6f+1.3f*Soft(0,22,age)),new("bfe9ff"),1-q,Chance(seed),q);
-        el.Flat(Puff.Glow,at,r*2,waterDye,.7f*fall);
+        // Foam boils on the crown and around the foot, soft and never still.
+        var foam=new Color("dff3ff");
+        for(int i=0;i<(low?7:18);i++)
+        {
+            float a=i*2.39996f+seed+age*.06f,k=(age*.05f+Chance(i,seed+2))%1,w=r*(.2f+.75f*k)*(.6f+.4f*Chance(i,seed));
+            el.Mote(Puff.Smoke,at+Around(a,w)+Vector3.Up*(height+.3f*Sin(PI*k)-.7f*k*k),.7f+.3f*k,.5f+.3f*k,i%3==0?waterDye.Lightened(.45f):foam,.75f*fade*(1-k*k),Chance(i,seed),.12f+.55f*k,0,i);
+            if(i%2==0)el.Mote(Puff.Smoke,at+Around(a,r*(.6f+.55f*k))+Vector3.Up*(.18f+.3f*Sin(PI*k)),.8f,.6f,foam,.7f*fade*(1-k*k),Chance(i,seed+4),.15f+.6f*k,0,i);
+        }
+        Shower(Puff.Drop,at+Vector3.Up*.4f,low?8:30,seed,age,life,3.6f,10,.15f,waterDye.Lightened(.3f),16,1.8f);
+        Shower(Puff.Drop,at+Vector3.Up*height,low?5:18,seed+8,age-6,34,3,2.4f,.13f,waterDye.Lightened(.35f),13,1.6f);
+        el.Flat(Puff.Ring,at+Vector3.Up*.03f,r*(.8f+.7f*Soft(0,20,age)),new("bfe9ff"),.8f*(1-q),Chance(seed),.55f+.4f*q);
     }
     // Stones on their way around her, low and heavy, below the bright orbs.
     void Girdle(Unit u,int now,bool low)
@@ -392,11 +401,12 @@ internal sealed partial class SpellArt
         {
             float a=-now*.03f+i*Tau/u.Stones,x=Chance(i,u.Id);
             var p=foot+Around(a,Battle.GirdReach)+Vector3.Up*((.72f+.1f*Sin(now*.06f+i*2))*rise);
-            el.Rock(Rubble.Boulder,p,new Vector3(.4f,.47f,.36f)*(.85f+.3f*x)*(.4f+.6f*fade),new(now*.02f+i,a,.3f*x),new("a39ba8"),0,.35f,x);
-            el.Flat(Puff.Glow,new(p.X,foot.Y,p.Z),.55f,amberDye,.55f*fade);
-            if(!low)el.Mote(Puff.Star,p+Vector3.Up*.1f,.3f,.3f,amberDye,.5f*fade,0,0,0,now*.05f);
+            el.Rock(Rubble.Boulder,p,new Vector3(.4f,.47f,.36f)*(.85f+.3f*x)*(.4f+.6f*fade),new(now*.02f+i,a,.3f*x),rockDye,0,.35f,x);
+            // Crumbs follow each block and drop off.
+            for(int k=1;k<(low?1:4);k++)
+                el.Rock(Rubble.Boulder,p+Around(a+.2f*k+.05f*Sin(now*.1f+k),.12f*Chance(i+k,3))-Vector3.Up*(.06f*k),Vector3.One*(.1f-.02f*k)*fade,new(now*.09f+k,i,k),rockDye.Darkened(.1f),0,0,Chance(i+k));
         }
-        el.Flat(Puff.Ring,foot,Battle.GirdReach+.12f,amberDye,.45f*fade,.4f,.2f);
+        el.Flat(Puff.Ring,foot,Battle.GirdReach+.12f,amberDye,.4f*fade,.4f,.6f);
     }
     void Sheet(Field f,int now,bool low)
     {
@@ -434,9 +444,9 @@ internal sealed partial class SpellArt
             for(int i=0;i<(low?5:9);i++)
             {
                 float a=Tau*i/9+v.Id,q=Chance(i,v.Id);
-                el.Rock(Rubble.Crystal,foot+Around(a,wide*(.7f+.3f*q)),new(.2f+.05f*q,(1.25f+.8f*q)*left,.18f),new(Sin(a)*.2f,a,-Cos(a)*.2f),iceDye,0,.55f,q);
+                el.Rock(Rubble.Crystal,foot+Around(a,wide*(.7f+.3f*q)),new(.2f+.05f*q,(1.25f+.8f*q)*left,.18f),new(Sin(a)*.2f,a,-Cos(a)*.2f),frostDye,0,.3f,q,.8f);
             }
-            el.Mote(Puff.Glow,foot+Vector3.Up,2.6f,3,frostDye,.55f);
+            el.Mote(Puff.Glow,foot+Vector3.Up,2.6f,3,frostDye,.2f);
             el.Flat(Puff.Rune,foot,wide+.5f,iceDye,.9f,.3f,.99f,1);
             return;
         }
@@ -518,6 +528,7 @@ internal sealed partial class SpellArt
         if(c<0)return;
         float size=.95f+.075f*n;
         Vector3 Path(float k)=>at+new Vector3(-7.5f*(1-k),1+17*(1-k*k*.55f-k*.45f),-7*(1-k));
+        el.Lamp(Path(c),fireDye,9+5*c,3+4*c);el.Lamp(at+Vector3.Up*1.5f,goldDye,R*2,1.6f+1.2f*c);
         var head=Path(c);var way=(Path(c+.02f)-head).Normalized();
         el.Flat(Puff.Glow,at+Vector3.Up*.08f,1.2f+2.9f*c,fireDye,.5f+.5f*c);
         el.Flat(Puff.Ring,at+Vector3.Up*.09f,Battle.ConcordCore*(2.3f-1.3f*c),goldDye,1,seed,.15f);
@@ -586,8 +597,8 @@ internal sealed partial class SpellArt
         const int life=26;
         if(age>life)return;
         var c=Dye(e);var ground=p-Vector3.Up*1.0f;float q=age/(float)life,fade=1-q;
-        if(age<9)el.Mote(Puff.Star,p,2.6f*(1-age/9f),2.6f*(1-age/9f),Colors.White.Lerp(c,.45f),1-age/9f,0,0,0,seed);
-        el.Mote(Puff.Ring,p,.5f+1.9f*Sqrt(q),.5f+1.9f*Sqrt(q),c,1,Chance(seed),q);
+        if(age<7)el.Mote(Puff.Star,p,1.7f*(1-age/7f),1.7f*(1-age/7f),Colors.White.Lerp(c,.45f),1-age/7f,0,0,0,seed);
+        el.Mote(Puff.Ring,p,.5f+1.3f*Sqrt(q),.5f+1.3f*Sqrt(q),c,.8f,Chance(seed),.45f+.55f*q);
         switch(e)
         {
             case Element.Fire:
@@ -637,6 +648,7 @@ internal sealed partial class SpellArt
         if(a.Ready || a.Landed || a.Slot is Slot.Dodge or Slot.None)
         {
             if(!a.Ready && a.Slot!=Slot.Dodge && art==Art.Gale)Gusting(u,a,now,low);
+            if(!a.Ready && a.Landed && art==Art.Ember && (a.Charge&127)>0)Muzzle(body,a,now-a.Impact,low);
             return;
         }
         // The spell gathers at the ring of her staff.
@@ -665,7 +677,23 @@ internal sealed partial class SpellArt
         var art=Battle.Skilled(u,u.Holding);
         var c=art switch {Art.Ember or Art.Blaze=>fireDye,Art.Flood=>waterDye,_=>amberDye};
         var tip=body.Tip;var foot=Clearing.Ground(u.At,.1f);
-        el.Mote(Puff.Glow,tip,1+2.4f*q,1+2.4f*q,c,.4f+.5f*q);
+        el.Lamp(tip,c,2.6f+2*q,1.7f*q*(.88f+.12f*Sin(now*.7f)));
+        el.Mote(Puff.Glow,tip,.9f+1.6f*q,.9f+1.6f*q,c,.35f+.45f*q);
+        if(art is Art.Ember or Art.Blaze or Art.Flood)
+            // The ground answers: dust and drops are drawn towards her.
+            for(int i=0;i<(low?0:8);i++)
+            {
+                float t=(now*.026f+Chance(i,u.Id+4))%1,b=i*2.4f+t*1.6f,w=.35f+1.5f*(1-t);
+                var p=foot+Around(b,w)+Vector3.Up*(.08f+.7f*t*t);
+                el.Beam(Puff.Spark,p,foot+Around(b+.16f,w-.22f)+Vector3.Up*(.12f+.8f*t*t),.05f+.03f*q,c,Sin(PI*t)*q);
+            }
+        else if(art==Art.Rock || art==Art.Bulwark)
+            // Splinters come loose and hang in the air, higher with every moment.
+            for(int i=0;i<(low?3:9);i++)
+            {
+                float x=Chance(i,u.DrawFrom),b=i*2.4f+now*.015f;
+                el.Rock(Rubble.Boulder,foot+Around(b,.8f+.55f*x)+Vector3.Up*(q*(.25f+.8f*x)+.06f*Sin(now*.2f+i)),Vector3.One*(.06f+.1f*Chance(i+5,u.DrawFrom))*Min(1,q*2),new(now*.05f+i,i,now*.03f),rockDye,0,.6f*q,x);
+            }
         el.Flat(Puff.Rune,foot,.9f+.35f*q,c,.35f+.55f*q,.2f,Min(.99f,q),1);
         for(int i=0;i<(low?4:12);i++)
         {
@@ -680,8 +708,24 @@ internal sealed partial class SpellArt
             default:el.Rock(Rubble.Boulder,tip,Vector3.One*(.1f+.2f*q),new(now*.05f,now*.07f,0),stoneDye,0,.5f,.3f);break;
         }
         if(!Battle.Timely(u,held))return;
-        el.Mote(Puff.Star,tip,3.4f,3.4f,Colors.White,1,0,0,0,now*.05f);
-        el.Flat(Puff.Ring,foot,1.5f,Colors.White,1,.3f,.1f);
+        float beat=(held-Battle.FullAt(u))/(float)Battle.PerfectTime;
+        el.Mote(Puff.Star,tip,2.1f-.7f*beat,2.1f-.7f*beat,Colors.White,1,0,0,0,now*.05f);
+        el.Flat(Puff.Ring,foot,1.75f-.5f*beat,Colors.White.Lerp(c,.25f),.9f,.3f,.68f);
+    }
+    // A full lance kicks: a cone of fire and a ring that stays behind it.
+    void Muzzle(Body body,ActionState a,int age,bool low)
+    {
+        if(age is <0 or >12)return;
+        float q=age/13f,force=(a.Charge&127)/100f;var d=Axis(a.Direction);var side=Axis(Battle.Side(a.Direction));var tip=body.Tip;
+        el.Lamp(tip+d,flashDye,5,4*force*(1-q));
+        for(int i=0;i<(low?4:11);i++)
+        {
+            float x=Chance(i,a.Start)-.5f,y=Chance(i+7,a.Start);
+            var way=(d+side*x*1.1f+Vector3.Up*(y-.4f)*.5f).Normalized();
+            el.Beam(Puff.Spark,tip+way*(.3f+1.1f*q),tip+way*(.9f+1.3f*q*(.5f+y))*(.6f+.6f*force),.15f*(1-q),i%2==0?goldDye:fireDye,1-q);
+        }
+        el.Mote(Puff.Ring,tip+d*.4f,(.7f+1.7f*q)*force,(.7f+1.7f*q)*force,goldDye,1-q,.3f,.5f+.45f*q,.8f);
+        Shower(Puff.Smoke,tip,low?2:5,a.Start,age,13,1.6f,1,.6f,smokeDye,0,1,0,true,-a.Direction*1.5f);
     }
     void Gusting(Unit u,ActionState a,int now,bool low)
     {
@@ -750,7 +794,7 @@ internal sealed partial class SpellArt
             case Spark.Whirl:
                 if(age<22)
                 {
-                    el.Body(Mass.Surge,at,new(.4f+1.3f*Soft(0,16,age),1.4f,.4f+1.3f*Soft(0,16,age)),windDye,age/22f,Chance(seed),3);
+                    el.Body(Mass.Surge,at,new(.4f+1.1f*Soft(0,16,age),.8f,.4f+1.1f*Soft(0,16,age)),new(windDye,.6f),.2f+.8f*age/22f,Chance(seed),3);
                     el.Flat(Puff.Rune,at,1.15f,windDye,1-age/22f,.3f,.99f,2);
                 }
                 break;
@@ -777,15 +821,32 @@ internal sealed partial class SpellArt
                 if(age<26)el.Flat(Puff.Crack,at,Battle.GirdReach*1.5f,amberDye,1-age/26f,Chance(seed),age/26f,.9f);
                 break;
             case Spark.Sunder:
-                if(age<26)
+            {
+                var dye=e.Step==1?mudDye:rockDye;
+                if(age<30)
                 {
-                    float q=age/26f;var dye=e.Step==1?mudDye:stoneDye;
-                    el.Body(Mass.Surge,at,new(.6f+Battle.SunderReach*Soft(0,14,age),1.5f,.6f+Battle.SunderReach*Soft(0,14,age)),dye,q,Chance(seed),3);
-                    el.Flat(Puff.Crack,at,Battle.SunderReach*1.2f,e.Step==1?mudDye:amberDye,1-q,Chance(seed),q,1);
+                    float q=age/30f,far=Battle.SunderReach*Soft(-1,11,age);
+                    el.Flat(Puff.Crack,at,Battle.SunderReach*1.15f,e.Step==1?mudDye:amberDye,1-q,Chance(seed),q,1);
+                    el.Flat(Puff.Ring,at+Vector3.Up*.04f,far,dye.Lightened(.35f),.9f*(1-q),Chance(seed),.35f+.6f*q);
+                    // Dust runs ahead of the blocks along the ground.
+                    int puffs=low?8:20;
+                    for(int i=0;i<puffs;i++)
+                    {
+                        float a=Tau*i/puffs+seed,x=Chance(i,seed);
+                        el.Mote(Puff.Smoke,at+Around(a,far*(.7f+.3f*x))+Vector3.Up*(.25f+.7f*q*x),.9f+.7f*q,.75f+.6f*q,dye.Lightened(.2f),.75f*(1-q),x,.1f+.7f*q,0,i,true);
+                    }
+                    for(int i=0;i<(low?6:15);i++)
+                    {
+                        float x=Chance(i+3,seed),s=age/60f,a=i*2.4f+seed;
+                        var p=at+Around(a,Battle.GirdReach*.7f+(7+3*x)*s)+Vector3.Up*(.7f+(2+2.5f*x)*s-15*s*s);
+                        if(p.Y<at.Y+.05f)p.Y=at.Y+.05f;
+                        float size=(i%3==0?.34f:.14f)*(1-Soft(16,30,age));
+                        el.Rock(Rubble.Boulder,p,Vector3.One*size,new(age*.31f+i,a,age*.22f),dye,0,1-q,x);
+                    }
                 }
-                Shower(Puff.Smoke,at,low?5:16,seed,age,30,6,2.4f,1.4f,(e.Step==1?mudDye:stoneDye).Lightened(.1f),4,1,0,true);
-                Shower(Puff.Spark,at+Vector3.Up*.5f,low?5:18,seed+3,age,26,7,5,.1f,amberDye,14,2);
+                Shower(Puff.Spark,at+Vector3.Up*.5f,low?5:14,seed+3,age,22,7,4,.08f,amberDye,14,2);
                 break;
+            }
             case Spark.Sip when age<30:
             {
                 // It sinks into her and rises as light.
@@ -868,6 +929,9 @@ internal sealed partial class SpellArt
             el.Flat(Puff.Crack,p,.95f,fireDye,.95f*left,Chance(i,f.Id),.2f,.95f);
             if(tier>=2 && !low)el.Rock(Rubble.Boulder,p+out1*((Chance(i+3,f.Id)-.5f)*.9f),Vector3.One*(.1f+.08f*Chance(i,3)),new(i,i*2,0),new Color("5a4448"),1,0,Chance(i));
         }
+        float flicker=left*Soft(-1,12,age)*(.85f+.15f*Sin(now*.37f)*Sin(now*.23f));
+        el.Lamp(Clearing.Ground(V.Lerp(f.A,f.B,.25f),1),fireDye,3.2f+.4f*length,2.2f*flicker);
+        el.Lamp(Clearing.Ground(V.Lerp(f.A,f.B,.75f),1),fireDye,3.2f+.4f*length,2.2f*flicker);
         if(tier==3)el.Beam(Puff.Glow,Clearing.Ground(f.A,.8f),Clearing.Ground(f.B,.8f),2.6f,goldDye,.3f*left);
     }
     void Smoulder(Field f,int now,bool low)
@@ -887,12 +951,13 @@ internal sealed partial class SpellArt
         float grow=Soft(-2,16,age),left=Soft(0,10,f.End-now),R=f.Radius,a=grow*left,seed=Chance(f.Id);
         var at=Clearing.Ground(f.A,.08f);
         el.Flat(Puff.Glow,at,R*.75f,new("12302c"),.75f*a,seed);
-        el.Body(Mass.Whirl,at,new(R*.34f*grow,2.6f+.1f*n,R*.34f*grow),new(windDye,a),1,seed,0,2.4f);
+        el.Flat(Puff.Smoke,at,R*.62f,new("1d3d3a"),.8f*a,seed,.3f);
+        el.Body(Mass.Whirl,at,new(R*.34f*grow,2.6f+.1f*n,R*.34f*grow),new(windDye,.75f*a),1,seed,0,2.4f);
         el.Body(Mass.Whirl,at,new(R*.16f*grow,2.1f+.08f*n,R*.16f*grow),new(new Color("e9fff8"),a),1,seed+.5f,0,3.4f);
         for(int i=0;i<3;i++)
         {
             float k=(now*.022f+i/3f)%1;
-            el.Flat(Puff.Ring,at+Vector3.Up*.03f,R*(1.05f-.9f*k),windDye,.75f*Sin(PI*k)*a,seed+i*.3f,.2f);
+            el.Flat(Puff.Ring,at+Vector3.Up*.03f,R*(1.05f-.9f*k),windDye,.7f*Sin(PI*k)*a,seed+i*.3f,.62f);
         }
         int arms=low?3:6,links=low?5:11;
         for(int arm=0;arm<arms;arm++)
@@ -918,16 +983,16 @@ internal sealed partial class SpellArt
         for(int i=0;i<6;i++)
         {
             float a=Tau*i/6+.3f,q=Chance(i,f.Id);
-            el.Rock(Rubble.Crystal,foot+Around(a,.62f),new(.33f+.05f*q,(1.75f+.65f*q)*grow,.3f),new(Sin(a)*.13f,a,-Cos(a)*.13f),iceDye,0,.7f,q,.6f);
+            el.Rock(Rubble.Crystal,foot+Around(a,.62f),new(.33f+.05f*q,(1.75f+.65f*q)*grow,.3f),new(Sin(a)*.13f,a,-Cos(a)*.13f),frostDye,0,.7f,q,.9f);
         }
         for(int i=0;i<(low?4:9);i++)
         {
             float a=Tau*i/9,q=Chance(i+20,f.Id);
-            el.Rock(Rubble.Crystal,foot+Around(a,1.02f),new(.12f,(.4f+.5f*q)*grow,.11f),new(Sin(a)*.55f,a,-Cos(a)*.55f),iceDye.Lightened(.2f),0,.9f,q);
+            el.Rock(Rubble.Crystal,foot+Around(a,1.02f),new(.12f,(.4f+.5f*q)*grow,.11f),new(Sin(a)*.55f,a,-Cos(a)*.55f),frostDye,0,.35f,q);
         }
-        el.Body(Mass.Shell,foot+Vector3.Up*1.2f,new(1.05f*grow,1.5f*grow,1.05f*grow),iceDye,.75f*pulse,Chance(f.Id));
+        el.Body(Mass.Shell,foot+Vector3.Up*1.2f,new(1.05f*grow,1.5f*grow,1.05f*grow),iceDye,.38f*pulse,Chance(f.Id));
         el.Flat(Puff.Rune,foot+Vector3.Up*.05f,1.35f,iceDye,.9f*pulse,.2f,.99f,1);
-        el.Mote(Puff.Glow,foot+Vector3.Up*1.2f,3.4f,3.8f,frostDye,.45f*pulse);
+        el.Mote(Puff.Glow,foot+Vector3.Up*1.2f,3.2f,3.6f,frostDye,.14f*pulse);
         if(f.Health<4 || low)return;
         for(int i=0;i<5;i++)
         {
@@ -938,16 +1003,18 @@ internal sealed partial class SpellArt
     // A jagged way between two points, new every second tick.
     void Bolt(Vector3 a,Vector3 b,float width,Color c,float alpha,int seed,bool low)
     {
-        int parts=Math.Clamp((int)((b-a).Length()/.55f),3,low?6:14);
+        int parts=Math.Clamp((int)((b-a).Length()/.6f),3,low?6:16);
         var last=a;var side=(b-a).Normalized().Cross(Vector3.Up);if(side.LengthSquared()<.1f)side=Vector3.Right;
         var lift=side.Normalized().Cross((b-a).Normalized());
         for(int i=1;i<=parts;i++)
         {
             float k=i/(float)parts,wild=i==parts?0:Min(.42f,(b-a).Length()*.09f);
             var p=a.Lerp(b,k)+side*((Chance(i,seed)-.5f)*2*wild)+lift*((Chance(i+40,seed)-.5f)*2*wild);
-            el.Beam(Puff.Glow,last,p,width*4.5f,c,.55f*alpha);
-            el.Beam(Puff.Spark,last,p,width*1.7f,c,alpha);
-            el.Beam(Puff.Spark,last,p,width*.7f,Colors.White,alpha);
+            // Each stretch reaches into the next, so the way has no gaps.
+            var over=(p-last)*.42f;
+            el.Beam(Puff.Glow,last-over,p+over,width*6,c,.5f*alpha);
+            el.Beam(Puff.Spark,last-over,p+over,width*2,c,alpha);
+            el.Beam(Puff.Spark,last-over,p+over,width*.9f,Colors.White,alpha);
             if(!low && Chance(i+80,seed)>.62f)
             {
                 var tip=p+(side*(Chance(i+3,seed)-.5f)*2+lift*(Chance(i+6,seed)-.5f)*2+(b-a).Normalized()*.7f)*(.5f+.5f*Chance(i+9,seed));
@@ -968,11 +1035,12 @@ internal sealed partial class SpellArt
         }
         if(age<8)
         {
-            el.Mote(Puff.Glow,body,(step==0?4.4f:3)*(1-age/8f),(step==0?4.4f:3)*(1-age/8f),boltDye,1-age/8f);
-            el.Mote(Puff.Star,body,3.4f*(1-age/8f),3.4f*(1-age/8f),Colors.White,1-age/8f,0,0,0,seed);
+            el.Lamp(body,boltDye,5.5f,4*(1-age/8f));
+            el.Mote(Puff.Glow,body,(step==0?3:2.2f)*(1-age/8f),(step==0?3:2.2f)*(1-age/8f),boltDye,1-age/8f);
+            el.Mote(Puff.Star,body,2*(1-age/8f),2*(1-age/8f),Colors.White,1-age/8f,0,0,0,seed);
         }
         el.Flat(Puff.Crack,at,1.25f,boltDye,.9f*(1-q),Chance(seed),q,.5f);
-        el.Flat(Puff.Ring,at+Vector3.Up*.03f,.4f+1.5f*Soft(0,16,age),boltDye,1-q,Chance(seed),q);
+        el.Flat(Puff.Ring,at+Vector3.Up*.03f,.4f+1.1f*Soft(0,16,age),boltDye,.8f*(1-q),Chance(seed),.5f+.5f*q);
         Shower(Puff.Spark,body,low?4:12,seed,age,24,5,5,.08f,new("d8f0ff"),13,2);
         for(int i=0;i<(low?1:4) && age<22;i++)
         {
@@ -996,14 +1064,15 @@ internal sealed partial class SpellArt
                 Bolt(at+Vector3.Up*.2f,at+Around(a,r*(.8f+.25f*Chance(i,seed)))+Vector3.Up*.12f,.05f,boltDye,fade,seed+i*3+age/2*11,true);
             }
         }
-        if(age<9)
+        el.Lamp(at+Vector3.Up*1.3f,boltDye,4+2.6f*r,7*fade*(age<16?.55f+.6f*Chance(age/2,seed):.4f));
+        if(age<7)
         {
-            float k=1-age/9f;
-            el.Mote(Puff.Glow,body,(4+3*r)*k,(4+3*r)*k,boltDye,k);el.Mote(Puff.Star,body,(3+2*r)*k,(3+2*r)*k,Colors.White,k,0,0,0,seed);
+            float k=1-age/7f;
+            el.Mote(Puff.Glow,body,(1.8f+1.4f*r)*k,(1.8f+1.4f*r)*k,boltDye,k);el.Mote(Puff.Star,body,(1.4f+1*r)*k,(1.4f+1*r)*k,Colors.White,k,0,0,0,seed);
         }
-        el.Flat(Puff.Glow,at,r*1.7f,boltDye,.9f*(1-q));
+        el.Flat(Puff.Glow,at,r*1.4f,boltDye,.6f*(1-q));
         el.Flat(Puff.Crack,at+Vector3.Up*.02f,r*1.15f,boltDye,1-q,Chance(seed),q,.9f);
-        el.Flat(Puff.Ring,at+Vector3.Up*.03f,r*(.4f+.6f*Soft(0,9,age)),new("d8f0ff"),1-q,Chance(seed),q);
+        el.Flat(Puff.Ring,at+Vector3.Up*.03f,r*(.4f+.6f*Soft(0,9,age)),new("d8f0ff"),1-q,Chance(seed),.45f+.5f*q);
         Shower(Puff.Spark,body,low?8:28,seed,age,life,8,6,.1f,new("d8f0ff"),14,2.4f);
     }
     void Fireburst(Vector3 at,float r,int n,int seed,int age,bool low)
@@ -1011,8 +1080,9 @@ internal sealed partial class SpellArt
         if(age>50)return;
         float g=Soft(-3,10,age),x=Chance(seed);
         el.Flat(Puff.Crack,at,r*1.45f,fireDye,1,x,age/51f,.95f);
-        if(age<9)el.Mote(Puff.Glow,at+Vector3.Up*.6f,r*6,r*6,flashDye,1-age/9f);
-        if(age<13)el.Mote(Puff.Star,at+Vector3.Up*.7f,r*3.4f*(1-age/13f)+.4f,r*3.4f*(1-age/13f)+.4f,goldDye,1-age/13f);
+        el.Lamp(at+Vector3.Up*1.1f,flashDye,3+2.4f*r,(3+.35f*n)*(1-Soft(3,30,age)));
+        if(age<9)el.Mote(Puff.Glow,at+Vector3.Up*.6f,r*4.4f,r*4.4f,flashDye,1-age/9f);
+        if(age<13)el.Mote(Puff.Star,at+Vector3.Up*.7f,r*2.2f*(1-age/13f)+.3f,r*2.2f*(1-age/13f)+.3f,goldDye,1-age/13f);
         if(age<20)
         {
             el.Body(Mass.Ember,at+Vector3.Up*.25f,new(r*.9f*g,r*.95f*g,r*.9f*g),fireDye,1,x,.2f+.62f*age/20f,.38f);
@@ -1041,16 +1111,17 @@ internal sealed partial class SpellArt
             float a=mid+half*(2*((i+.5f)/lines)-1),r=far*(.7f+.3f*Chance(i,seed));
             var d=Around(a);var p=at+d*r+Vector3.Up*(.2f+1.2f*Chance(i+4,seed));
             el.Beam(Puff.Spark,p-d*1.3f*(1-q*.5f),p,.11f,i%3==0?new("f2fffa"):windDye,1-q);
-            if(i%4==0)el.Mote(Puff.Smoke,p-d*.5f,1.1f+q,1+q,new("e6fff4"),.6f*(1-q),Chance(i),q,0,i,true);
+            if(i%4==0)el.Mote(Puff.Smoke,p-d*.5f,1.5f+q,1.1f+.6f*q,new("e6fff4"),.34f*(1-q),Chance(i),.2f+.7f*q,0,i,true);
         }
-        el.Flat(Puff.Ring,at,1+1.1f*q,windDye,1-q,Chance(seed),q);
+        el.Flat(Puff.Ring,at,1+1.1f*q,windDye,.7f*(1-q),Chance(seed),.55f+.44f*q);
     }
     void Freezing(Vector3 at,float r,int seed,int age,bool low)
     {
         if(age>40)return;
         float g=Soft(-2,9,age),fade=1-Soft(22,40,age);
-        if(age<9)el.Mote(Puff.Glow,at+Vector3.Up*.6f,r*4,r*4,iceDye,1-age/9f);
-        el.Flat(Puff.Ring,at+Vector3.Up*.05f,r*g,Colors.White,fade,Chance(seed),age/41f);
+        el.Lamp(at+Vector3.Up,frostDye,2.5f+2*r,2.4f*(1-Soft(2,26,age)));
+        if(age<9)el.Mote(Puff.Glow,at+Vector3.Up*.6f,r*2.8f,r*2.8f,iceDye,1-age/9f);
+        el.Flat(Puff.Ring,at+Vector3.Up*.05f,r*g,iceDye,fade,Chance(seed),.5f+.49f*age/41f);
         int spikes=low?8:20;
         for(int i=0;i<spikes;i++)
         {
@@ -1062,7 +1133,7 @@ internal sealed partial class SpellArt
     void Shatter(Vector3 at,float r,int seed,int age,bool low)
     {
         if(age>32)return;
-        if(age<10)el.Mote(Puff.Star,at+Vector3.Up,r*3.4f*(1-age/10f),r*3.4f*(1-age/10f),Colors.White,1-age/10f);
+        if(age<10)el.Mote(Puff.Star,at+Vector3.Up,r*1.9f*(1-age/10f),r*1.9f*(1-age/10f),Colors.White,1-age/10f);
         el.Flat(Puff.Ring,at,r*(.3f+.7f*Soft(0,14,age)),iceDye,1,Chance(seed),age/33f);
         for(int i=0;i<(low?7:20);i++)
         {
@@ -1082,9 +1153,9 @@ internal sealed partial class SpellArt
         {
             float r=Chance(i,seed),q=Chance(i+31,seed),k=Soft(-1,5,age-q*4)*(1-Soft(26,42,age-r*5));
             var p=at+side*((i/(spikes-1f)-.5f)*2*half)+ahead*((q-.5f)*1.9f)-Vector3.Up*.1f;
-            el.Rock(Rubble.Pillar,p,new(.24f,(.8f+1.1f*r)*k,.22f),new(dir.Y*.6f,r*6,-dir.X*.6f),stoneDye,0,1,r);
+            el.Rock(Rubble.Pillar,p,new(.24f,(.8f+1.1f*r)*k,.22f),new(dir.Y*.6f,r*6,-dir.X*.6f),rockDye,0,1,r);
         }
-        for(int i=-2;i<=2;i++)Shower(Puff.Smoke,at+side*(i*half*.45f),low?2:5,seed+i,age,38,3.2f,2.4f,1.35f,stoneDye.Lightened(.15f),3,1,0,true,dir*2);
+        for(int i=-2;i<=2;i++)Shower(Puff.Smoke,at+side*(i*half*.45f),low?1:3,seed+i,age,30,3.6f,1.7f,.95f,stoneDye,3,1,0,true,dir*2);
         Shower(Puff.Spark,at,low?5:18,seed,age,30,6,7,.11f,amberDye,14,2);
     }
     void Bubble(V where,int n,int seed,int age,bool low)
@@ -1120,7 +1191,8 @@ internal sealed partial class SpellArt
         float x=Chance(seed),g=1-Pow(1-Math.Clamp(age/15f,0,1),3);
         el.Flat(Puff.Crack,at,R*1.5f,fireDye,1,x,age/52f,.97f);
         el.Flat(Puff.Rune,at+Vector3.Up*.05f,R*(1+.25f*g),goldDye,1-age/30f,x,.99f,4);
-        if(age<14)el.Mote(Puff.Glow,at+Vector3.Up*1.5f,R*5.4f,R*5.4f,flashDye,1-age/14f);
+        el.Lamp(at+Vector3.Up*2.2f,flashDye,R*4,9*(1-Soft(4,48,age)));
+        if(age<14)el.Mote(Puff.Glow,at+Vector3.Up*1.5f,R*4.4f,R*4.4f,flashDye,1-age/14f);
         if(age<18)el.Mote(Puff.Star,at+Vector3.Up*1.2f,R*4.2f*(1-age/18f),R*4.2f*(1-age/18f),new("fff0b0"),1-age/18f);
         if(age<28)
         {

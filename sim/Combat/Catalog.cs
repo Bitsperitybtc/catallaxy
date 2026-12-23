@@ -82,7 +82,7 @@ public readonly record struct Loadout(byte A,byte B,byte C,byte First,byte Secon
 }
 
 public record Skill(string Name,string Action,Shape Shape,int Impact,int Duration,int Rest,float Reach,float Width,
-    string Counter,bool Reactive=false,bool Holds=false);
+    string Counter,bool Reactive=false,bool Holds=false,bool Rides=false);
 public record PathSpec(string Name,string[] Steps);
 public record ServiceSpec(string Name,string Action);
 public record Hero(string Title,string Trait,string Color,int Health,float Speed,int Attack,int Interval,float Reach,

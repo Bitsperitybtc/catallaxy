@@ -112,6 +112,7 @@ internal partial class Playfield
         // --from and --until play one part, so that several can run side by side.
         int c=Clock+Options.Number("--from",0);
         if(c==Options.Number("--until",1580)){GD.Print($"ELEMENT_OK rank={rank} checks={elementSteps}");CloseGame();return;}
+        if(Options.Has("--film") && c%3==0)Snap($"f{c:0000}");
         V foe=new(2.6f,0),me=new(-3.2f,0);
         switch(c)
         {

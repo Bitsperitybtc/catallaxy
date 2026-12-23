@@ -96,6 +96,8 @@ void fragment(){
         wound*(.281+.863*breath+.171*sin(t*6.02))+.61*grace*edge);
 }
 void light(){
-    float key=clamp(.24+.78*dot(NORMAL,LIGHT),0.,1.);
-    DIFFUSE_LIGHT+=mix(vec3(.35,.412,.634),vec3(1.,1.,.956)+key*vec3(.119,.112,.066),key*.67+.168+.13*ATTENUATION);
+    if(LIGHT_IS_DIRECTIONAL){
+        float key=clamp(.24+.78*dot(NORMAL,LIGHT),0.,1.);
+        DIFFUSE_LIGHT+=mix(vec3(.35,.412,.634),vec3(1.,1.,.956)+key*vec3(.119,.112,.066),key*.67+.168+.13*ATTENUATION);
+    }else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
 }

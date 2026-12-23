@@ -53,6 +53,7 @@ public static class NightPath
             return slot!=Slot.None && u.Build.Rank(art)>0 && (free(slot) || air && u.Timers[(int)slot]<=now) && u.Gauge>=sim.Price(u,slot);
         }
         Order Cast(Slot slot,V at)=>new(default,at,slot,Selected:foe.Id);
+        Order Keep(Slot slot,V at)=>new(default,at,Held:slot,Selected:foe.Id);
         float Reach(Slot slot)=>sim.Description(u,slot,ActionStep.First).Reach;
         bool feet=u.Rooted<=now;
         var body=sim.At(foe.Id);
@@ -64,6 +65,12 @@ public static class NightPath
             (foe.Life<Battle.Verdict(u,body,phase)+.16f || foe.Life<.45f && (foe.Held || phase>=2)))return Cast(rift,foe.Late);
         // A full moon wants a blade at arm's length, now.
         if(full && range<=2.4f && !air)return null;
+        // A key that is down: bend the throw, or set the mirror, then let go.
+        if(u.Holding!=Slot.None)
+        {
+            bool ready=now-u.DrawFrom>=Battle.TapTime+1;
+            return ready?Cast(u.Holding,foe.Soon):Keep(u.Holding,now==u.DrawFrom?u.Lead:foe.Soon);
+        }
         var shade=sim.Shadow(u);
         if(shade!=null && feet && Holds(Art.Shade,out var swap))
         {
@@ -86,10 +93,18 @@ public static class NightPath
                     var aim=u.At+Battle.Rotate(axis,Tau*i/8)*3;
                     if(range<5 && Nearest(sim,u,aim,foe.Soon)<.35f)return Cast(cut,aim);
                 }
+                // Behind cover. Around it the blade still gets there.
+                float reach=Reach(cut);
+                if(!air && range is >2.5f and <7)
+                    foreach(float slant in new[]{.9f,-.9f})
+                    {
+                        var line=sim.Flight(u,u.At,Battle.Curve(u.At,foe.Soon,slant,reach),reach);
+                        if(V.Distance(line[^1],foe.Soon)<.7f)return Keep(cut,u.At+Battle.Rotate(axis,slant)*4);
+                    }
             }
         }
         if(shade==null && u.AltEnd<=now && range is >2.5f and <8.5f && Holds(Art.Shade,out var send))
-            return Cast(send,foe.At+axis*.9f+edge*(((now>>6)&1)==0?1.1f:-1.1f));
+            return range<3.6f && !air?Keep(send,foe.Soon):Cast(send,foe.At+axis*.9f+edge*(((now>>6)&1)==0?1.1f:-1.1f));
         if(range<5 && !marked && Holds(Art.Venom,out var venom))return Cast(venom,foe.At);
         if(range is >4 and <10 && u.Invisible<=now && Holds(Art.Veil,out var veil))return Cast(veil,foe.At);
         if(range<2.8f && !air && Holds(Art.Dance,out var dance))return Cast(dance,foe.At);
@@ -102,6 +117,10 @@ public static class NightPath
             {
                 var way=sim.Stride(u,foe.Soon);
                 if(way.Target==foe.Id)return Cast(hook,foe.Soon);
+                // A blade or the shadow beside the opponent is the safest way in.
+                foreach(var f in sim.Fields)
+                    if(f.Owner==u.Id && f.Kind is FieldKind.Moonblade or FieldKind.Shadow && f.Active(now) && V.Distance(f.A,foe.Soon)<2.4f &&
+                        sim.Stride(u,f.A).Grip is Battle.Snag.Blade or Battle.Snag.Shade)return Cast(hook,f.A);
                 // Around the corner: a wall whose swing ends beside the opponent.
                 for(int i=1;i<12;i++)
                 {

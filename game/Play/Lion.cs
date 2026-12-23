@@ -77,8 +77,12 @@ internal sealed partial class SpellArt
             var owner=sim.Actors[f.Owner];var cast=owner.Action;
             var model=apparitions[ghosts];var echo=echoes[ghosts++];
             // The shade throws together with her.
-            bool twin=f.Kind==FieldKind.Shadow && cast.Slot==Slot.Q && !cast.Ready && cast.Step!=ActionStep.Follow;
-            echo.At=f.A;echo.Face=Battle.Normal(f.Move,owner.Face);
+            bool twin=f.Kind==FieldKind.Shadow && !cast.Ready && Battle.Casting(owner)==Art.Cut && cast.Step!=ActionStep.Follow;
+            // A mirrored shade looks and gathers the way she would in a glass.
+            bool mirrored=f.Sort==1;
+            echo.At=f.A;echo.Face=mirrored?-owner.Face:Battle.Normal(f.Move,owner.Face);
+            echo.Build=owner.Build;echo.Holding=owner.Holding;echo.DrawFrom=owner.DrawFrom;
+            if(echo.Holding!=Slot.None && game.Hero==owner)echo.Face=Battle.Normal(game.Aim-f.A,echo.Face);
             if(twin)echo.Face=Battle.Normal(cast.Goal-f.A,echo.Face);
             echo.Action=twin?cast:default;
             model.Parent.Visible=true;

@@ -15,4 +15,7 @@ void fragment(){
     c=mix(c,water,1.-smoothstep(1.2,1.4,shore));
     ALBEDO=to_linear(hour(overcast(c,world,TIME)));
 }
-void light(){DIFFUSE_LIGHT+=mix(vec3(.34,.44,.6),vec3(1.),ATTENUATION);}
+void light(){
+    if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=mix(vec3(.34,.44,.6),vec3(1.),ATTENUATION);
+    else DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*.3;
+}
